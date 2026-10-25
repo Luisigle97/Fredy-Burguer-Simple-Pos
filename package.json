@@ -1,0 +1,24 @@
+{
+  "name": "control-cervezas-licores",
+  "version": "1.0.0",
+  "description": "> **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com/)   > **Centro de Soporte:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)   > **Plataforma en Vivo (Hostinger):** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)   > **Repositorio Oficial:** [https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)",
+  "main": "index.js",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./hostinger-deploy/assets/css/app.css --minify && copy hostinger-deploy\\assets\\css\\app.css frontend\\assets\\css\\app.css",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Luisigle97/Modulo-Simple-POS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Luisigle97/Modulo-Simple-POS/issues"
+  },
+  "homepage": "https://github.com/Luisigle97/Modulo-Simple-POS#readme",
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
