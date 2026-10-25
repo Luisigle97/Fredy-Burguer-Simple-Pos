@@ -319,15 +319,22 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 17. Repositorio de Código en GitHub
+## 17. Repositorio de Código y Control de Versiones en GitHub
 
-El proyecto ya cuenta con su repositorio Git inicializado localmente en la rama `main` con todo el código fuente listo.
+El proyecto está vinculado a tu repositorio oficial en GitHub:
+👉 **[https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)**
 
-Para subirlo a tu cuenta personal de GitHub:
-1. Ingresa a tu cuenta de **[GitHub.com](https://github.com/)** y crea un nuevo repositorio (por ejemplo: `control-cervezas-licores`).
-2. En tu terminal o consola en la carpeta del proyecto, ejecuta:
-   ```bash
-   git remote add origin https://github.com/TU_USUARIO/control-cervezas-licores.git
-   git push -u origin main
-   ```
-3. Tu código quedará almacenado de forma segura en tu GitHub con todo el historial de cambios.
+### 🚀 Cómo sincronizar y subir cambios automáticamente:
+Dispones de un script de 1 solo clic en la carpeta del proyecto:
+1. Haz doble clic en el archivo:
+   👉 **`subir_a_github.bat`**
+2. El script detectará los cambios, creará el commit y los enviará automáticamente a la rama `main` en GitHub.
+
+### ⌨️ O desde la consola / terminal:
+```bash
+git add .
+git commit -m "Actualización del sistema POS"
+git push -u origin main
+```
+
+> **Nota:** La primera vez que sincronices, Git te pedirá tu usuario (`Luisigle97`) y tu **Personal Access Token (PAT)** de GitHub (puedes generarlo en *GitHub > Settings > Developer Settings > Personal access tokens* con permiso de `repo`). Gracias a `credential.helper store`, tus credenciales quedarán guardadas de forma permanente en tu máquina.
