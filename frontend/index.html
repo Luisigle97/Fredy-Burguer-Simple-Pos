@@ -1540,6 +1540,25 @@
         </button>
       </form>
 
+      <!-- Botones de Acceso Rápido por Rol (Live Demo) -->
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <span class="block text-[10.5px] font-bold text-amber-400 uppercase tracking-wider text-center flex items-center justify-center gap-1">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> Acceso Rápido Live Demo
+        </span>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="quickLogin('admin', 'admin123')" 
+            class="p-2.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-all shadow-sm active:scale-[0.98]">
+            <span class="flex items-center gap-1">👑 <strong>Administrador</strong></span>
+            <span class="text-[9px] text-slate-400 font-mono">admin / admin123</span>
+          </button>
+          <button type="button" onclick="quickLogin('vendedor', 'vendedor123')" 
+            class="p-2.5 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-all shadow-sm active:scale-[0.98]">
+            <span class="flex items-center gap-1">🛒 <strong>Vendedor</strong></span>
+            <span class="text-[9px] text-slate-400 font-mono">vendedor / vendedor123</span>
+          </button>
+        </div>
+      </div>
+
       <div class="text-[10px] text-slate-500 text-center">
         * El rol Vendedor está restringido exclusivamente a realizar ventas y cobros en el POS.
       </div>
@@ -1907,6 +1926,13 @@
         btnEl.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i> Iniciar Sesión`;
         lucide.createIcons();
       }
+    }
+
+    function quickLogin(username, password) {
+      document.getElementById('login-username').value = username;
+      document.getElementById('login-password').value = password;
+      const fakeEvent = { preventDefault: () => {} };
+      handleLogin(fakeEvent);
     }
 
     async function handleLogout() {
