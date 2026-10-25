@@ -76,7 +76,9 @@
         <h1 class="font-black text-sm md:text-lg text-white tracking-wide flex items-center gap-1.5">
           LICORES & CERVEZAS <span class="text-[10px] md:text-xs font-bold px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">COP</span>
         </h1>
-        <p class="hidden md:block text-[11px] text-slate-400">Control de Inventario, Ventas, Facturación y Finanzas</p>
+        <p class="hidden md:flex items-center gap-1 text-[11px] text-slate-400">
+          Desarrollado por <a href="https://lonetsolutions.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-amber-400 hover:text-amber-300 hover:underline">LoNet Solutions</a>
+        </p>
       </div>
     </div>
 
@@ -118,6 +120,12 @@
         <i data-lucide="book-open" class="w-4 h-4"></i>
         <span class="hidden sm:inline">Manual</span>
       </button>
+
+      <a href="https://lonetsolutions.com/soporte/" target="_blank" rel="noopener noreferrer" title="Soporte Técnico LoNet Solutions"
+        class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <i data-lucide="headset" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Soporte</span>
+      </a>
 
       <button onclick="exportToExcel()" title="Descargar reporte en Excel" 
         class="hidden sm:flex admin-only bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5 transition-all">
@@ -761,6 +769,7 @@
           <div class="text-center pt-2 border-t border-dashed border-slate-300 space-y-0.5">
             <p class="font-bold text-[10px] uppercase tracking-wider">¡Gracias por su compra!</p>
             <p class="text-[9px] text-slate-500">Disfrute con responsabilidad • Prohíbase el expendio de bebidas embriagantes a menores de edad</p>
+            <p class="text-[8px] text-slate-400 pt-1">Desarrollado por LoNet Solutions • lonetsolutions.com</p>
           </div>
         </div>
       </div>
@@ -909,6 +918,18 @@
         <div class="space-y-1.5">
           <h4 class="font-bold text-white text-sm text-amber-400">3. Devolución de Ventas</h4>
           <p>En la pestaña <strong>Ventas & Facturas</strong> puedes presionar <strong>"Devolver Venta"</strong> en cualquier ticket. Las unidades se regresan a la bodega y el dinero se descuenta del arqueo de caja automáticamente.</p>
+        </div>
+
+        <!-- Developer & Support Banner -->
+        <div class="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+          <div>
+            <span class="text-white font-bold text-xs block">Desarrollado por LoNet Solutions</span>
+            <a href="https://lonetsolutions.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 text-[11px] hover:underline">lonetsolutions.com</a>
+          </div>
+          <a href="https://lonetsolutions.com/soporte/" target="_blank" rel="noopener noreferrer" 
+            class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold flex items-center gap-1 hover:bg-rose-500/30 transition-all">
+            <i data-lucide="headset" class="w-3.5 h-3.5"></i> Soporte Técnico
+          </a>
         </div>
       </div>
 
@@ -1458,6 +1479,17 @@
 
       <div class="text-[10px] text-slate-500 text-center">
         * El rol Vendedor está restringido exclusivamente a realizar ventas y cobros en el POS.
+      </div>
+
+      <!-- Developer Branding & Support -->
+      <div class="pt-3 border-t border-slate-800 text-center space-y-2">
+        <p class="text-[11px] text-slate-400">
+          Plataforma desarrollada por <a href="https://lonetsolutions.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-amber-400 hover:text-amber-300 hover:underline">LoNet Solutions</a>
+        </p>
+        <a href="https://lonetsolutions.com/soporte/" target="_blank" rel="noopener noreferrer" 
+          class="inline-flex items-center gap-1.5 text-[11px] text-rose-400 hover:text-rose-300 font-semibold px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-colors">
+          <i data-lucide="headset" class="w-3.5 h-3.5"></i> Soporte Técnico
+        </a>
       </div>
     </div>
   </div>
@@ -2378,7 +2410,9 @@ ${itemsText}
 *Subtotal:* ${formatCOP(currentActiveReceipt.subtotal || currentActiveReceipt.total)}${taxLines}
 *TOTAL PAGADO: ${formatCOP(currentActiveReceipt.total)}*
 --------------------------------
-¡Muchas gracias por su compra! 🍻`;
+¡Muchas gracias por su compra! 🍻
+_Plataforma desarrollada por LoNet Solutions_
+_Soporte: https://lonetsolutions.com/soporte/_`;
 
       let phone = currentActiveReceipt.customer_phone ? currentActiveReceipt.customer_phone.replace(/\D/g, '') : '';
       if (phone.length === 10) phone = '57' + phone;

@@ -1,6 +1,10 @@
-# 🍺 Sistema Local de Gestión: Licores & Cervezas (POS, Inventario y Finanzas COP)
+# 🍺 Sistema de Gestión: Licores & Cervezas (POS, Inventario, Nube y Finanzas COP)
 
-Sistema local completo para la administración integral de licoreras, estancos, distribuidoras y bares. Diseñado específicamente para el mercado colombiano, funcionando 100% en **Pesos Colombianos (COP)** con persistencia en base de datos SQLite y servidor web local de alta velocidad.
+> **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com/)  
+> **Centro de Soporte:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)  
+> **Plataforma en Vivo (Hostinger):** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)
+
+Sistema completo para la administración integral de licoreras, estancos, distribuidoras y bares. Diseñado específicamente para el mercado colombiano, funcionando 100% en **Pesos Colombianos (COP)** con persistencia en base de datos SQLite, soporte en la Nube (Hostinger) y servidor web local offline.
 
 ---
 

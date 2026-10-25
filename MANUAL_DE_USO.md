@@ -1,6 +1,9 @@
 # 📖 MANUAL DE USO Y ADMINISTRACIÓN
 ## Sistema de Gestión: Licores & Cervezas (POS, Fotos, IVA e Impoconsumo, Login por Roles, Hostinger & Finanzas COP)
 
+> **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com/)  
+> **Centro de Soporte Técnico:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)
+
 Este manual te guiará paso a paso en el uso de tu sistema de ventas, control de inventario con fotos, facturación electrónica, impresión de tirillas, envío por WhatsApp, cobro opcional de impuestos colombianos (**IVA 19% e Impoconsumo 8%**), gestión de usuarios por roles (**Super Admin y Vendedor**), tanto en la **Nube en Hostinger** como en tu **Servidor Local sin internet**.
 
 ---
