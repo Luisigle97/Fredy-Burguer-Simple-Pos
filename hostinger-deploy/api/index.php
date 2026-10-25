@@ -793,6 +793,46 @@ if ($path === '/sales' && $method === 'GET') {
     sendJson($result);
 }
 
+// 13.1 SALES: GET SINGLE SALE DETAIL (FOR INVOICE / RECEIPT)
+if (preg_match('#^/sales/(\d+)$#', $path, $m) && $method === 'GET') {
+    $saleId = (int)$m[1];
+    $stmt = $db->prepare("SELECT * FROM sales WHERE id = ?");
+    $stmt->execute([$saleId]);
+    $sale = $stmt->fetch();
+    if (!$sale) sendError("Venta no encontrada", 404);
+
+    $itemsStmt = $db->prepare("SELECT * FROM sale_items WHERE sale_id = ?");
+    $itemsStmt->execute([$saleId]);
+    $rawItems = $itemsStmt->fetchAll();
+
+    $items = [];
+    foreach ($rawItems as $it) {
+        $items[] = [
+            "id" => (int)$it['id'],
+            "sale_id" => (int)$it['sale_id'],
+            "product_id" => (int)$it['product_id'],
+            "product_name" => $it['product_name'],
+            "quantity" => (int)$it['quantity'],
+            "unit_cost" => (float)$it['unit_cost'],
+            "unit_price" => (float)$it['unit_price'],
+            "subtotal_sale" => (float)$it['subtotal_sale'],
+            "subtotal_cost" => (float)$it['subtotal_cost'],
+            "subtotal_profit" => (float)$it['subtotal_profit']
+        ];
+    }
+
+    $sale['id'] = (int)$sale['id'];
+    $sale['total_sale'] = (float)$sale['total_sale'];
+    $sale['subtotal'] = (float)(isset($sale['subtotal']) && $sale['subtotal'] > 0 ? $sale['subtotal'] : $sale['total_sale']);
+    $sale['tax_iva'] = (float)($sale['tax_iva'] ?? 0);
+    $sale['tax_iva_pct'] = (float)($sale['tax_iva_pct'] ?? 19.0);
+    $sale['tax_impoconsumo'] = (float)($sale['tax_impoconsumo'] ?? 0);
+    $sale['tax_impoconsumo_pct'] = (float)($sale['tax_impoconsumo_pct'] ?? 8.0);
+    $sale['items'] = $items;
+
+    sendJson($sale);
+}
+
 // 14. SALES: REFUND
 if (preg_match('#^/sales/(\d+)/refund$#', $path, $m) && $method === 'POST') {
     $curUser = getCurrentUser($db, 'superadmin');

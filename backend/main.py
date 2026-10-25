@@ -948,6 +948,8 @@ def get_sale(sale_id: int):
     sale_data = dict(sale)
     cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (sale_id,))
     sale_data["items"] = [dict(r) for r in cursor.fetchall()]
+    if not sale_data.get("subtotal") or sale_data["subtotal"] == 0:
+        sale_data["subtotal"] = sale_data["total_sale"]
     conn.close()
     return sale_data
 

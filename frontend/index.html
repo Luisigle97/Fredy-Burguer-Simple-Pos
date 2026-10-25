@@ -1,9 +1,15 @@
 <!DOCTYPE html>
-<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<html lang="es" class="h-full bg-[#080B11] text-slate-100">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Licores & Cervezas - POS, Facturación & Finanzas COP</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans, Outfit & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
@@ -14,14 +20,30 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- html2pdf.js for Client-side PDF Generation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
           colors: {
+            // Boutique Malt & Aged Spirits Palette
+            malt: {
+              950: '#06080D',
+              900: '#0B0F17',
+              850: '#101522',
+              800: '#161C2C',
+              750: '#1E263A',
+              700: '#28334E',
+            },
             brand: {
-              50: '#f0fdf4',
+              50: '#ecfdf5',
+              400: '#34d399',
               500: '#10b981',
               600: '#059669',
               700: '#047857',
@@ -29,9 +51,16 @@
               900: '#064e3b',
             },
             amber: {
+              300: '#fcd34d',
               400: '#fbbf24',
               500: '#f59e0b',
               600: '#d97706',
+              700: '#b45309',
+            },
+            copper: {
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
             }
           }
         }
@@ -39,11 +68,77 @@
     }
   </script>
   <style>
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-    .glass-card { background: rgba(30, 41, 59, 0.75); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.08); }
-    html, body { overscroll-behavior-y: none; }
+    * {
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .font-num {
+      font-feature-settings: "tnum" on, "lnum" on;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0B0F17; }
+    ::-webkit-scrollbar-thumb { background: #28334E; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d97706; }
+    
+    html, body {
+      overscroll-behavior-y: none;
+      background-color: #070A0F;
+    }
+
+    body {
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 0% 50%, rgba(139, 92, 246, 0.04) 0%, transparent 40%);
+    }
+
+    .glass-surface {
+      background: rgba(16, 21, 34, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .glass-card {
+      background: rgba(16, 22, 35, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 0 15px -3px rgba(245, 158, 11, 0.15);
+    }
+
+    .pos-cat-pill {
+      background: rgba(16, 22, 34, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #94A3B8;
+      transition: all 0.18s ease;
+    }
+    .pos-cat-pill:hover {
+      background: rgba(28, 37, 56, 0.95);
+      color: #F8FAFC;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .pos-cat-pill.active {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+      color: #070A0F !important;
+      font-weight: 800 !important;
+      border-color: #F59E0B !important;
+      box-shadow: 0 4px 14px -2px rgba(245, 158, 11, 0.45) !important;
+    }
+
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
+      color: #070A0F !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 14px -2px rgba(245, 158, 11, 0.4) !important;
+    }
 
     /* Thermal receipt printer styles */
     @media print {
@@ -64,18 +159,18 @@
     }
   </style>
 </head>
-<body class="h-full flex flex-col font-sans overflow-hidden bg-slate-950 select-none md:select-auto">
+<body class="h-full flex flex-col font-sans overflow-hidden bg-[#070A0F] text-slate-100 select-none md:select-auto">
 
   <!-- TOP HEADER -->
-  <header class="bg-slate-900 border-b border-slate-800 px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex items-center justify-between shrink-0 shadow-lg z-30 min-w-0">
+  <header class="glass-surface border-b border-white/5 px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex items-center justify-between shrink-0 shadow-xl z-30 min-w-0">
     <div class="flex items-center space-x-1.5 sm:space-x-2.5 min-w-0 mr-1 sm:mr-3">
-      <div class="bg-amber-500/20 text-amber-400 p-1.5 sm:p-2 rounded-xl border border-amber-500/30 shrink-0">
+      <div class="bg-amber-500/15 text-amber-400 p-1.5 sm:p-2 rounded-2xl border border-amber-500/30 shrink-0 shadow-inner">
         <i data-lucide="beer" class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6"></i>
       </div>
       <div class="min-w-0">
-        <h1 class="font-black text-xs sm:text-base md:text-lg text-white tracking-tight flex items-center gap-1 sm:gap-1.5 truncate">
+        <h1 class="font-display font-black text-xs sm:text-base md:text-lg text-white tracking-tight flex items-center gap-1 sm:gap-1.5 truncate">
           <span class="truncate">LICORES & CERVEZAS</span>
-          <span class="text-[9px] sm:text-[10px] md:text-xs font-bold px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30 shrink-0">COP</span>
+          <span class="text-[9px] sm:text-[10px] md:text-xs font-bold px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0 font-num">COP</span>
         </h1>
         <p class="flex items-center gap-1 text-[9.5px] sm:text-[11px] text-slate-400 truncate leading-none mt-0.5">
           <span>Por</span> <a href="https://lonetsolutions.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-amber-400 hover:text-amber-300 hover:underline">LoNet Solutions</a>
@@ -84,26 +179,26 @@
     </div>
 
     <!-- Desktop Navigation Tabs -->
-    <nav class="hidden md:flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
-      <button onclick="switchTab('pos')" id="tab-btn-pos" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-brand-600 text-white shadow">
+    <nav class="hidden md:flex items-center space-x-1 bg-[#0A0E18]/90 p-1 rounded-2xl border border-white/5 shrink-0 shadow-inner">
+      <button onclick="switchTab('pos')" id="tab-btn-pos" class="tab-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
         <i data-lucide="calculator" class="w-4 h-4"></i> POS
       </button>
-      <button onclick="switchTab('sales-history')" id="tab-btn-sales-history" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('sales-history')" id="tab-btn-sales-history" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="receipt" class="w-4 h-4"></i> Ventas & Facturas
       </button>
-      <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn admin-only px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="boxes" class="w-4 h-4"></i> Inventario
       </button>
-      <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn admin-only px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Finanzas
       </button>
-      <button onclick="switchTab('purchases')" id="tab-btn-purchases" class="tab-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('purchases')" id="tab-btn-purchases" class="tab-btn admin-only px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="truck" class="w-4 h-4"></i> Compras
       </button>
-      <button onclick="switchTab('expenses')" id="tab-btn-expenses" class="tab-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('expenses')" id="tab-btn-expenses" class="tab-btn admin-only px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="wallet" class="w-4 h-4"></i> Gastos
       </button>
-      <button onclick="switchTab('users')" id="tab-btn-users" class="tab-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+      <button onclick="switchTab('users')" id="tab-btn-users" class="tab-btn admin-only px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="users" class="w-4 h-4"></i> Usuarios
       </button>
     </nav>
@@ -112,40 +207,40 @@
     <div class="flex items-center space-x-1 sm:space-x-1.5 md:space-x-2 shrink-0">
       <!-- Movil Wi-Fi (shown on tablet/desktop to connect mobile via QR) -->
       <button onclick="openWifiModal()" title="Conectar celular o tablet por Wi-Fi" 
-        class="hidden sm:flex bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all">
+        class="hidden sm:flex bg-[#121827] hover:bg-[#1A2338] text-indigo-300 border border-indigo-500/25 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all shadow-sm">
         <i data-lucide="smartphone" class="w-4 h-4"></i>
         <span class="hidden md:inline">Móvil Wi-Fi</span>
       </button>
 
       <!-- Auditoría (Super Admin quick access) -->
       <button onclick="openAuditModal()" id="btn-header-audit" title="Historial de Auditoría & Movimientos (Super Admin)"
-        class="admin-only bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 border border-purple-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+        class="admin-only bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm">
         <i data-lucide="shield-check" class="w-4 h-4"></i>
         <span class="hidden md:inline">Auditoría</span>
       </button>
 
       <!-- Manual de Uso -->
       <button onclick="openManualModal()" title="Manual de Uso del Sistema"
-        class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all">
+        class="bg-[#121827] hover:bg-[#1A2338] text-amber-300 border border-amber-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all shadow-sm">
         <i data-lucide="book-open" class="w-4 h-4"></i>
         <span class="hidden md:inline">Manual</span>
       </button>
 
       <!-- Soporte LoNet Solutions -->
       <a href="https://lonetsolutions.com/soporte/" target="_blank" rel="noopener noreferrer" title="Soporte Técnico LoNet Solutions"
-        class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+        class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm">
         <i data-lucide="headset" class="w-4 h-4"></i>
         <span class="hidden md:inline">Soporte</span>
       </a>
 
       <!-- Excel Export -->
       <button onclick="exportToExcel()" title="Descargar reporte en Excel" 
-        class="hidden sm:flex admin-only bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all">
+        class="hidden sm:flex admin-only bg-[#121827] hover:bg-[#1A2338] text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all shadow-sm">
         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> <span class="hidden md:inline">Excel</span>
       </button>
 
       <!-- User Role Display & Logout -->
-      <div id="user-profile-badge" class="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-slate-800 shrink-0">
+      <div id="user-profile-badge" class="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-white/10 shrink-0">
         <div class="hidden lg:flex flex-col text-right leading-tight">
           <span id="user-name-display" class="text-xs font-bold text-white truncate max-w-[120px]">Super Admin</span>
           <span id="user-role-display" class="text-[9px] text-amber-400 font-bold uppercase tracking-wider">Superadmin</span>
@@ -153,7 +248,7 @@
         <div id="user-avatar-pill" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold text-[10px] sm:text-xs shadow shrink-0">
           SA
         </div>
-        <button onclick="handleLogout()" title="Cerrar Sesión" class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/30 transition-all shrink-0">
+        <button onclick="handleLogout()" title="Cerrar Sesión" class="p-1.5 sm:p-2 rounded-xl bg-[#121827] hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-white/5 hover:border-rose-500/30 transition-all shrink-0">
           <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
       </div>
@@ -2029,12 +2124,13 @@
 
     function setPOSCategory(cat) {
       currentCategory = cat;
+      const target = event ? (event.currentTarget || event.target) : null;
       document.querySelectorAll('.pos-cat-pill').forEach(btn => {
-        btn.classList.remove('active', 'bg-brand-600', 'text-white');
-        btn.classList.add('bg-slate-900', 'text-slate-300');
+        btn.classList.remove('active');
       });
-      event.target.classList.add('active', 'bg-brand-600', 'text-white');
-      event.target.classList.remove('bg-slate-900', 'text-slate-300');
+      if (target) {
+        target.classList.add('active');
+      }
       renderPOSGrid();
     }
 
@@ -2061,24 +2157,24 @@
         const isOutOfStock = p.stock_current <= 0;
         const isLowStock = p.stock_current > 0 && p.stock_current <= p.stock_min;
 
-        let badgeClass = "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
-        let badgeText = `${p.stock_current} uds`;
+        let badgeClass = "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        let badgeText = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1"></span>${p.stock_current} uds`;
 
         if (isOutOfStock) {
-          badgeClass = "bg-rose-500/20 text-rose-400 border border-rose-500/30";
-          badgeText = "AGOTADO";
+          badgeClass = "bg-rose-500/20 text-rose-300 border border-rose-500/30";
+          badgeText = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-400 mr-1"></span>Agotado`;
         } else if (isLowStock) {
-          badgeClass = "bg-amber-500/20 text-amber-400 border border-amber-500/30";
-          badgeText = `Bajo: ${p.stock_current}`;
+          badgeClass = "bg-amber-500/20 text-amber-300 border border-amber-500/30";
+          badgeText = `<span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 mr-1"></span>Bajo: ${p.stock_current}`;
         }
 
         // Image or Category Icon thumbnail
         let thumbnailHtml = '';
         if (p.image_url) {
-          thumbnailHtml = `<img src="${p.image_url}" class="w-12 h-12 rounded-xl object-cover border border-slate-700/60 shrink-0">`;
+          thumbnailHtml = `<img src="${p.image_url}" class="w-12 h-12 rounded-xl object-cover border border-amber-500/20 shrink-0 bg-[#0B0F17] shadow-inner">`;
         } else {
           thumbnailHtml = `
-            <div class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/50 flex items-center justify-center text-amber-400 shrink-0">
+            <div class="w-12 h-12 rounded-xl bg-[#141A28] border border-white/5 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
               <i data-lucide="${getCategoryIcon(p.category)}" class="w-5 h-5"></i>
             </div>
           `;
@@ -2086,31 +2182,31 @@
 
         return `
           <div onclick="${isOutOfStock ? '' : `addToCart(${p.id})`}" 
-            class="glass-card p-2.5 md:p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between select-none ${
+            class="glass-card p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between select-none ${
               isOutOfStock 
                 ? 'opacity-40 cursor-not-allowed border-rose-500/20' 
-                : 'hover:border-brand-500 active:scale-[0.98] border-slate-800'
+                : 'hover:border-amber-500/50 active:scale-[0.98] border-white/5'
             }">
             <div>
-              <div class="flex items-center justify-between gap-1 mb-1.5">
-                <span class="text-[9px] font-mono text-slate-400 font-bold">${p.code}</span>
-                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full ${badgeClass}">${badgeText}</span>
+              <div class="flex items-center justify-between gap-1 mb-2">
+                <span class="text-[9px] font-mono text-slate-400 font-semibold tracking-wider">${p.code}</span>
+                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full flex items-center ${badgeClass}">${badgeText}</span>
               </div>
-              <div class="flex items-start gap-2">
+              <div class="flex items-start gap-2.5">
                 ${thumbnailHtml}
                 <div class="flex-1 min-w-0">
                   <h4 class="font-bold text-white text-xs leading-snug line-clamp-2">${p.name}</h4>
-                  <p class="text-[10px] text-slate-400 mt-0.5 truncate">${p.presentation}</p>
+                  <p class="text-[10px] text-amber-400/80 mt-0.5 font-medium truncate">${p.presentation}</p>
                 </div>
               </div>
             </div>
             
-            <div class="mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between">
+            <div class="mt-3 pt-2 border-t border-white/5 flex items-center justify-between">
               <div>
-                <span class="text-xs md:text-sm font-black text-brand-400">${formatCOP(p.sale_price)}</span>
+                <span class="text-xs md:text-sm font-black text-white font-num tracking-tight">${formatCOP(p.sale_price)}</span>
               </div>
-              <button class="w-6 h-6 md:w-7 md:h-7 rounded-lg bg-slate-800 hover:bg-brand-600 text-white flex items-center justify-center">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <button class="w-7 h-7 rounded-xl bg-amber-500/15 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-500/30 flex items-center justify-center transition-all shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
               </button>
             </div>
           </div>
@@ -2205,21 +2301,21 @@
         totalItems += item.quantity;
 
         return `
-          <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+          <div class="bg-[#0A0D15] p-2.5 rounded-xl border border-white/5 flex items-center justify-between gap-2 hover:border-amber-500/30 transition-all shadow-sm">
             <div class="flex-1 min-w-0">
               <h5 class="text-xs font-bold text-white truncate">${item.name}</h5>
-              <div class="text-[10px] text-slate-400 mt-0.5">${formatCOP(item.sale_price)} c/u</div>
+              <div class="text-[10px] text-amber-400/80 font-mono font-num mt-0.5">${formatCOP(item.sale_price)} c/u</div>
             </div>
 
             <div class="flex items-center gap-1 shrink-0">
-              <button onclick="updateCartQty(${item.product_id}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-sm">-</button>
-              <span class="w-5 text-center text-xs font-bold text-white">${item.quantity}</span>
-              <button onclick="updateCartQty(${item.product_id}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-sm">+</button>
+              <button onclick="updateCartQty(${item.product_id}, -1)" class="w-6 h-6 rounded-lg bg-[#141A28] hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-white/5 flex items-center justify-center font-bold text-xs transition-colors">-</button>
+              <span class="w-5 text-center text-xs font-bold text-white font-num">${item.quantity}</span>
+              <button onclick="updateCartQty(${item.product_id}, 1)" class="w-6 h-6 rounded-lg bg-[#141A28] hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-white/5 flex items-center justify-center font-bold text-xs transition-colors">+</button>
             </div>
 
             <div class="text-right shrink-0 min-w-[65px]">
-              <div class="text-xs font-black text-brand-400">${formatCOP(subtotal)}</div>
-              <button onclick="removeCartItem(${item.product_id})" class="text-[10px] text-rose-400 hover:underline">Quitar</button>
+              <div class="text-xs font-black text-emerald-400 font-num">${formatCOP(subtotal)}</div>
+              <button onclick="removeCartItem(${item.product_id})" class="text-[10px] text-rose-400/80 hover:text-rose-300 hover:underline">Quitar</button>
             </div>
           </div>
         `;
@@ -2425,9 +2521,12 @@
     function openReceiptModal(receiptData) {
       currentActiveReceipt = receiptData;
 
-      document.getElementById('rec-ticket-no').textContent = receiptData.ticket_no;
-      document.getElementById('rec-date').textContent = receiptData.date;
-      document.getElementById('rec-subtotal').textContent = formatCOP(receiptData.subtotal || receiptData.total);
+      const totalAmount = parseFloat(receiptData.total ?? receiptData.total_sale ?? 0);
+      const subtotalAmount = parseFloat((receiptData.subtotal && receiptData.subtotal > 0) ? receiptData.subtotal : totalAmount);
+
+      document.getElementById('rec-ticket-no').textContent = receiptData.ticket_no || 'T-000';
+      document.getElementById('rec-date').textContent = receiptData.date || '';
+      document.getElementById('rec-subtotal').textContent = formatCOP(subtotalAmount);
 
       const ivaRow = document.getElementById('rec-iva-row');
       if (ivaRow) {
@@ -2451,8 +2550,8 @@
         }
       }
 
-      document.getElementById('rec-total').textContent = formatCOP(receiptData.total);
-      document.getElementById('rec-payment').textContent = receiptData.payment_method;
+      document.getElementById('rec-total').textContent = formatCOP(totalAmount);
+      document.getElementById('rec-payment').textContent = receiptData.payment_method || 'Efectivo';
 
       const sellerEl = document.getElementById('rec-seller-name');
       if (sellerEl) {
@@ -2483,14 +2582,19 @@
 
       // Items list
       const itemsContainer = document.getElementById('rec-items-list');
-      itemsContainer.innerHTML = (receiptData.items || []).map(it => `
-        <div class="flex justify-between items-start">
-          <div class="flex-1 pr-2">
-            <span>${it.quantity}x ${it.product_name}</span>
+      itemsContainer.innerHTML = (receiptData.items || []).map(it => {
+        const itSubtotal = (it.subtotal_sale !== undefined && it.subtotal_sale !== null && it.subtotal_sale > 0) 
+          ? parseFloat(it.subtotal_sale) 
+          : (parseFloat(it.unit_price || 0) * (it.quantity || 1));
+        return `
+          <div class="flex justify-between items-start">
+            <div class="flex-1 pr-2">
+              <span>${it.quantity}x ${it.product_name}</span>
+            </div>
+            <span class="font-bold">${formatCOP(itSubtotal)}</span>
           </div>
-          <span class="font-bold">${formatCOP(it.subtotal_sale)}</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       document.getElementById('receipt-email-input').value = receiptData.customer_email || '';
       document.getElementById('receipt-email-box').classList.add('hidden');
@@ -2511,7 +2615,12 @@
     function shareReceiptWhatsApp() {
       if (!currentActiveReceipt) return;
 
-      const itemsText = (currentActiveReceipt.items || []).map(it => `• ${it.quantity}x ${it.product_name} = ${formatCOP(it.subtotal_sale)}`).join('\n');
+      const itemsText = (currentActiveReceipt.items || []).map(it => {
+        const itemSub = (it.subtotal_sale !== undefined && it.subtotal_sale !== null && it.subtotal_sale > 0) 
+          ? parseFloat(it.subtotal_sale) 
+          : (parseFloat(it.unit_price || 0) * (it.quantity || 1));
+        return `• ${it.quantity}x ${it.product_name} = ${formatCOP(itemSub)}`;
+      }).join('\n');
 
       let taxLines = '';
       if (currentActiveReceipt.tax_iva > 0) {
@@ -2668,28 +2777,40 @@ _Soporte: https://lonetsolutions.com/soporte/_`;
 
     async function reopenReceipt(saleId) {
       try {
-        const res = await authFetch(`/api/sales/${saleId}`);
-        const sale = await res.json();
+        let sale = (salesList || []).find(s => s.id === saleId);
+        if (!sale || !sale.items || sale.items.length === 0) {
+          const res = await authFetch(`/api/sales/${saleId}`);
+          if (!res.ok) throw new Error("No se pudo obtener el detalle de la venta");
+          sale = await res.json();
+        }
+
+        const totalVal = parseFloat(sale.total_sale ?? sale.total ?? 0);
+        const subtotalVal = parseFloat((sale.subtotal && sale.subtotal > 0) ? sale.subtotal : totalVal);
+        const taxIvaVal = parseFloat(sale.tax_iva ?? 0);
+        const taxIvaPctVal = parseFloat(sale.tax_iva_pct ?? 19);
+        const taxIpoVal = parseFloat(sale.tax_impoconsumo ?? 0);
+        const taxIpoPctVal = parseFloat(sale.tax_impoconsumo_pct ?? 8);
+
         openReceiptModal({
           sale_id: sale.id,
           ticket_no: sale.ticket_no,
           date: sale.sale_date,
           payment_method: sale.payment_method,
-          subtotal: sale.subtotal || sale.total_sale,
-          tax_iva: sale.tax_iva || 0,
-          tax_iva_pct: sale.tax_iva_pct || 19,
-          tax_impoconsumo: sale.tax_impoconsumo || 0,
-          tax_impoconsumo_pct: sale.tax_impoconsumo_pct || 8,
-          total: sale.total_sale,
+          subtotal: subtotalVal,
+          tax_iva: taxIvaVal,
+          tax_iva_pct: taxIvaPctVal,
+          tax_impoconsumo: taxIpoVal,
+          tax_impoconsumo_pct: taxIpoPctVal,
+          total: totalVal,
           seller_name: sale.seller_name || 'Vendedor',
-          items: sale.items,
-          customer_email: sale.customer_email,
-          customer_phone: sale.customer_phone,
+          items: sale.items || [],
+          customer_email: sale.customer_email || '',
+          customer_phone: sale.customer_phone || '',
           cash_in: 0,
           cash_out: 0
         });
       } catch (err) {
-        alert("Error al cargar factura: " + err.message);
+        alert("❌ Error al cargar factura: " + err.message);
       }
     }
 
