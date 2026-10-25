@@ -1,7 +1,4 @@
 <?php
-// =========================================================================
-// API ROUTER EN PHP 8.3 PARA HOSTINGER - CONTROL CERVEZAS Y LICORES (COP)
-// =========================================================================
 
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
@@ -12,10 +9,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-// Ensure database file exists
 $dbPath = __DIR__ . '/../data/licorera.db';
 if (!file_exists($dbPath)) {
-    // Attempt to create or locate in parent
+    
     if (file_exists(__DIR__ . '/../../backend/licorera.db')) {
         $dbPath = __DIR__ . '/../../backend/licorera.db';
     }
@@ -27,7 +23,6 @@ try {
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $db->exec("PRAGMA journal_mode = WAL;");
 
-    // Ensure audit_logs table exists
     $db->exec("
         CREATE TABLE IF NOT EXISTS audit_logs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,7 +72,6 @@ try {
         );
     ");
 
-    // Add cash_register_id to sales if not exists
     $cols = $db->query("PRAGMA table_info(sales)")->fetchAll();
     $colNames = array_column($cols, 'name');
     if (!in_array('cash_register_id', $colNames)) {
@@ -90,7 +84,6 @@ try {
     exit;
 }
 
-// Helpers
 function sendJson($data, $statusCode = 200) {
     header("Content-Type: application/json; charset=UTF-8");
     http_response_code($statusCode);
@@ -132,7 +125,7 @@ function logAudit($db, $action, $module, $details, $user = null, $status = 'EXIT
         ");
         $ins->execute([$userId, $username, $userFullname, $userRole, $action, $module, $details, $ip, $status]);
     } catch (Exception $e) {
-        // Silently capture any logging error
+        
     }
 }
 
@@ -201,12 +194,10 @@ function getOptionalUser($db) {
     }
 }
 
-// Resolve request path and method
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = parse_url($uri, PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 
-// Strip any prefix before and including '/api' (e.g. '/api' or '/demo/pos/api')
 if (preg_match('#/api(/.*)?$#', $path, $matches)) {
     $path = $matches[1] ?? '/';
 } elseif (strpos($path, '/api') === 0) {
@@ -214,11 +205,6 @@ if (preg_match('#/api(/.*)?$#', $path, $matches)) {
 }
 if ($path === '' || $path === false) $path = '/';
 
-// =========================================================================
-// ROUTING
-// =========================================================================
-
-// 1. AUTH: LOGIN
 if ($path === '/auth/login' && $method === 'POST') {
     $body = getJsonBody();
     $username = trim($body['username'] ?? '');
@@ -256,13 +242,11 @@ if ($path === '/auth/login' && $method === 'POST') {
     ]);
 }
 
-// 2. AUTH: ME
 if ($path === '/auth/me' && $method === 'GET') {
     $user = getCurrentUser($db);
     sendJson(["success" => true, "user" => $user]);
 }
 
-// 3. AUTH: LOGOUT
 if ($path === '/auth/logout' && $method === 'POST') {
     $curUser = getOptionalUser($db);
     $headers = getallheaders();
@@ -278,14 +262,12 @@ if ($path === '/auth/logout' && $method === 'POST') {
     sendJson(["success" => true, "message" => "Sesión cerrada"]);
 }
 
-// 4. USERS: LIST
 if ($path === '/users' && $method === 'GET') {
     getCurrentUser($db, 'superadmin');
     $stmt = $db->query("SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC");
     sendJson($stmt->fetchAll());
 }
 
-// 5. USERS: CREATE
 if ($path === '/users' && $method === 'POST') {
     $curUser = getCurrentUser($db, 'superadmin');
     $body = getJsonBody();
@@ -325,7 +307,6 @@ if ($path === '/users' && $method === 'POST') {
     ]);
 }
 
-// 6. USERS: CHANGE PASSWORD
 if (preg_match('#^/users/(\d+)/password$#', $path, $m) && $method === 'PUT') {
     $curUser = getCurrentUser($db, 'superadmin');
     $userId = (int)$m[1];
@@ -353,7 +334,6 @@ if (preg_match('#^/users/(\d+)/password$#', $path, $m) && $method === 'PUT') {
     sendJson(["success" => true, "message" => "Contraseña actualizada con éxito para el usuario '{$target['username']}'."]);
 }
 
-// 7. USERS: UPDATE & DELETE
 if (preg_match('#^/users/(\d+)$#', $path, $m)) {
     $userId = (int)$m[1];
 
@@ -424,7 +404,6 @@ if (preg_match('#^/users/(\d+)$#', $path, $m)) {
     }
 }
 
-// 7.1 AUDIT LOGS: LIST
 if ($path === '/audit-logs' && $method === 'GET') {
     getCurrentUser($db, 'superadmin');
     $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 150;
@@ -461,7 +440,6 @@ if ($path === '/audit-logs' && $method === 'GET') {
     sendJson($stmt->fetchAll());
 }
 
-// 8. PRODUCTS: LIST & SEARCH
 if ($path === '/products' && $method === 'GET') {
     $user = getOptionalUser($db);
     $isSuperAdmin = ($user && $user['role'] === 'superadmin');
@@ -534,7 +512,6 @@ if ($path === '/products' && $method === 'GET') {
     sendJson($products);
 }
 
-// 9. PRODUCTS: CREATE
 if ($path === '/products' && $method === 'POST') {
     getCurrentUser($db, 'superadmin');
     $body = getJsonBody();
@@ -564,7 +541,6 @@ if ($path === '/products' && $method === 'POST') {
     }
 }
 
-// 10. PRODUCTS: GET, UPDATE & ADJUST
 if (preg_match('#^/products/(\d+)$#', $path, $m)) {
     $prodId = (int)$m[1];
 
@@ -620,7 +596,6 @@ if (preg_match('#^/products/(\d+)/adjust$#', $path, $m) && $method === 'POST') {
 
     logAudit($db, "STOCK_AJUSTADO", "Inventario", "Ajuste en '{$p['name']}': cambio={$qty}, nuevo stock={$newStock} (Motivo: {$reason})", $curUser);
 
-    // Track in purchases/expenses if adjustment indicates loss or gain
     sendJson([
         "success" => true,
         "new_stock" => $newStock,
@@ -628,7 +603,6 @@ if (preg_match('#^/products/(\d+)/adjust$#', $path, $m) && $method === 'POST') {
     ]);
 }
 
-// 11. UPLOAD IMAGE
 if ($path === '/upload-image' && $method === 'POST') {
     if (!isset($_FILES['file'])) sendError("No se recibió ningún archivo.");
     $f = $_FILES['file'];
@@ -650,7 +624,6 @@ if ($path === '/upload-image' && $method === 'POST') {
     }
 }
 
-// 12. SALES: CREATE
 if ($path === '/sales' && $method === 'POST') {
     $body = getJsonBody();
     $items = $body['items'] ?? [];
@@ -708,7 +681,6 @@ if ($path === '/sales' && $method === 'POST') {
                 "subtotal_profit" => $subSale - $subCost
             ];
 
-            // Decrement stock
             $db->prepare("UPDATE products SET stock_current = stock_current - ? WHERE id = ?")->execute([$qty, $prod['id']]);
         }
 
@@ -782,7 +754,6 @@ if ($path === '/sales' && $method === 'POST') {
     }
 }
 
-// 13. SALES: LIST
 if ($path === '/sales' && $method === 'GET') {
     $user = getOptionalUser($db);
     $isSuperAdmin = ($user && $user['role'] === 'superadmin');
@@ -838,7 +809,6 @@ if ($path === '/sales' && $method === 'GET') {
     sendJson($result);
 }
 
-// 13.1 SALES: GET SINGLE SALE DETAIL (FOR INVOICE / RECEIPT)
 if (preg_match('#^/sales/(\d+)$#', $path, $m) && $method === 'GET') {
     $saleId = (int)$m[1];
     $stmt = $db->prepare("SELECT * FROM sales WHERE id = ?");
@@ -878,7 +848,6 @@ if (preg_match('#^/sales/(\d+)$#', $path, $m) && $method === 'GET') {
     sendJson($sale);
 }
 
-// 14. SALES: REFUND
 if (preg_match('#^/sales/(\d+)/refund$#', $path, $m) && $method === 'POST') {
     $curUser = getCurrentUser($db, 'superadmin');
     $saleId = (int)$m[1];
@@ -935,7 +904,6 @@ if (preg_match('#^/sales/(\d+)/refund$#', $path, $m) && $method === 'POST') {
     }
 }
 
-// 15. SALES: SEND EMAIL
 if (preg_match('#^/sales/(\d+)/send-email$#', $path, $m) && $method === 'POST') {
     $saleId = (int)$m[1];
     $body = getJsonBody();
@@ -958,7 +926,6 @@ if (preg_match('#^/sales/(\d+)/send-email$#', $path, $m) && $method === 'POST') 
     ]);
 }
 
-// 16. DASHBOARD
 if ($path === '/dashboard' && $method === 'GET') {
     getCurrentUser($db, 'superadmin');
 
@@ -1047,7 +1014,6 @@ if ($path === '/dashboard' && $method === 'GET') {
     ]);
 }
 
-// 17. PURCHASES: LIST & CREATE
 if ($path === '/purchases' && $method === 'GET') {
     getCurrentUser($db, 'superadmin');
     $rows = $db->query("SELECT * FROM purchases ORDER BY id DESC")->fetchAll();
@@ -1080,7 +1046,6 @@ if ($path === '/purchases' && $method === 'POST') {
     ");
     $ins->execute([$invoiceNo, $supplier, $prodId, $prod['name'], $qty, $unitCost, $totalCost, $paymentMethod, $paymentStatus]);
 
-    // Update product stock and optionally cost price
     $db->prepare("UPDATE products SET stock_current = stock_current + ?, cost_price = ? WHERE id = ?")->execute([$qty, $unitCost, $prodId]);
 
     sendJson([
@@ -1089,7 +1054,6 @@ if ($path === '/purchases' && $method === 'POST') {
     ]);
 }
 
-// 18. EXPENSES: LIST & CREATE & DELETE
 if ($path === '/expenses' && $method === 'GET') {
     getCurrentUser($db, 'superadmin');
     $rows = $db->query("SELECT * FROM expenses ORDER BY id DESC")->fetchAll();
@@ -1127,7 +1091,6 @@ if (preg_match('#^/expenses/(\d+)$#', $path, $m) && $method === 'DELETE') {
     sendJson(["success" => true, "message" => "Gasto eliminado"]);
 }
 
-// 19. EXPORT EXCEL (CSV / Spreadsheet format)
 if ($path === '/export/excel' && $method === 'GET') {
     getCurrentUser($db, 'superadmin');
 
@@ -1136,10 +1099,9 @@ if ($path === '/export/excel' && $method === 'GET') {
     header("Content-Disposition: attachment; filename={$filename}");
 
     $out = fopen("php://output", "w");
-    // UTF-8 BOM for Excel
+    
     fputs($out, "\xEF\xBB\xBF");
 
-    // 1. INVENTARIO
     fputcsv($out, ["--- INVENTARIO COP ---"]);
     fputcsv($out, ["Código", "Producto", "Categoría", "Presentación", "Stock Actual", "Stock Mínimo", "Costo (COP)", "Precio Venta (COP)", "Margen Unitario (COP)", "Margen %", "Valor Stock (COP)"]);
 
@@ -1155,7 +1117,7 @@ if ($path === '/export/excel' && $method === 'GET') {
     }
 
     fputcsv($out, []);
-    // 2. VENTAS
+    
     fputcsv($out, ["--- VENTAS COP ---"]);
     fputcsv($out, ["Ticket", "Fecha", "Método de Pago", "Subtotal (COP)", "IVA 19% (COP)", "Impoconsumo 8% (COP)", "Total Venta (COP)", "Costo (COP)", "Ganancia Bruta (COP)", "Estado", "Vendedor", "Motivo Devolución", "Correo Cliente", "Notas"]);
 
@@ -1171,7 +1133,7 @@ if ($path === '/export/excel' && $method === 'GET') {
     }
 
     fputcsv($out, []);
-    // 3. GASTOS
+    
     fputcsv($out, ["--- GASTOS OPERATIVOS COP ---"]);
     fputcsv($out, ["Fecha", "Categoría", "Concepto", "Monto (COP)", "Método de Pago", "Beneficiario"]);
 
@@ -1184,7 +1146,6 @@ if ($path === '/export/excel' && $method === 'GET') {
     exit;
 }
 
-// 21. CASH REGISTER: CURRENT OPEN SHIFT
 if ($path === '/cash-register/current' && $method === 'GET') {
     $stmt = $db->query("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1");
     $reg = $stmt->fetch();
@@ -1195,7 +1156,6 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     $regId = (int)$reg['id'];
     $openedAt = $reg['opened_at'];
 
-    // Sales metrics
     $sStmt = $db->prepare("
         SELECT 
             COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
@@ -1210,7 +1170,6 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     $sStmt->execute([$regId, $openedAt]);
     $salesStats = $sStmt->fetch();
 
-    // Cash refunds
     $rStmt = $db->prepare("
         SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
         FROM sales
@@ -1221,7 +1180,6 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     $refundsRow = $rStmt->fetch();
     $cashRefunds = (float)($refundsRow['cash_refunds'] ?? 0);
 
-    // Manual movements
     $mStmt = $db->prepare("
         SELECT 
             COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
@@ -1232,7 +1190,6 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     $mStmt->execute([$regId]);
     $movStats = $mStmt->fetch();
 
-    // Cash expenses
     $eStmt = $db->prepare("
         SELECT COALESCE(SUM(amount), 0) as cash_expenses
         FROM expenses
@@ -1242,7 +1199,6 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     $expRow = $eStmt->fetch();
     $cashExpenses = (float)($expRow['cash_expenses'] ?? 0);
 
-    // List movements
     $lmStmt = $db->prepare("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id DESC");
     $lmStmt->execute([$regId]);
     $movements = $lmStmt->fetchAll();
@@ -1283,7 +1239,6 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     ]);
 }
 
-// 22. CASH REGISTER: OPEN SHIFT
 if ($path === '/cash-register/open' && $method === 'POST') {
     $existing = $db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' LIMIT 1")->fetch();
     if ($existing) {
@@ -1309,7 +1264,6 @@ if ($path === '/cash-register/open' && $method === 'POST') {
     sendJson(["success" => true, "register_id" => $regId, "message" => "Turno de caja abierto correctamente."]);
 }
 
-// 23. CASH REGISTER: ADD MANUAL MOVEMENT (INGRESO / RETIRO)
 if ($path === '/cash-register/movement' && $method === 'POST') {
     $body = getJsonBody();
     $amount = (float)($body['amount'] ?? 0);
@@ -1337,7 +1291,6 @@ if ($path === '/cash-register/movement' && $method === 'POST') {
     sendJson(["success" => true, "movement_id" => $movId, "message" => "Movimiento registrado con éxito."]);
 }
 
-// 24. CASH REGISTER: CLOSE SHIFT AND RECONCILE (ARQUEO)
 if ($path === '/cash-register/close' && $method === 'POST') {
     $reg = $db->query("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetch();
     if (!$reg) sendError("No hay ningún turno de caja abierto para cerrar", 400);
@@ -1351,7 +1304,6 @@ if ($path === '/cash-register/close' && $method === 'POST') {
     $user = getOptionalUser($db);
     $closer = $user ? $user['full_name'] : trim($body['closed_by'] ?? 'Cajero');
 
-    // Metrics
     $sStmt = $db->prepare("
         SELECT 
             COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
@@ -1413,10 +1365,8 @@ if ($path === '/cash-register/close' && $method === 'POST') {
         $notes = trim($notes . ' | Cierre: ' . $closeNotes, ' |');
     }
 
-    // Associate unlinked sales
     $db->prepare("UPDATE sales SET cash_register_id = ? WHERE (cash_register_id IS NULL AND sale_date >= ?)")->execute([$regId, $openedAt]);
 
-    // Close register
     $upd = $db->prepare("
         UPDATE cash_registers SET 
             closed_at = datetime('now', 'localtime'),
@@ -1457,7 +1407,6 @@ if ($path === '/cash-register/close' && $method === 'POST') {
     ]);
 }
 
-// 25. CASH REGISTER: HISTORY
 if ($path === '/cash-register/history' && $method === 'GET') {
     $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 50;
     $stmt = $db->prepare("SELECT * FROM cash_registers WHERE status = 'CERRADA' ORDER BY id DESC LIMIT ?");
@@ -1465,7 +1414,6 @@ if ($path === '/cash-register/history' && $method === 'GET') {
     sendJson($stmt->fetchAll());
 }
 
-// 26. CASH REGISTER: SPECIFIC SHIFT REPORT
 if (preg_match('#^/cash-register/(\d+)/report$#', $path, $matches) && $method === 'GET') {
     $shiftId = (int)$matches[1];
     $stmt = $db->prepare("SELECT * FROM cash_registers WHERE id = ?");
@@ -1484,7 +1432,6 @@ if (preg_match('#^/cash-register/(\d+)/report$#', $path, $matches) && $method ==
     ]));
 }
 
-// 20. SYSTEM INFO
 if ($path === '/system-info' && $method === 'GET') {
     $host = $_SERVER['HTTP_HOST'] ?? 'silver-emu-794595.hostingersite.com';
     $proto = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
@@ -1495,5 +1442,4 @@ if ($path === '/system-info' && $method === 'GET') {
     ]);
 }
 
-// 404 Fallback
 sendError("Endpoint '{$path}' no encontrado en el API.", 404);
