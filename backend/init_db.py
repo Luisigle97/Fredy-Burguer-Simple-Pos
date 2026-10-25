@@ -150,6 +150,23 @@ def init_database():
     );
     """)
 
+    # 8. Audit logs table for account and transaction history
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        user_id INTEGER,
+        username TEXT,
+        user_fullname TEXT,
+        user_role TEXT,
+        action TEXT NOT NULL,
+        module TEXT NOT NULL,
+        details TEXT NOT NULL,
+        ip_address TEXT DEFAULT '127.0.0.1',
+        status TEXT DEFAULT 'EXITOSO'
+    );
+    """)
+
     # Insert default users if not already created
     cursor.execute("SELECT id FROM users WHERE username = 'admin'")
     if not cursor.fetchone():

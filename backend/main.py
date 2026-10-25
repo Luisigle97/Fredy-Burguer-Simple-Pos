@@ -160,9 +160,35 @@ def get_optional_user(request: Request):
     except HTTPException:
         return None
 
+# ----------------- AUDIT LOGGING HELPER -----------------
+def log_audit(action: str, module: str, details: str, user: Optional[dict] = None, request: Optional[Request] = None, status: str = "EXITOSO"):
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        user_id = user.get("id") if user else None
+        username = user.get("username", "sistema") if user else "sistema"
+        user_fullname = user.get("full_name", "Sistema") if user else "Sistema"
+        user_role = user.get("role", "sistema") if user else "sistema"
+        
+        ip = "127.0.0.1"
+        if request:
+            client_host = request.client.host if request.client else "127.0.0.1"
+            forwarded = request.headers.get("x-forwarded-for")
+            ip = forwarded.split(",")[0].strip() if forwarded else client_host
+            
+        cursor.execute("""
+            INSERT INTO audit_logs (timestamp, user_id, username, user_fullname, user_role, action, module, details, ip_address, status)
+            VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (user_id, username, user_fullname, user_role, action, module, details, ip, status))
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        print(f"[AUDIT LOG ERROR] {e}")
+
 # ----------------- AUTH ENDPOINTS -----------------
 @app.post("/api/auth/login")
-def login(req: LoginRequest):
+def login(req: LoginRequest, request: Request):
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM users WHERE username = ?", (req.username.strip(),))
@@ -170,16 +196,21 @@ def login(req: LoginRequest):
     
     if not user or user["password_hash"] != hash_password(req.password.strip()):
         conn.close()
+        log_audit("LOGIN_FALLIDO", "Seguridad", f"Intento fallido de inicio de sesión para el usuario '{req.username.strip()}'", status="FALLIDO", request=request)
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
         
     if not user["is_active"]:
         conn.close()
+        log_audit("LOGIN_BLOQUEADO", "Seguridad", f"Intento de acceso bloqueado para cuenta desactivada '{req.username.strip()}'", status="BLOQUEADO", request=request)
         raise HTTPException(status_code=403, detail="El usuario se encuentra inactivo")
         
     token = uuid.uuid4().hex
     cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user["id"]))
     conn.commit()
     conn.close()
+    
+    u_dict = dict(user)
+    log_audit("LOGIN_EXITOSO", "Seguridad", f"Inicio de sesión exitoso ({user['role']})", user=u_dict, request=request)
     
     return {
         "success": True,
@@ -199,6 +230,7 @@ def get_me(request: Request):
 
 @app.post("/api/auth/logout")
 def logout(request: Request):
+    cur_user = get_optional_user(request)
     auth_header = request.headers.get("Authorization")
     token = None
     if auth_header and auth_header.startswith("Bearer "):
@@ -212,6 +244,8 @@ def logout(request: Request):
         cursor.execute("DELETE FROM sessions WHERE token = ?", (token,))
         conn.commit()
         conn.close()
+    if cur_user:
+        log_audit("LOGOUT", "Seguridad", f"Cierre de sesión del usuario @{cur_user['username']}", user=cur_user, request=request)
     return {"success": True, "message": "Sesión cerrada"}
 
 @app.get("/api/users")
@@ -226,7 +260,7 @@ def list_users(request: Request):
 
 @app.post("/api/users")
 def create_user(req: UserCreate, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
     username = req.username.strip().lower()
     full_name = req.full_name.strip()
     password = req.password.strip()
@@ -256,6 +290,8 @@ def create_user(req: UserCreate, request: Request):
     user_id = cursor.lastrowid
     conn.commit()
     conn.close()
+
+    log_audit("USUARIO_CREADO", "Usuarios", f"Super Admin creó nuevo usuario '@{username}' con rol '{role}' ({full_name})", user=cur_user, request=request)
 
     return {
         "success": True,
@@ -313,6 +349,8 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
     conn.commit()
     conn.close()
 
+    log_audit("USUARIO_MODIFICADO", "Usuarios", f"Super Admin actualizó usuario '@{target_user['username']}': Rol={new_role}, Activo={new_is_active}, Nombre='{new_full_name}'", user=cur_user, request=request)
+
     return {
         "success": True,
         "message": f"Usuario '{target_user['username']}' actualizado correctamente.",
@@ -350,6 +388,8 @@ def change_user_password(user_id: int, req: ChangePasswordRequest, request: Requ
     conn.commit()
     conn.close()
 
+    log_audit("PASSWORD_CAMBIADA", "Usuarios", f"Super Admin cambió la contraseña para el usuario '@{target_user['username']}'", user=cur_user, request=request)
+
     return {"success": True, "message": f"Contraseña actualizada con éxito para el usuario '{target_user['username']}'."}
 
 @app.delete("/api/users/{user_id}")
@@ -377,7 +417,46 @@ def delete_user(user_id: int, request: Request):
     conn.commit()
     conn.close()
 
+    log_audit("USUARIO_ELIMINADO", "Usuarios", f"Super Admin eliminó permanentemente al usuario '@{target_user['username']}' ({target_user['full_name']})", user=cur_user, request=request)
+
     return {"success": True, "message": f"Usuario '{target_user['username']}' eliminado exitosamente."}
+
+# ----------------- AUDIT LOGS ENDPOINT -----------------
+@app.get("/api/audit-logs")
+def list_audit_logs(
+    request: Request,
+    limit: int = 150,
+    module: Optional[str] = None,
+    action: Optional[str] = None,
+    search: Optional[str] = None
+):
+    get_current_user(request, required_role="superadmin")
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    query = "SELECT * FROM audit_logs WHERE 1=1"
+    params = []
+    
+    if module and module != "todos":
+        query += " AND module = ?"
+        params.append(module)
+        
+    if action and action != "todos":
+        query += " AND action = ?"
+        params.append(action)
+        
+    if search:
+        search_like = f"%{search.strip().lower()}%"
+        query += " AND (LOWER(username) LIKE ? OR LOWER(user_fullname) LIKE ? OR LOWER(details) LIKE ? OR LOWER(action) LIKE ?)"
+        params.extend([search_like, search_like, search_like, search_like])
+        
+    query += " ORDER BY id DESC LIMIT ?"
+    params.append(limit)
+    
+    cursor.execute(query, tuple(params))
+    logs = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return logs
 
 # ----------------- IMAGE UPLOAD ENDPOINT -----------------
 @app.post("/api/upload-image")
@@ -682,11 +761,11 @@ def delete_product(product_id: int, request: Request):
 
 @app.post("/api/products/{product_id}/adjust")
 def adjust_stock(product_id: int, adj: StockAdjust, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
     
-    cursor.execute("SELECT stock_current FROM products WHERE id = ?", (product_id,))
+    cursor.execute("SELECT name, stock_current FROM products WHERE id = ?", (product_id,))
     row = cursor.fetchone()
     if not row:
         conn.close()
@@ -700,6 +779,9 @@ def adjust_stock(product_id: int, adj: StockAdjust, request: Request):
     cursor.execute("UPDATE products SET stock_current = ? WHERE id = ?", (new_stock, product_id))
     conn.commit()
     conn.close()
+
+    log_audit("STOCK_AJUSTADO", "Inventario", f"Ajuste en '{row['name']}': cambio={adj.quantity:+d}, nuevo stock={new_stock} (Motivo: {adj.reason})", user=cur_user, request=request)
+
     return {"success": True, "new_stock": new_stock}
 
 # ----------------- ENDPOINTS: SALES (POS) -----------------
@@ -810,6 +892,16 @@ def create_sale(sale: SaleCreate, request: Request):
             ))
             
         conn.commit()
+
+        # Registrar auditoría de la venta
+        sale_user = get_optional_user(request)
+        log_audit(
+            "VENTA_REGISTRADA",
+            "Ventas",
+            f"Venta #{ticket_no} cobrada por ${total_final_sale:,.0f} COP ({sale.payment_method}) con {len(sale_items_data)} ítem(s) - Atendido por {seller}",
+            user=sale_user,
+            request=request
+        )
         
         return {
             "success": True,
@@ -896,6 +988,16 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
         """, (refund.reason or "Devolución de venta a solicitud del cliente", sale_id))
         
         conn.commit()
+
+        # Registrar auditoría de la devolución
+        cur_user = get_current_user(request, required_role="superadmin")
+        log_audit(
+            "VENTA_DEVUELTA",
+            "Ventas",
+            f"Super Admin autorizó devolución de venta #{sale['ticket_no']} por ${sale['total_sale']:,.0f} COP. Motivo: {refund.reason or 'Devolución de venta a solicitud del cliente'}",
+            user=cur_user,
+            request=request
+        )
         
         return {
             "success": True,

@@ -67,23 +67,24 @@
 <body class="h-full flex flex-col font-sans overflow-hidden bg-slate-950 select-none md:select-auto">
 
   <!-- TOP HEADER -->
-  <header class="bg-slate-900 border-b border-slate-800 px-3 md:px-6 py-2.5 flex items-center justify-between shrink-0 shadow-lg z-30">
-    <div class="flex items-center space-x-2 md:space-x-3">
-      <div class="bg-amber-500/20 text-amber-400 p-1.5 md:p-2 rounded-xl border border-amber-500/30">
-        <i data-lucide="beer" class="w-5 h-5 md:w-6 md:h-6"></i>
+  <header class="bg-slate-900 border-b border-slate-800 px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex items-center justify-between shrink-0 shadow-lg z-30 min-w-0">
+    <div class="flex items-center space-x-1.5 sm:space-x-2.5 min-w-0 mr-1 sm:mr-3">
+      <div class="bg-amber-500/20 text-amber-400 p-1.5 sm:p-2 rounded-xl border border-amber-500/30 shrink-0">
+        <i data-lucide="beer" class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6"></i>
       </div>
-      <div>
-        <h1 class="font-black text-sm md:text-lg text-white tracking-wide flex items-center gap-1.5">
-          LICORES & CERVEZAS <span class="text-[10px] md:text-xs font-bold px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">COP</span>
+      <div class="min-w-0">
+        <h1 class="font-black text-xs sm:text-base md:text-lg text-white tracking-tight flex items-center gap-1 sm:gap-1.5 truncate">
+          <span class="truncate">LICORES & CERVEZAS</span>
+          <span class="text-[9px] sm:text-[10px] md:text-xs font-bold px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30 shrink-0">COP</span>
         </h1>
-        <p class="hidden md:flex items-center gap-1 text-[11px] text-slate-400">
-          Desarrollado por <a href="https://lonetsolutions.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-amber-400 hover:text-amber-300 hover:underline">LoNet Solutions</a>
+        <p class="flex items-center gap-1 text-[9.5px] sm:text-[11px] text-slate-400 truncate leading-none mt-0.5">
+          <span>Por</span> <a href="https://lonetsolutions.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-amber-400 hover:text-amber-300 hover:underline">LoNet Solutions</a>
         </p>
       </div>
     </div>
 
     <!-- Desktop Navigation Tabs -->
-    <nav class="hidden md:flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+    <nav class="hidden md:flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
       <button onclick="switchTab('pos')" id="tab-btn-pos" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-brand-600 text-white shadow">
         <i data-lucide="calculator" class="w-4 h-4"></i> POS
       </button>
@@ -108,40 +109,51 @@
     </nav>
 
     <!-- Top Action Buttons & User Profile -->
-    <div class="flex items-center space-x-1.5 md:space-x-2">
+    <div class="flex items-center space-x-1 sm:space-x-1.5 md:space-x-2 shrink-0">
+      <!-- Movil Wi-Fi (shown on tablet/desktop to connect mobile via QR) -->
       <button onclick="openWifiModal()" title="Conectar celular o tablet por Wi-Fi" 
-        class="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        class="hidden sm:flex bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all">
         <i data-lucide="smartphone" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Móvil Wi-Fi</span>
+        <span class="hidden md:inline">Móvil Wi-Fi</span>
       </button>
 
-      <button onclick="openManualModal()" title="Manual de Uso"
-        class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all">
+      <!-- Auditoría (Super Admin quick access) -->
+      <button onclick="openAuditModal()" id="btn-header-audit" title="Historial de Auditoría & Movimientos (Super Admin)"
+        class="admin-only bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 border border-purple-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Auditoría</span>
+      </button>
+
+      <!-- Manual de Uso -->
+      <button onclick="openManualModal()" title="Manual de Uso del Sistema"
+        class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all">
         <i data-lucide="book-open" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Manual</span>
+        <span class="hidden md:inline">Manual</span>
       </button>
 
+      <!-- Soporte LoNet Solutions -->
       <a href="https://lonetsolutions.com/soporte/" target="_blank" rel="noopener noreferrer" title="Soporte Técnico LoNet Solutions"
-        class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all">
+        class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
         <i data-lucide="headset" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Soporte</span>
+        <span class="hidden md:inline">Soporte</span>
       </a>
 
+      <!-- Excel Export -->
       <button onclick="exportToExcel()" title="Descargar reporte en Excel" 
-        class="hidden sm:flex admin-only bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5 transition-all">
-        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+        class="hidden sm:flex admin-only bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> <span class="hidden md:inline">Excel</span>
       </button>
 
       <!-- User Role Display & Logout -->
-      <div id="user-profile-badge" class="flex items-center gap-2 pl-2 border-l border-slate-800">
+      <div id="user-profile-badge" class="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 border-l border-slate-800 shrink-0">
         <div class="hidden lg:flex flex-col text-right leading-tight">
-          <span id="user-name-display" class="text-xs font-bold text-white">Super Admin</span>
+          <span id="user-name-display" class="text-xs font-bold text-white truncate max-w-[120px]">Super Admin</span>
           <span id="user-role-display" class="text-[9px] text-amber-400 font-bold uppercase tracking-wider">Superadmin</span>
         </div>
-        <div id="user-avatar-pill" class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold text-xs shadow">
+        <div id="user-avatar-pill" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold text-[10px] sm:text-xs shadow shrink-0">
           SA
         </div>
-        <button onclick="handleLogout()" title="Cerrar Sesión" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/30 transition-all">
+        <button onclick="handleLogout()" title="Cerrar Sesión" class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/30 transition-all shrink-0">
           <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
       </div>
@@ -570,9 +582,14 @@
           </h2>
           <p class="text-[11px] md:text-xs text-slate-400">Supervisar accesos, crear cajeros/vendedores, cambiar contraseñas y permisos</p>
         </div>
-        <button onclick="openCreateUserModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow">
-          <i data-lucide="user-plus" class="w-4 h-4"></i> + Nuevo Usuario
-        </button>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="openAuditModal()" title="Ver historial de auditoría de cuentas y operaciones" class="bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow">
+            <i data-lucide="shield-check" class="w-4 h-4 text-purple-400"></i> <span class="hidden sm:inline">Historial</span> Auditoría
+          </button>
+          <button onclick="openCreateUserModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> + Nuevo Usuario
+          </button>
+        </div>
       </div>
 
       <!-- Quick KPI Badges -->
@@ -1593,6 +1610,114 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: HISTORIAL DE AUDITORÍA Y MOVIMIENTOS (SUPER ADMIN) -->
+  <!-- ======================================================== -->
+  <div id="modal-audit-logs" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-slate-950 px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-500/20 border border-purple-500/30 text-purple-400 flex items-center justify-center shadow shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 sm:gap-2 truncate">
+              <h3 class="font-black text-sm sm:text-lg text-white truncate">Auditoría & Historial de Movimientos</h3>
+              <span class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30 shrink-0">Super Admin</span>
+            </div>
+            <p class="text-[10px] sm:text-xs text-slate-400 truncate">Registro cronológico de logins, ventas, devoluciones, usuarios y stock</p>
+          </div>
+        </div>
+        <button onclick="closeAuditModal()" class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Filters & Controls Bar -->
+      <div class="p-2.5 sm:p-4 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[140px]">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
+            <input type="text" id="audit-filter-search" oninput="debounceAuditSearch()" placeholder="Buscar usuario, acción o detalle..." 
+              class="w-full bg-slate-950 border border-slate-800 pl-8 pr-3 py-1.5 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 placeholder-slate-500">
+          </div>
+          <select id="audit-filter-module" onchange="loadAuditLogs()" class="bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-purple-500">
+            <option value="todos">Todos los Módulos</option>
+            <option value="Seguridad">🔒 Seguridad</option>
+            <option value="Usuarios">👥 Usuarios</option>
+            <option value="Ventas">🧾 Ventas</option>
+            <option value="Inventario">📦 Inventario</option>
+          </select>
+          <select id="audit-filter-action" onchange="loadAuditLogs()" class="bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-purple-500">
+            <option value="todos">Todas las Acciones</option>
+            <option value="LOGIN_EXITOSO">Login Exitoso</option>
+            <option value="LOGIN_FALLIDO">Login Fallido</option>
+            <option value="LOGOUT">Logout</option>
+            <option value="USUARIO_CREADO">Usuario Creado</option>
+            <option value="USUARIO_MODIFICADO">Usuario Modificado</option>
+            <option value="PASSWORD_CAMBIADA">Clave Cambiada</option>
+            <option value="USUARIO_ELIMINADO">Usuario Eliminado</option>
+            <option value="VENTA_REGISTRADA">Venta Cobrada</option>
+            <option value="VENTA_DEVUELTA">Venta Devuelta</option>
+            <option value="STOCK_AJUSTADO">Stock Ajustado</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="audit-logs-count" class="text-[11px] sm:text-xs text-slate-400 font-semibold bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+            0 registros
+          </span>
+          <button onclick="loadAuditLogs()" title="Recargar Historial" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Logs Content Area (Responsive table on sm+ / Cards on mobile) -->
+      <div class="flex-1 overflow-y-auto p-2.5 sm:p-4 bg-slate-950">
+        <!-- Desktop Table View -->
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300 border-collapse">
+            <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[10px] z-10">
+              <tr>
+                <th class="py-2.5 px-3">Fecha / Hora</th>
+                <th class="py-2.5 px-3">Usuario & Rol</th>
+                <th class="py-2.5 px-3">Acción & Módulo</th>
+                <th class="py-2.5 px-3">Detalle del Movimiento</th>
+                <th class="py-2.5 px-3 text-right">IP / Estado</th>
+              </tr>
+            </thead>
+            <tbody id="audit-logs-tbody" class="divide-y divide-slate-800/60">
+              <!-- JS rendered rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Card List View -->
+        <div id="audit-logs-mobile-list" class="sm:hidden space-y-2">
+          <!-- JS rendered cards -->
+        </div>
+
+        <!-- Empty state -->
+        <div id="audit-logs-empty" class="hidden flex flex-col items-center justify-center py-12 text-center text-slate-500">
+          <i data-lucide="inbox" class="w-10 h-10 stroke-[1.5] mb-2 opacity-40"></i>
+          <p class="text-xs sm:text-sm font-semibold">No se encontraron movimientos registrados</p>
+          <p class="text-[11px] text-slate-600">Prueba cambiando los filtros de búsqueda</p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="bg-slate-950 px-4 py-2.5 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+        <span class="flex items-center gap-1">
+          <i data-lucide="shield" class="w-3.5 h-3.5 text-purple-400"></i> Registro de seguridad auditado por <strong class="text-amber-400">LoNet Solutions</strong>
+        </span>
+        <button onclick="closeAuditModal()" class="px-3.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold transition-all">
+          Cerrar
+        </button>
+      </div>
     </div>
   </div>
 
@@ -3448,6 +3573,193 @@ _Soporte: https://lonetsolutions.com/soporte/_`;
       } catch (err) {
         alert("❌ Error: " + err.message);
       }
+    }
+
+    // ----------------- AUDIT LOGS MODAL & CONTROLS -----------------
+    let auditSearchDebounceTimer = null;
+
+    function openAuditModal() {
+      if (!currentUser || currentUser.role !== 'superadmin') {
+        alert("🔒 Esta sección es exclusiva para el Super Administrador.");
+        return;
+      }
+      document.getElementById('modal-audit-logs').classList.remove('hidden');
+      loadAuditLogs();
+      lucide.createIcons();
+    }
+
+    function closeAuditModal() {
+      document.getElementById('modal-audit-logs').classList.add('hidden');
+    }
+
+    function debounceAuditSearch() {
+      clearTimeout(auditSearchDebounceTimer);
+      auditSearchDebounceTimer = setTimeout(() => {
+        loadAuditLogs();
+      }, 350);
+    }
+
+    async function loadAuditLogs() {
+      const tbody = document.getElementById('audit-logs-tbody');
+      const mobileList = document.getElementById('audit-logs-mobile-list');
+      const emptyState = document.getElementById('audit-logs-empty');
+      const countBadge = document.getElementById('audit-logs-count');
+
+      const search = document.getElementById('audit-filter-search')?.value.trim() || '';
+      const module = document.getElementById('audit-filter-module')?.value || 'todos';
+      const action = document.getElementById('audit-filter-action')?.value || 'todos';
+
+      tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500"><i data-lucide="loader" class="w-5 h-5 animate-spin mx-auto mb-1"></i> Cargando registros de auditoría...</td></tr>`;
+      mobileList.innerHTML = `<div class="py-6 text-center text-slate-500 text-xs"><i data-lucide="loader" class="w-4 h-4 animate-spin mx-auto mb-1"></i> Cargando registros...</div>`;
+      emptyState.classList.add('hidden');
+      lucide.createIcons();
+
+      try {
+        const params = new URLSearchParams();
+        if (search) params.append('search', search);
+        if (module && module !== 'todos') params.append('module', module);
+        if (action && action !== 'todos') params.append('action', action);
+        params.append('limit', '150');
+
+        const res = await authFetch(`/api/audit-logs?${params.toString()}`);
+        if (!res.ok) {
+          throw new Error("No se pudo cargar el historial de auditoría");
+        }
+        const logs = await res.json();
+        renderAuditLogs(logs);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-rose-400 font-medium">❌ Error al cargar auditoría: ${err.message}</td></tr>`;
+        mobileList.innerHTML = `<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs text-center font-medium">❌ ${err.message}</div>`;
+        countBadge.textContent = "0 registros";
+      }
+    }
+
+    function renderAuditLogs(logs) {
+      const tbody = document.getElementById('audit-logs-tbody');
+      const mobileList = document.getElementById('audit-logs-mobile-list');
+      const emptyState = document.getElementById('audit-logs-empty');
+      const countBadge = document.getElementById('audit-logs-count');
+
+      countBadge.textContent = `${logs.length} registro${logs.length === 1 ? '' : 's'}`;
+
+      if (!logs || logs.length === 0) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      function getActionBadge(action) {
+        switch (action) {
+          case 'LOGIN_EXITOSO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Login Exitoso</span>`;
+          case 'LOGIN_FALLIDO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">Login Fallido</span>`;
+          case 'LOGIN_BLOQUEADO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">Login Bloqueado</span>`;
+          case 'LOGOUT':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">Logout</span>`;
+          case 'USUARIO_CREADO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/30">Usuario Creado</span>`;
+          case 'USUARIO_MODIFICADO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">Usuario Editado</span>`;
+          case 'PASSWORD_CAMBIADA':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">Clave Cambiada</span>`;
+          case 'USUARIO_ELIMINADO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">Usuario Eliminado</span>`;
+          case 'VENTA_REGISTRADA':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Venta Cobrada</span>`;
+          case 'VENTA_DEVUELTA':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">Devolución Venta</span>`;
+          case 'STOCK_AJUSTADO':
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">Stock Ajustado</span>`;
+          default:
+            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300">${action}</span>`;
+        }
+      }
+
+      function getModuleIcon(module) {
+        switch (module) {
+          case 'Seguridad': return `<i data-lucide="shield" class="w-3.5 h-3.5 text-purple-400 inline mr-1"></i>`;
+          case 'Usuarios': return `<i data-lucide="users" class="w-3.5 h-3.5 text-sky-400 inline mr-1"></i>`;
+          case 'Ventas': return `<i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-400 inline mr-1"></i>`;
+          case 'Inventario': return `<i data-lucide="boxes" class="w-3.5 h-3.5 text-amber-400 inline mr-1"></i>`;
+          default: return `<i data-lucide="activity" class="w-3.5 h-3.5 text-slate-400 inline mr-1"></i>`;
+        }
+      }
+
+      tbody.innerHTML = logs.map(l => {
+        const roleBadge = l.user_role === 'superadmin' 
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">ADMIN</span>`
+          : `<span class="text-[9px] font-medium px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">VENDEDOR</span>`;
+
+        const statusColor = l.status === 'EXITOSO' ? 'text-emerald-400' : 'text-rose-400';
+
+        return `
+          <tr class="hover:bg-slate-900/50 transition-colors">
+            <td class="py-2.5 px-3 whitespace-nowrap text-slate-400 font-mono text-[11px]">
+              ${l.timestamp}
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-white flex items-center gap-1.5">
+                <span>@${l.username || 'sistema'}</span>
+                ${roleBadge}
+              </div>
+              <div class="text-[10px] text-slate-400 truncate max-w-[150px]">${l.user_fullname || 'Sistema POS'}</div>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="mb-1">${getActionBadge(l.action)}</div>
+              <div class="text-[10px] text-slate-400 flex items-center">${getModuleIcon(l.module)} ${l.module}</div>
+            </td>
+            <td class="py-2.5 px-3 text-slate-200 font-medium">
+              ${l.details}
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <span class="text-[11px] font-mono text-slate-400 block">${l.ip_address || '127.0.0.1'}</span>
+              <span class="text-[10px] font-bold uppercase ${statusColor}">${l.status || 'EXITOSO'}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = logs.map(l => {
+        const roleBadge = l.user_role === 'superadmin' 
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">ADMIN</span>`
+          : `<span class="text-[9px] font-medium px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">VENDEDOR</span>`;
+
+        const statusColor = l.status === 'EXITOSO' ? 'text-emerald-400' : 'text-rose-400';
+
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1.5 shadow-sm">
+            <div class="flex items-center justify-between gap-1 text-[11px]">
+              <div class="flex items-center gap-1.5 truncate">
+                <span class="font-bold text-white">@${l.username || 'sistema'}</span>
+                ${roleBadge}
+              </div>
+              <span class="text-slate-400 font-mono text-[10px] shrink-0">${l.timestamp}</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-1">
+              <div>${getActionBadge(l.action)}</div>
+              <span class="text-[10px] text-slate-400 flex items-center">${getModuleIcon(l.module)} ${l.module}</span>
+            </div>
+
+            <p class="text-xs text-slate-200 font-medium leading-relaxed bg-slate-950/60 p-2 rounded-lg border border-slate-800/80">
+              ${l.details}
+            </p>
+
+            <div class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
+              <span>IP: <code class="font-mono text-slate-400">${l.ip_address || '127.0.0.1'}</code></span>
+              <span class="font-bold ${statusColor}">${l.status || 'EXITOSO'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
     }
 
     function exportToExcel() {

@@ -26,6 +26,23 @@ try {
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $db->exec("PRAGMA journal_mode = WAL;");
+
+    // Ensure audit_logs table exists
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS audit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            user_id INTEGER,
+            username TEXT,
+            user_fullname TEXT,
+            user_role TEXT,
+            action TEXT NOT NULL,
+            module TEXT NOT NULL,
+            details TEXT NOT NULL,
+            ip_address TEXT DEFAULT '127.0.0.1',
+            status TEXT DEFAULT 'EXITOSO'
+        );
+    ");
 } catch (Exception $e) {
     header("Content-Type: application/json; charset=UTF-8");
     http_response_code(500);
@@ -54,6 +71,29 @@ function getJsonBody() {
 
 function hashPassword($password) {
     return hash('sha256', "licorera_salt_2026_" . trim($password));
+}
+
+function logAudit($db, $action, $module, $details, $user = null, $status = 'EXITOSO') {
+    try {
+        $userId = $user['id'] ?? null;
+        $username = $user['username'] ?? 'sistema';
+        $userFullname = $user['full_name'] ?? 'Sistema';
+        $userRole = $user['role'] ?? 'sistema';
+        
+        $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        if (strpos($ip, ',') !== false) {
+            $parts = explode(',', $ip);
+            $ip = trim($parts[0]);
+        }
+
+        $ins = $db->prepare("
+            INSERT INTO audit_logs (timestamp, user_id, username, user_fullname, user_role, action, module, details, ip_address, status)
+            VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $ins->execute([$userId, $username, $userFullname, $userRole, $action, $module, $details, $ip, $status]);
+    } catch (Exception $e) {
+        // Silently capture any logging error
+    }
 }
 
 function getCurrentUser($db, $requiredRole = null) {
@@ -147,16 +187,20 @@ if ($path === '/auth/login' && $method === 'POST') {
     $user = $stmt->fetch();
 
     if (!$user || $user['password_hash'] !== hashPassword($password)) {
+        logAudit($db, "LOGIN_FALLIDO", "Seguridad", "Intento fallido de inicio de sesión para el usuario '{$username}'", null, "FALLIDO");
         sendError("Usuario o contraseña incorrectos", 401);
     }
 
     if (!$user['is_active']) {
+        logAudit($db, "LOGIN_BLOQUEADO", "Seguridad", "Intento de acceso bloqueado para cuenta desactivada '{$username}'", null, "BLOQUEADO");
         sendError("El usuario se encuentra inactivo", 403);
     }
 
     $token = bin2hex(random_bytes(16));
     $ins = $db->prepare("INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, datetime('now', 'localtime'))");
     $ins->execute([$token, $user['id']]);
+
+    logAudit($db, "LOGIN_EXITOSO", "Seguridad", "Inicio de sesión exitoso en Hostinger ({$user['role']})", $user);
 
     sendJson([
         "success" => true,
@@ -178,12 +222,16 @@ if ($path === '/auth/me' && $method === 'GET') {
 
 // 3. AUTH: LOGOUT
 if ($path === '/auth/logout' && $method === 'POST') {
+    $curUser = getOptionalUser($db);
     $headers = getallheaders();
     $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
     if ($authHeader && preg_match('/Bearer\s+(\S+)/i', $authHeader, $matches)) {
         $token = trim($matches[1]);
         $del = $db->prepare("DELETE FROM sessions WHERE token = ?");
         $del->execute([$token]);
+    }
+    if ($curUser) {
+        logAudit($db, "LOGOUT", "Seguridad", "Cierre de sesión del usuario @{$curUser['username']}", $curUser);
     }
     sendJson(["success" => true, "message" => "Sesión cerrada"]);
 }
@@ -197,7 +245,7 @@ if ($path === '/users' && $method === 'GET') {
 
 // 5. USERS: CREATE
 if ($path === '/users' && $method === 'POST') {
-    getCurrentUser($db, 'superadmin');
+    $curUser = getCurrentUser($db, 'superadmin');
     $body = getJsonBody();
     $username = strtolower(trim($body['username'] ?? ''));
     $fullName = trim($body['full_name'] ?? '');
@@ -219,6 +267,8 @@ if ($path === '/users' && $method === 'POST') {
     $ins = $db->prepare("INSERT INTO users (username, password_hash, full_name, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, datetime('now', 'localtime'))");
     $ins->execute([$username, $hash, $fullName, $role]);
     $userId = (int)$db->lastInsertId();
+
+    logAudit($db, "USUARIO_CREADO", "Usuarios", "Super Admin creó nuevo usuario '@{$username}' con rol '{$role}' ({$fullName})", $curUser);
 
     sendJson([
         "success" => true,
@@ -256,6 +306,8 @@ if (preg_match('#^/users/(\d+)/password$#', $path, $m) && $method === 'PUT') {
         $del->execute([$userId]);
     }
 
+    logAudit($db, "PASSWORD_CAMBIADA", "Usuarios", "Super Admin cambió la contraseña para el usuario '@{$target['username']}'", $curUser);
+
     sendJson(["success" => true, "message" => "Contraseña actualizada con éxito para el usuario '{$target['username']}'."]);
 }
 
@@ -290,6 +342,8 @@ if (preg_match('#^/users/(\d+)$#', $path, $m)) {
             $del->execute([$userId]);
         }
 
+        logAudit($db, "USUARIO_MODIFICADO", "Usuarios", "Super Admin actualizó usuario '@{$target['username']}': Rol={$newRole}, Activo={$isActive}, Nombre='{$newFullName}'", $curUser);
+
         sendJson([
             "success" => true,
             "message" => "Usuario '{$target['username']}' actualizado correctamente.",
@@ -322,8 +376,47 @@ if (preg_match('#^/users/(\d+)$#', $path, $m)) {
         $db->prepare("DELETE FROM sessions WHERE user_id = ?")->execute([$userId]);
         $db->prepare("DELETE FROM users WHERE id = ?")->execute([$userId]);
 
+        logAudit($db, "USUARIO_ELIMINADO", "Usuarios", "Super Admin eliminó permanentemente al usuario '@{$target['username']}' ({$target['full_name']})", $curUser);
+
         sendJson(["success" => true, "message" => "Usuario '{$target['username']}' eliminado exitosamente."]);
     }
+}
+
+// 7.1 AUDIT LOGS: LIST
+if ($path === '/audit-logs' && $method === 'GET') {
+    getCurrentUser($db, 'superadmin');
+    $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 150;
+    if ($limit <= 0 || $limit > 500) $limit = 150;
+    
+    $module = $_GET['module'] ?? '';
+    $action = $_GET['action'] ?? '';
+    $search = trim($_GET['search'] ?? '');
+    
+    $sql = "SELECT * FROM audit_logs WHERE 1=1";
+    $params = [];
+    
+    if (!empty($module) && $module !== 'todos') {
+        $sql .= " AND module = ?";
+        $params[] = $module;
+    }
+    if (!empty($action) && $action !== 'todos') {
+        $sql .= " AND action = ?";
+        $params[] = $action;
+    }
+    if (!empty($search)) {
+        $like = '%' . strtolower($search) . '%';
+        $sql .= " AND (LOWER(username) LIKE ? OR LOWER(user_fullname) LIKE ? OR LOWER(details) LIKE ? OR LOWER(action) LIKE ?)";
+        $params[] = $like;
+        $params[] = $like;
+        $params[] = $like;
+        $params[] = $like;
+    }
+    
+    $sql .= " ORDER BY id DESC LIMIT " . $limit;
+    
+    $stmt = $db->prepare($sql);
+    $stmt->execute($params);
+    sendJson($stmt->fetchAll());
 }
 
 // 8. PRODUCTS: LIST & SEARCH
@@ -469,7 +562,7 @@ if (preg_match('#^/products/(\d+)$#', $path, $m)) {
 }
 
 if (preg_match('#^/products/(\d+)/adjust$#', $path, $m) && $method === 'POST') {
-    getCurrentUser($db, 'superadmin');
+    $curUser = getCurrentUser($db, 'superadmin');
     $prodId = (int)$m[1];
     $body = getJsonBody();
     $qty = (int)($body['quantity'] ?? 0);
@@ -482,6 +575,8 @@ if (preg_match('#^/products/(\d+)/adjust$#', $path, $m) && $method === 'POST') {
 
     $newStock = max(0, (int)$p['stock_current'] + $qty);
     $db->prepare("UPDATE products SET stock_current = ? WHERE id = ?")->execute([$newStock, $prodId]);
+
+    logAudit($db, "STOCK_AJUSTADO", "Inventario", "Ajuste en '{$p['name']}': cambio={$qty}, nuevo stock={$newStock} (Motivo: {$reason})", $curUser);
 
     // Track in purchases/expenses if adjustment indicates loss or gain
     sendJson([
@@ -611,6 +706,14 @@ if ($path === '/sales' && $method === 'POST') {
 
         $db->commit();
 
+        logAudit(
+            $db,
+            "VENTA_REGISTRADA",
+            "Ventas",
+            "Venta #{$ticketNo} cobrada por $" . number_format($totalFinal, 0, ',', '.') . " COP ({$paymentMethod}) con " . count($saleItemsData) . " ítem(s) - Atendido por {$seller}",
+            $user
+        );
+
         sendJson([
             "success" => true,
             "sale_id" => $saleId,
@@ -692,7 +795,7 @@ if ($path === '/sales' && $method === 'GET') {
 
 // 14. SALES: REFUND
 if (preg_match('#^/sales/(\d+)/refund$#', $path, $m) && $method === 'POST') {
-    getCurrentUser($db, 'superadmin');
+    $curUser = getCurrentUser($db, 'superadmin');
     $saleId = (int)$m[1];
     $body = getJsonBody();
     $reason = trim($body['reason'] ?? 'Devolución de venta a solicitud del cliente');
@@ -725,6 +828,14 @@ if (preg_match('#^/sales/(\d+)/refund$#', $path, $m) && $method === 'POST') {
         $updSale->execute([$reason, $saleId]);
 
         $db->commit();
+
+        logAudit(
+            $db,
+            "VENTA_DEVUELTA",
+            "Ventas",
+            "Super Admin autorizó devolución de venta #{$sale['ticket_no']} por $" . number_format((float)$sale['total_sale'], 0, ',', '.') . " COP. Motivo: {$reason}",
+            $curUser
+        );
 
         sendJson([
             "success" => true,

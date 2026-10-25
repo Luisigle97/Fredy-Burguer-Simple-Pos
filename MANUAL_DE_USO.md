@@ -12,18 +12,20 @@ Este manual te guiará paso a paso en el uso de tu sistema de ventas, control de
 1. [Modalidades de Acceso: Nube (Hostinger) vs Servidor Local](#1-modalidades-de-acceso-nube-hostinger-vs-servidor-local)
 2. [Cuentas de Acceso y Control de Roles (Super Admin vs Vendedor)](#2-cuentas-de-acceso-y-control-de-roles-super-admin-vs-vendedor)
 3. [Módulo de Gestión de Usuarios y Accesos (Exclusivo Super Admin)](#3-módulo-de-gestión-de-usuarios-y-accesos-exclusivo-super-admin)
-4. [Cómo Conectar Celulares y Tablets por Wi-Fi o Internet](#4-cómo-conectar-celulares-y-tablets-por-wi-fi-o-internet)
-5. [Módulo Punto de Venta (POS) y Facturación Inmediata](#5-módulo-punto-de-venta-pos-y-facturación-inmediata)
-6. [Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#6-cobro-opcional-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
-7. [Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo](#7-opciones-al-cobrar-imprimir-tirilla-whatsapp-pdf-y-correo)
-8. [Subir y Ajustar Fotos de Productos](#8-subir-y-ajustar-fotos-de-productos)
-9. [Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)](#9-módulo-de-ventas--devoluciones-anular-ventas-cobradas)
-10. [Módulo de Inventario y Alertas de Stock](#10-módulo-de-inventario-y-alertas-de-stock)
-11. [Módulo de Compras (Entradas de Mercancía)](#11-módulo-de-compras-entradas-de-mercancía)
-12. [Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)](#12-módulo-de-gastos-operativos-enfriadores-hielo-servicios)
-13. [Módulo de Dashboard y Cierre de Caja / Finanzas](#13-módulo-de-dashboard-y-cierre-de-caja--finanzas)
-14. [Copia de Seguridad y Exportación a Excel](#14-copia-de-seguridad-y-exportación-a-excel)
-15. [Repositorio de Código en GitHub](#15-repositorio-de-código-en-github)
+4. [Ventana de Auditoría & Historial de Movimientos de Cuentas](#4-ventana-de-auditoría--historial-de-movimientos-de-cuentas)
+5. [Diseño Adaptativo Móvil y Distribución en Teléfonos (Top Header)](#5-diseño-adaptativo-móvil-y-distribución-en-teléfonos-top-header)
+6. [Cómo Conectar Celulares y Tablets por Wi-Fi o Internet](#6-cómo-conectar-celulares-y-tablets-por-wi-fi-o-internet)
+7. [Módulo Punto de Venta (POS) y Facturación Inmediata](#7-módulo-punto-de-venta-pos-y-facturación-inmediata)
+8. [Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#8-cobro-opcional-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
+9. [Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo](#9-opciones-al-cobrar-imprimir-tirilla-whatsapp-pdf-y-correo)
+10. [Subir y Ajustar Fotos de Productos](#10-subir-y-ajustar-fotos-de-productos)
+11. [Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)](#11-módulo-de-ventas--devoluciones-anular-ventas-cobradas)
+12. [Módulo de Inventario y Alertas de Stock](#12-módulo-de-inventario-y-alertas-de-stock)
+13. [Módulo de Compras (Entradas de Mercancía)](#13-módulo-de-compras-entradas-de-mercancía)
+14. [Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)](#14-módulo-de-gastos-operativos-enfriadores-hielo-servicios)
+15. [Módulo de Dashboard y Cierre de Caja / Finanzas](#15-módulo-de-dashboard-y-cierre-de-caja--finanzas)
+16. [Copia de Seguridad y Exportación a Excel](#16-copia-de-seguridad-y-exportación-a-excel)
+17. [Repositorio de Código en GitHub](#17-repositorio-de-código-en-github)
 
 ---
 
@@ -93,19 +95,68 @@ El Super Admin tiene a su disposición la pestaña **`Usuarios`** en la barra de
 
 ---
 
-## 4. Cómo Conectar Celulares y Tablets por Wi-Fi o Internet
+## 4. Ventana de Auditoría & Historial de Movimientos de Cuentas
+
+*(Exclusivo para Super Admin)*
+
+Para garantizar la máxima seguridad y control en tu negocio, el sistema incluye un **Módulo de Auditoría Inmutable** que rastrea todas las actividades críticas en tiempo real:
+
+### 🛡️ ¿Cómo acceder a la Auditoría?
+1. **Desde la barra superior (Top Header):** Presiona el botón morado **`🛡️ Auditoría`**.
+2. **Desde la pestaña `Usuarios`:** Presiona el botón **`🛡️ Historial Auditoría`**.
+
+### 📋 Actividades Auditadas Automáticamente:
+- **Seguridad & Sesiones:**
+  - 🟢 `LOGIN_EXITOSO`: Registro de qué usuario ingresó al sistema, fecha, hora y dirección IP.
+  - 🔴 `LOGIN_FALLIDO`: Intentos no autorizados con contraseñas incorrectas.
+  - 🟠 `LOGIN_BLOQUEADO`: Intentos de ingreso con usuarios suspendidos o inactivos.
+  - ⚪ `LOGOUT`: Cierre de sesión de cualquier usuario o cajero.
+- **Gestión de Cuentas:**
+  - 🔵 `USUARIO_CREADO`: Creación de nuevas cuentas de vendedor o administrador.
+  - 🟠 `USUARIO_MODIFICADO`: Cambios de nombre, activación/desactivación o ascenso de rol.
+  - 🟣 `PASSWORD_CAMBIADA`: Actualizaciones de contraseñas de acceso.
+  - 🔴 `USUARIO_ELIMINADO`: Eliminación de personal del sistema.
+- **Operaciones de Caja y Stock:**
+  - 🟢 `VENTA_REGISTRADA`: Número de ticket cobrado, monto total en COP, medio de pago y empleado que atendió.
+  - 🔴 `VENTA_DEVUELTA`: Devoluciones autorizadas por el administrador, ticket, monto devuelto y motivo especificado.
+  - 🔵 `STOCK_AJUSTADO`: Ajustes manuales de existencias en el inventario con motivo.
+
+### 🔍 Herramientas de la Ventana de Auditoría:
+- **Buscador en tiempo real:** Filtra instantáneamente por nombre de usuario, acción o detalle.
+- **Filtro por Módulo:** Seguridad, Usuarios, Ventas o Inventario.
+- **Filtro por Tipo de Acción:** Login, Creación, Devolución, etc.
+- **Vista Responsiva:** Tabla detallada en computadores y tarjetas táctiles optimizadas en celulares.
+
+---
+
+## 5. Diseño Adaptativo Móvil y Distribución en Teléfonos (Top Header)
+
+El sistema cuenta con una arquitectura visual optimizada específicamente para pantallas móviles de 360px a 414px (smartphones Android y iPhone):
+
+- **Distribución Limpia y Sin Desbordamiento:**
+  - El logo y título **`LICORES & CERVEZAS [COP]`** se auto-ajustan proporcionalmente evitando saltos de línea antiestéticos o scroll horizontal.
+  - En teléfonos, el enlace directo a **[LoNet Solutions](https://lonetsolutions.com/)** se muestra en tipografía compacta bajo el título.
+- **Optimización de Botones de Cabecera:**
+  - El botón `📱 Móvil Wi-Fi` se oculta automáticamente en teléfonos (ya que estás operando directamente desde el móvil) liberando espacio útil, y se muestra en computadores y tablets.
+  - Los botones de acción rápida (`🛡️ Auditoría`, `📖 Manual`, `🎧 Soporte`, `Avatar` y `Cerrar Sesión`) cuentan con proporciones táctiles de fácil toque con el pulgar.
+- **Barra de Navegación Inferior (Bottom Bar):**
+  - Acceso inmediato a **POS, Ventas, Stock, Finanzas, Compras, Gastos y Usuarios** al alcance de una sola mano.
+
+---
+
+## 6. Cómo Conectar Celulares y Tablets por Wi-Fi o Internet
 
 - **Desde Internet (Hostinger):**
   Abre Chrome o Safari en tu celular o tablet e ingresa a:
   👉 **`https://silver-emu-794595.hostingersite.com/`**
 - **En Red Wi-Fi Local (Sin Internet):**
   1. Conecta el celular a la misma red Wi-Fi de la computadora del negocio.
-  2. En la barra superior, haz clic en **`📱 Móvil Wi-Fi`**.
+  2. En la barra superior de la computadora, haz clic en **`📱 Móvil Wi-Fi`**.
   3. Apunta la cámara del celular al **Código QR** y toca el enlace para empezar a vender en mesas.
 
 ---
 
-## 5. Módulo Punto de Venta (POS) y Facturación Inmediata
+## 7. Módulo Punto de Venta (POS) y Facturación Inmediata
 
 1. Toca cualquier cerveza o licor para agregarlo a la orden (verás la foto o ícono del producto).
 2. Modifica cantidades con **`+`** o **`-`**.
@@ -117,7 +168,7 @@ El Super Admin tiene a su disposición la pestaña **`Usuarios`** en la barra de
 
 ---
 
-## 6. Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
+## 8. Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
 
 En Colombia, las licoreras y bares pueden requerir o no aplicar impuestos al momento de cobrar:
 
@@ -132,7 +183,7 @@ En Colombia, las licoreras y bares pueden requerir o no aplicar impuestos al mom
 
 ---
 
-## 7. Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo
+## 9. Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo
 
 Una vez cobrada la venta, se despliega la tirilla de factura con 4 opciones inmediatas:
 
@@ -172,7 +223,7 @@ Una vez cobrada la venta, se despliega la tirilla de factura con 4 opciones inme
 
 ---
 
-## 8. Subir y Ajustar Fotos de Productos
+## 10. Subir y Ajustar Fotos de Productos
 
 Puedes agregar y modificar fotos en cualquier momento:
 - **Al crear un nuevo producto:** En la pestaña **`Inventario`** presiona **`+ Producto`** y selecciona la imagen.
@@ -185,7 +236,7 @@ Puedes agregar y modificar fotos en cualquier momento:
 
 ---
 
-## 9. Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)
+## 11. Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)
 
 *(Exclusivo para Super Admin)*
 
@@ -201,7 +252,7 @@ Si un cliente pide cambiar de bebida o hubo una equivocación en el cobro:
 
 ---
 
-## 10. Módulo de Inventario y Alertas de Stock
+## 12. Módulo de Inventario y Alertas de Stock
 
 *(Exclusivo para Super Admin)*
 
@@ -215,7 +266,7 @@ Si un cliente pide cambiar de bebida o hubo una equivocación en el cobro:
 
 ---
 
-## 11. Módulo de Compras (Entradas de Mercancía)
+## 13. Módulo de Compras (Entradas de Mercancía)
 
 *(Exclusivo para Super Admin)*
 
@@ -226,7 +277,7 @@ Cuando llegue el camión de Bavaria o tu distribuidor de licores:
 
 ---
 
-## 12. Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)
+## 14. Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)
 
 *(Exclusivo para Super Admin)*
 
@@ -239,7 +290,7 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 13. Módulo de Dashboard y Cierre de Caja / Finanzas
+## 15. Módulo de Dashboard y Cierre de Caja / Finanzas
 
 *(Exclusivo para Super Admin)*
 
@@ -254,7 +305,7 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 14. Copia de Seguridad y Exportación a Excel
+## 16. Copia de Seguridad y Exportación a Excel
 
 *(Exclusivo para Super Admin)*
 
@@ -268,7 +319,7 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 15. Repositorio de Código en GitHub
+## 17. Repositorio de Código en GitHub
 
 El proyecto ya cuenta con su repositorio Git inicializado localmente en la rama `main` con todo el código fuente listo.
 
