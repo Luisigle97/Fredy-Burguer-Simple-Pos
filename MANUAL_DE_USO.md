@@ -23,9 +23,10 @@ Este manual te guiará paso a paso en el uso de tu sistema de ventas, control de
 12. [Módulo de Inventario y Alertas de Stock](#12-módulo-de-inventario-y-alertas-de-stock)
 13. [Módulo de Compras (Entradas de Mercancía)](#13-módulo-de-compras-entradas-de-mercancía)
 14. [Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)](#14-módulo-de-gastos-operativos-enfriadores-hielo-servicios)
-15. [Módulo de Dashboard y Cierre de Caja / Finanzas](#15-módulo-de-dashboard-y-cierre-de-caja--finanzas)
-16. [Copia de Seguridad y Exportación a Excel](#16-copia-de-seguridad-y-exportación-a-excel)
-17. [Repositorio de Código en GitHub](#17-repositorio-de-código-en-github)
+15. [Sistema de Apertura y Cierre de Caja Registradora (Turnos, Arqueo & Reporte Z)](#15-sistema-de-apertura-y-cierre-de-caja-registradora-turnos-arqueo--reporte-z)
+16. [Módulo de Dashboard y Finanzas](#16-módulo-de-dashboard-y-finanzas)
+17. [Copia de Seguridad y Exportación a Excel](#17-copia-de-seguridad-y-exportación-a-excel)
+18. [Repositorio de Código en GitHub](#18-repositorio-de-código-en-github)
 
 ---
 
@@ -290,7 +291,45 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 15. Módulo de Dashboard y Cierre de Caja / Finanzas
+## 15. Sistema de Apertura y Cierre de Caja Registradora (Turnos, Arqueo & Reporte Z)
+
+El sistema cuenta con un módulo profesional de control de caja registradora para cajeros y administradores:
+
+### A. Apertura de Turno de Caja
+1. Al iniciar la jornada laboral, haz clic en el botón superior **`Caja Cerrada`** o ingresa a la pestaña **`Caja`**.
+2. Presiona **`Abrir Turno de Caja con Base`**.
+3. Ingresa la **Base Inicial de Caja (COP)** (efectivo con el que arranca la gaveta para entregar cambio). Puedes usar los botones de acceso rápido ($50.000, $100.000, $200.000, $300.000).
+4. El indicador superior cambiará a verde: `🟢 Caja Abierta (#Turno)`.
+
+### B. Movimientos Manuales de Caja
+Durante el turno pueden ocurrir movimientos de dinero no asociados a ventas directas:
+- **`+ Entrada de Efectivo`**: Ingreso de dinero extra para cambio de billetes o base adicional.
+- **`- Retiro de Efectivo`**: Salida controlada de dinero (retiro de seguridad a caja fuerte, pago imprevisto).
+Cada movimiento queda auditado con fecha, hora, responsable y concepto.
+
+### C. Arqueo y Cierre de Caja (Reporte Z)
+Al finalizar el turno o jornada:
+1. En la pestaña **`Caja`**, haz clic en **`Cerrar Caja & Arqueo`**.
+2. El sistema muestra el balance teórico en tiempo real:
+   - Base Inicial
+   - (+) Ventas en Efectivo
+   - (±) Movimientos Netos (Entradas / Salidas)
+   - (-) Gastos Pagados en Efectivo
+   - (-) Devoluciones en Efectivo
+   - **(=) Efectivo Teórico Esperado en Gaveta**
+3. El cajero ingresa el **Efectivo Real Contado** del arqueo físico.
+4. El sistema calcula inmediatamente la diferencia:
+   - `Cuadre Exacto ✅ ($0)`
+   - `Sobrante de Caja 🟢 (+ $X)`
+   - `Faltante de Caja 🔴 (- $X)`
+5. Al confirmar el cierre, se genera de inmediato el **Comprobante Térmico Reporte Z (58mm/80mm)** con desglose de ventas por medios de pago, diferencias y líneas de firma para cajero y administrador.
+
+### D. Historial de Turnos
+En la parte inferior de la pestaña **`Caja`**, se conserva el historial inmutable de todos los turnos anteriores, con acceso en 1 clic para consultar o reimprimir cualquier Reporte Z.
+
+---
+
+## 16. Módulo de Dashboard y Finanzas
 
 *(Exclusivo para Super Admin)*
 
@@ -305,7 +344,7 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 16. Copia de Seguridad y Exportación a Excel
+## 17. Copia de Seguridad y Exportación a Excel
 
 *(Exclusivo para Super Admin)*
 
@@ -319,7 +358,7 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 17. Repositorio de Código y Control de Versiones en GitHub
+## 18. Repositorio de Código y Control de Versiones en GitHub
 
 El proyecto está vinculado a tu repositorio oficial en GitHub:
 👉 **[https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)**

@@ -120,6 +120,22 @@ class ExpenseCreate(BaseModel):
     payment_method: str
     recipient: Optional[str] = None
 
+class CashRegisterOpen(BaseModel):
+    initial_cash: float = 0.0
+    notes: Optional[str] = None
+    opened_by: Optional[str] = None
+
+class CashMovementCreate(BaseModel):
+    movement_type: str  # 'INGRESO' or 'RETIRO'
+    amount: float
+    concept: str
+    user_name: Optional[str] = None
+
+class CashRegisterClose(BaseModel):
+    counted_cash: float = 0.0
+    notes: Optional[str] = None
+    closed_by: Optional[str] = None
+
 # ----------------- AUTHENTICATION HELPERS -----------------
 def get_current_user(request: Request, required_role: Optional[str] = None):
     auth_header = request.headers.get("Authorization")
@@ -848,14 +864,19 @@ def create_sale(sale: SaleCreate, request: Request):
         user = get_optional_user(request)
         seller = user["full_name"] if user else (sale.seller_name or "Vendedor")
         
+        # Get active cash register if open
+        cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+        active_cr = cursor.fetchone()
+        active_cr_id = active_cr["id"] if active_cr else None
+
         # Insert Sale record
         cursor.execute("""
             INSERT INTO sales (
                 ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, 
                 notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct, 
-                tax_impoconsumo, tax_impoconsumo_pct, seller_name
+                tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             ticket_no,
             sale.payment_method,
@@ -870,7 +891,8 @@ def create_sale(sale: SaleCreate, request: Request):
             sale.iva_pct if sale.apply_iva else 0.0,
             tax_impoconsumo,
             sale.impoconsumo_pct if sale.apply_impoconsumo else 0.0,
-            seller
+            seller,
+            active_cr_id
         ))
         sale_id = cursor.lastrowid
         
@@ -1254,6 +1276,326 @@ def export_excel(request: Request):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+# ----------------- CASH REGISTER & SHIFTS (APERTURA Y CIERRE DE CAJA) -----------------
+@app.get("/api/cash-register/current")
+def get_current_cash_register():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+    reg = cursor.fetchone()
+    if not reg:
+        conn.close()
+        return {"is_open": False, "register": None}
+    
+    reg_id = reg["id"]
+    opened_at = reg["opened_at"]
+
+    # Calculate real-time metrics
+    cursor.execute("""
+        SELECT 
+            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(total_sale), 0) as total_sales,
+            COUNT(*) as sales_count
+        FROM sales 
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
+          AND status = 'Completada'
+    """, (reg_id, opened_at))
+    sales_stats = cursor.fetchone()
+
+    # Cash refunds
+    cursor.execute("""
+        SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
+        FROM sales
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
+          AND status = 'Devuelta' AND payment_method = 'Efectivo'
+    """, (reg_id, opened_at))
+    refunds_row = cursor.fetchone()
+    cash_refunds = refunds_row["cash_refunds"] if refunds_row else 0.0
+
+    # Manual cash movements (Ingresos / Retiros)
+    cursor.execute("""
+        SELECT 
+            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
+            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
+        FROM cash_movements
+        WHERE cash_register_id = ?
+    """, (reg_id,))
+    mov_stats = cursor.fetchone()
+
+    # Cash expenses during shift
+    cursor.execute("""
+        SELECT COALESCE(SUM(amount), 0) as cash_expenses
+        FROM expenses
+        WHERE expense_date >= ? AND payment_method = 'Efectivo'
+    """, (opened_at,))
+    exp_row = cursor.fetchone()
+    cash_expenses = exp_row["cash_expenses"] if exp_row else 0.0
+
+    # List of movements
+    cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id DESC", (reg_id,))
+    movements = cursor.fetchall()
+    conn.close()
+
+    cash_sales = sales_stats["cash_sales"] or 0.0
+    card_sales = sales_stats["card_sales"] or 0.0
+    transfer_sales = sales_stats["transfer_sales"] or 0.0
+    total_sales = sales_stats["total_sales"] or 0.0
+    sales_count = sales_stats["sales_count"] or 0
+
+    cash_in = mov_stats["cash_in"] or 0.0
+    cash_out = mov_stats["cash_out"] or 0.0
+
+    initial_cash = reg["initial_cash"] or 0.0
+    expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
+
+    return {
+        "is_open": True,
+        "register": {
+            "id": reg["id"],
+            "opened_at": reg["opened_at"],
+            "opened_by": reg["opened_by"],
+            "initial_cash": initial_cash,
+            "status": reg["status"],
+            "notes": reg["notes"],
+            "cash_sales": cash_sales,
+            "card_sales": card_sales,
+            "transfer_sales": transfer_sales,
+            "total_sales": total_sales,
+            "sales_count": sales_count,
+            "cash_in": cash_in,
+            "cash_out": cash_out,
+            "cash_expenses": cash_expenses,
+            "cash_refunds": cash_refunds,
+            "expected_cash": expected_cash,
+            "movements": movements
+        }
+    }
+
+@app.post("/api/cash-register/open")
+def open_cash_register(data: CashRegisterOpen, request: Request):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' LIMIT 1")
+    if cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="Ya existe un turno de caja abierto. Ciérrelo antes de abrir uno nuevo.")
+    
+    user = get_optional_user(request)
+    opener = user["full_name"] if user else (data.opened_by or "Cajero")
+
+    cursor.execute("""
+        INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes)
+        VALUES (datetime('now', 'localtime'), ?, ?, 'ABIERTA', ?)
+    """, (opener, data.initial_cash, data.notes or ""))
+    reg_id = cursor.lastrowid
+    conn.commit()
+
+    log_audit(
+        action="APERTURA_CAJA",
+        module="Caja",
+        details=f"Apertura de turno de caja #{reg_id} con base de ${data.initial_cash:,.0f} COP",
+        user=user,
+        request=request
+    )
+    conn.close()
+    return {"success": True, "register_id": reg_id, "message": "Turno de caja abierto correctamente."}
+
+@app.post("/api/cash-register/movement")
+def add_cash_movement(data: CashMovementCreate, request: Request):
+    if data.amount <= 0:
+        raise HTTPException(status_code=400, detail="El monto del movimiento debe ser mayor a 0")
+    if data.movement_type not in ["INGRESO", "RETIRO"]:
+        raise HTTPException(status_code=400, detail="Tipo de movimiento no válido. Debe ser INGRESO o RETIRO")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+    reg = cursor.fetchone()
+    if not reg:
+        conn.close()
+        raise HTTPException(status_code=400, detail="No hay una caja abierta para registrar movimientos")
+    
+    user = get_optional_user(request)
+    author = user["full_name"] if user else (data.user_name or "Cajero")
+
+    cursor.execute("""
+        INSERT INTO cash_movements (cash_register_id, movement_type, amount, concept, user_name, created_at)
+        VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+    """, (reg["id"], data.movement_type, data.amount, data.concept.strip(), author))
+    mov_id = cursor.lastrowid
+    conn.commit()
+
+    log_audit(
+        action="MOVIMIENTO_CAJA",
+        module="Caja",
+        details=f"Movimiento de caja #{reg['id']}: {data.movement_type} por ${data.amount:,.0f} COP - Motivo: {data.concept}",
+        user=user,
+        request=request
+    )
+    conn.close()
+    return {"success": True, "movement_id": mov_id, "message": "Movimiento registrado con éxito."}
+
+@app.post("/api/cash-register/close")
+def close_cash_register(data: CashRegisterClose, request: Request):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+    reg = cursor.fetchone()
+    if not reg:
+        conn.close()
+        raise HTTPException(status_code=400, detail="No hay ningún turno de caja abierto para cerrar")
+    
+    reg_id = reg["id"]
+    opened_at = reg["opened_at"]
+    user = get_optional_user(request)
+    closer = user["full_name"] if user else (data.closed_by or "Cajero")
+
+    # Real-time metrics
+    cursor.execute("""
+        SELECT 
+            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(total_sale), 0) as total_sales,
+            COUNT(*) as sales_count
+        FROM sales 
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
+          AND status = 'Completada'
+    """, (reg_id, opened_at))
+    sales_stats = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
+        FROM sales
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
+          AND status = 'Devuelta' AND payment_method = 'Efectivo'
+    """, (reg_id, opened_at))
+    refunds_row = cursor.fetchone()
+    cash_refunds = refunds_row["cash_refunds"] if refunds_row else 0.0
+
+    cursor.execute("""
+        SELECT 
+            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
+            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
+        FROM cash_movements
+        WHERE cash_register_id = ?
+    """, (reg_id,))
+    mov_stats = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT COALESCE(SUM(amount), 0) as cash_expenses
+        FROM expenses
+        WHERE expense_date >= ? AND payment_method = 'Efectivo'
+    """, (opened_at,))
+    exp_row = cursor.fetchone()
+    cash_expenses = exp_row["cash_expenses"] if exp_row else 0.0
+
+    cash_sales = sales_stats["cash_sales"] or 0.0
+    card_sales = sales_stats["card_sales"] or 0.0
+    transfer_sales = sales_stats["transfer_sales"] or 0.0
+    total_sales = sales_stats["total_sales"] or 0.0
+    sales_count = sales_stats["sales_count"] or 0
+
+    cash_in = mov_stats["cash_in"] or 0.0
+    cash_out = mov_stats["cash_out"] or 0.0
+    initial_cash = reg["initial_cash"] or 0.0
+
+    expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
+    counted_cash = float(data.counted_cash)
+    difference = counted_cash - expected_cash
+
+    notes = reg["notes"] or ""
+    if data.notes:
+        notes = f"{notes} | Cierre: {data.notes.strip()}".strip(" |")
+
+    # Mark all sales in shift with cash_register_id
+    cursor.execute("""
+        UPDATE sales SET cash_register_id = ?
+        WHERE (cash_register_id IS NULL AND sale_date >= ?)
+    """, (reg_id, opened_at))
+
+    cursor.execute("""
+        UPDATE cash_registers SET 
+            closed_at = datetime('now', 'localtime'),
+            closed_by = ?,
+            status = 'CERRADA',
+            cash_sales = ?,
+            card_sales = ?,
+            transfer_sales = ?,
+            cash_in = ?,
+            cash_out = ?,
+            cash_expenses = ?,
+            cash_refunds = ?,
+            expected_cash = ?,
+            counted_cash = ?,
+            difference = ?,
+            total_sales_count = ?,
+            notes = ?
+        WHERE id = ?
+    """, (
+        closer, cash_sales, card_sales, transfer_sales,
+        cash_in, cash_out, cash_expenses, cash_refunds,
+        expected_cash, counted_cash, difference,
+        sales_count, notes, reg_id
+    ))
+    conn.commit()
+
+    log_audit(
+        action="CIERRE_CAJA",
+        module="Caja",
+        details=f"Cierre de turno #{reg_id} por {closer} - Esperado: ${expected_cash:,.0f}, Contado: ${counted_cash:,.0f}, Dif: ${difference:,.0f}",
+        user=user,
+        request=request
+    )
+
+    # Fetch closed record with movements for receipt
+    cursor.execute("SELECT * FROM cash_registers WHERE id = ?", (reg_id,))
+    closed_reg = cursor.fetchone()
+    cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id ASC", (reg_id,))
+    movements = cursor.fetchall()
+    conn.close()
+
+    return {
+        "success": True,
+        "report": {
+            **closed_reg,
+            "total_sales": total_sales,
+            "movements": movements
+        }
+    }
+
+@app.get("/api/cash-register/history")
+def list_cash_register_history(limit: int = 50):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM cash_registers WHERE status = 'CERRADA' ORDER BY id DESC LIMIT ?", (limit,))
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
+
+@app.get("/api/cash-register/{shift_id}/report")
+def get_shift_report(shift_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM cash_registers WHERE id = ?", (shift_id,))
+    reg = cursor.fetchone()
+    if not reg:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Turno no encontrado")
+    
+    cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id ASC", (shift_id,))
+    movements = cursor.fetchall()
+    conn.close()
+
+    total_sales = (reg["cash_sales"] or 0) + (reg["card_sales"] or 0) + (reg["transfer_sales"] or 0)
+    return {
+        **reg,
+        "total_sales": total_sales,
+        "movements": movements
+    }
 
 # ----------------- SYSTEM INFO & NETWORK -----------------
 @app.get("/api/system-info")

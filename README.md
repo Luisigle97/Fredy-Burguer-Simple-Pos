@@ -75,7 +75,14 @@ Luego abre tu navegador en: **`http://127.0.0.1:8000`**
   - **Alquiler**: Arriendo del local comercial.
 - Se descuentan en vivo en el Dashboard para reflejar tu **Ganancia Neta Líquida**.
 
-### 6. 📥 Exportación a Excel (.xlsx)
+### 6. 💰 Apertura y Cierre de Caja Registradora (Turnos, Arqueo & Reporte Z)
+- **Apertura de Turno con Base Inicial**: Configuración del dinero inicial para cambio ($50k, $100k, $200k, etc.) con indicador en vivo en la barra superior.
+- **Movimientos de Efectivo Manuales**: Entradas para cambio y retiros de seguridad con justificación auditada.
+- **Arqueo y Cierre (Cuadre de Turno)**: Resumen financiero en tiempo real, ingreso del conteo físico de gaveta y cálculo instantáneo de sobrante o faltante.
+- **Comprobante Térmico Reporte Z**: Impresión en formato ticket 58mm/80mm con desglose de métodos de pago y firmas de entrega/recibo.
+- **Historial Completo**: Registro de todos los turnos anteriores para consulta y reimpresión.
+
+### 7. 📥 Exportación a Excel (.xlsx)
 - Botón directo en la barra superior para descargar un archivo Excel con todas las hojas (Inventario, Ventas y Gastos) debidamente formateadas en Pesos Colombianos con fórmulas.
 
 ---

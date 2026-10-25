@@ -167,6 +167,51 @@ def init_database():
     );
     """)
 
+    # 9. Cash registers table (Apertura y Cierre de Caja / Turnos)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS cash_registers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        closed_at TIMESTAMP,
+        opened_by TEXT NOT NULL,
+        closed_by TEXT,
+        initial_cash REAL NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'ABIERTA',
+        cash_sales REAL DEFAULT 0,
+        card_sales REAL DEFAULT 0,
+        transfer_sales REAL DEFAULT 0,
+        cash_in REAL DEFAULT 0,
+        cash_out REAL DEFAULT 0,
+        cash_expenses REAL DEFAULT 0,
+        cash_refunds REAL DEFAULT 0,
+        expected_cash REAL DEFAULT 0,
+        counted_cash REAL DEFAULT 0,
+        difference REAL DEFAULT 0,
+        notes TEXT,
+        total_sales_count INTEGER DEFAULT 0
+    );
+    """)
+
+    # 10. Cash movements table (Entradas y Salidas manuales de efectivo)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS cash_movements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cash_register_id INTEGER NOT NULL,
+        movement_type TEXT NOT NULL,
+        amount REAL NOT NULL,
+        concept TEXT NOT NULL,
+        user_name TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (cash_register_id) REFERENCES cash_registers(id) ON DELETE CASCADE
+    );
+    """)
+
+    # Ensure cash_register_id exists in sales
+    cursor.execute("PRAGMA table_info(sales);")
+    sales_cols = [col[1] for col in cursor.fetchall()]
+    if "cash_register_id" not in sales_cols:
+        cursor.execute("ALTER TABLE sales ADD COLUMN cash_register_id INTEGER;")
+
     # Insert default users if not already created
     cursor.execute("SELECT id FROM users WHERE username = 'admin'")
     if not cursor.fetchone():

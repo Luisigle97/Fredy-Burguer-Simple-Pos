@@ -94,8 +94,9 @@
     /* Thermal receipt printer styles */
     @media print {
       body * { visibility: hidden !important; }
-      #printable-receipt-area, #printable-receipt-area * { visibility: visible !important; }
-      #printable-receipt-area {
+      #printable-receipt-area, #printable-receipt-area *,
+      #printable-z-report-area, #printable-z-report-area * { visibility: visible !important; }
+      #printable-receipt-area, #printable-z-report-area {
         position: absolute !important;
         left: 0 !important;
         top: 0 !important;
@@ -136,6 +137,9 @@
       </button>
       <button onclick="switchTab('sales-history')" id="tab-btn-sales-history" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="receipt" class="w-4 h-4"></i> Ventas & Facturas
+      </button>
+      <button onclick="switchTab('cash-register')" id="tab-btn-cash-register" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
+        <i data-lucide="inbox" class="w-4 h-4"></i> Caja
       </button>
       <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn admin-only px-3.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 flex items-center gap-1.5 transition-all">
         <i data-lucide="boxes" class="w-4 h-4"></i> Inventario
@@ -188,6 +192,14 @@
       <button onclick="exportToExcel()" title="Descargar reporte en Excel" 
         class="hidden sm:flex admin-only bg-[#121827] hover:bg-[#1A2338] text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 transition-all shadow-sm">
         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> <span class="hidden md:inline">Excel</span>
+      </button>
+
+      <!-- Cash Register Status Pill -->
+      <button onclick="handleCashRegisterPillClick()" id="header-cash-register-pill" title="Estado de Caja Registradora"
+        class="bg-[#121827] hover:bg-[#1A2338] border border-slate-700/80 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm">
+        <span id="header-cash-indicator" class="w-2 h-2 rounded-full bg-rose-500"></span>
+        <i data-lucide="inbox" class="w-4 h-4 text-amber-400"></i>
+        <span id="header-cash-text" class="text-slate-300 hidden md:inline">Caja Cerrada</span>
       </button>
 
       <!-- User Role Display & Logout -->
@@ -331,6 +343,215 @@
             <!-- Loaded dynamically -->
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- VIEW: CAJA REGISTRADORA & TURNOS (APERTURA Y CIERRE) -->
+    <!-- ======================================================== -->
+    <section id="view-cash-register" class="h-full flex flex-col p-3 md:p-6 overflow-y-auto hidden bg-slate-950 space-y-4 md:space-y-6">
+      
+      <!-- Top Title and Status Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 bg-[#0B101D] border border-slate-800/80 p-3.5 sm:p-4 rounded-2xl shadow-lg">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 shadow">
+            <i data-lucide="inbox" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-black text-white tracking-tight">Caja Registradora & Turnos</h2>
+              <span id="cr-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                Cerrada
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Control de base inicial, arqueo, entradas/salidas de efectivo y balance en COP</p>
+          </div>
+        </div>
+
+        <!-- Quick Actions Header Buttons -->
+        <div class="flex items-center gap-2 shrink-0 flex-wrap" id="cr-header-actions">
+          <!-- Populated by JS depending on open/closed state -->
+        </div>
+      </div>
+
+      <!-- PANEL 1: CAJA CERRADA (ESTADO VACÍO) -->
+      <div id="cash-closed-panel" class="hidden bg-[#0A0E18] border border-slate-800/90 rounded-2xl p-6 sm:p-10 text-center space-y-4 shadow-xl">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shadow-inner">
+          <i data-lucide="lock" class="w-8 h-8 sm:w-10 sm:h-10 text-amber-400/60"></i>
+        </div>
+        <div class="max-w-md mx-auto space-y-1.5">
+          <h3 class="text-lg sm:text-xl font-black text-white">No hay turno de caja abierto</h3>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Abre un turno para registrar la base de efectivo inicial, monitorear ventas en vivo, registrar entradas/salidas y cuadrar tu caja con precisión.
+          </p>
+        </div>
+        <div>
+          <button onclick="openModalOpenCashRegister()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-xl hover:shadow-amber-500/20 transition-all inline-flex items-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4"></i> Abrir Turno de Caja con Base
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL 2: CAJA ABIERTA (MÉTRICAS & GESTIÓN EN VIVO) -->
+      <div id="cash-open-panel" class="hidden space-y-4 md:space-y-6">
+        
+        <!-- Live Shift Meta Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-[#0D1424] border border-amber-500/20 p-3 sm:p-3.5 rounded-xl text-xs">
+          <div>
+            <span class="text-slate-400 text-[10px] uppercase font-bold block">Turno Activo:</span>
+            <span id="cr-shift-id" class="text-white font-mono font-bold text-sm">#--</span>
+          </div>
+          <div>
+            <span class="text-slate-400 text-[10px] uppercase font-bold block">Apertura:</span>
+            <span id="cr-opened-at" class="text-amber-300 font-mono text-[11px] sm:text-xs">--</span>
+          </div>
+          <div>
+            <span class="text-slate-400 text-[10px] uppercase font-bold block">Cajero Responsable:</span>
+            <span id="cr-opened-by" class="text-white font-bold truncate block">--</span>
+          </div>
+          <div>
+            <span class="text-slate-400 text-[10px] uppercase font-bold block">Transacciones Cobradas:</span>
+            <span id="cr-sales-count" class="text-emerald-400 font-bold font-mono text-sm">0 ventas</span>
+          </div>
+        </div>
+
+        <!-- 4 Key Cash Metric Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <!-- Base Inicial -->
+          <div class="bg-[#0D1424] border border-white/5 p-3.5 rounded-2xl shadow">
+            <div class="flex items-center justify-between text-slate-400 mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider">Base Inicial</span>
+              <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div id="cr-initial-cash" class="text-lg sm:text-2xl font-black text-amber-400 font-mono">$ 0</div>
+            <span class="text-[10px] text-slate-500 block mt-0.5">Efectivo de arranque</span>
+          </div>
+
+          <!-- Ventas en Efectivo -->
+          <div class="bg-[#0D1424] border border-white/5 p-3.5 rounded-2xl shadow">
+            <div class="flex items-center justify-between text-slate-400 mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider">Ventas Efectivo</span>
+              <i data-lucide="banknote" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div id="cr-cash-sales" class="text-lg sm:text-2xl font-black text-emerald-400 font-mono">$ 0</div>
+            <span class="text-[10px] text-slate-500 block mt-0.5">Ingresado por POS</span>
+          </div>
+
+          <!-- Movimientos Manuales Netos -->
+          <div class="bg-[#0D1424] border border-white/5 p-3.5 rounded-2xl shadow">
+            <div class="flex items-center justify-between text-slate-400 mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider">Movimientos Netos</span>
+              <i data-lucide="arrow-left-right" class="w-4 h-4 text-sky-400"></i>
+            </div>
+            <div id="cr-net-movements" class="text-lg sm:text-2xl font-black text-sky-400 font-mono">$ 0</div>
+            <div class="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+              <span>+In: <strong id="cr-cash-in" class="text-slate-300">$ 0</strong></span>
+              <span>-Out: <strong id="cr-cash-out" class="text-slate-300">$ 0</strong></span>
+            </div>
+          </div>
+
+          <!-- Total Esperado en Caja (Gaveta) -->
+          <div class="bg-gradient-to-br from-[#0D1424] to-[#161F33] border border-emerald-500/30 p-3.5 rounded-2xl shadow-lg relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-400 mb-1.5">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Efectivo Esperado</span>
+              <i data-lucide="vault" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div id="cr-expected-cash" class="text-xl sm:text-2xl lg:text-3xl font-black text-white font-mono">$ 0</div>
+            <span class="text-[10px] text-emerald-400/80 font-semibold block mt-0.5">Base + Ventas ± Movimientos</span>
+          </div>
+        </div>
+
+        <!-- Secondary Breakdown: Other Payment Methods & Expenses -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-[#0B0F19] border border-slate-800/80 p-3 rounded-xl text-xs">
+          <div class="p-2 rounded-lg bg-slate-900/60">
+            <span class="text-slate-400 text-[10px] block font-semibold">Transferencias (Nequi):</span>
+            <span id="cr-transfer-sales" class="text-purple-300 font-mono font-bold text-sm">$ 0</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/60">
+            <span class="text-slate-400 text-[10px] block font-semibold">Tarjetas / Datáfono:</span>
+            <span id="cr-card-sales" class="text-sky-300 font-mono font-bold text-sm">$ 0</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/60">
+            <span class="text-slate-400 text-[10px] block font-semibold">Gastos en Efectivo:</span>
+            <span id="cr-cash-expenses" class="text-rose-400 font-mono font-bold text-sm">-$ 0</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/60">
+            <span class="text-slate-400 text-[10px] block font-semibold">Gran Total Facturado:</span>
+            <span id="cr-total-sales" class="text-amber-400 font-mono font-extrabold text-sm">$ 0</span>
+          </div>
+        </div>
+
+        <!-- Shift Operations & Movements Log Card -->
+        <div class="bg-[#0B0F19] border border-slate-800/80 rounded-2xl overflow-hidden shadow">
+          <div class="p-3.5 sm:p-4 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <h3 class="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-amber-400"></i> Movimientos Manuales del Turno
+              </h3>
+              <p class="text-[10px] sm:text-[11px] text-slate-400">Entradas para cambio y retiros de seguridad</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openModalCashMovement('INGRESO')" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> + Entrada Efectivo
+              </button>
+              <button onclick="openModalCashMovement('RETIRO')" class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> - Retiro Efectivo
+              </button>
+            </div>
+          </div>
+          
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900/90 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
+                <tr>
+                  <th class="py-2.5 px-3">Hora</th>
+                  <th class="py-2.5 px-3">Tipo</th>
+                  <th class="py-2.5 px-3">Motivo / Concepto</th>
+                  <th class="py-2.5 px-3">Usuario</th>
+                  <th class="py-2.5 px-3 text-right">Monto</th>
+                </tr>
+              </thead>
+              <tbody id="cr-movements-tbody" class="divide-y divide-slate-800/60">
+                <!-- Loaded dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: HISTORIAL DE TURNOS CERRADOS ANTERIORES -->
+      <div class="bg-[#0B0F19] border border-slate-800/80 rounded-2xl overflow-hidden shadow">
+        <div class="p-3.5 sm:p-4 border-b border-slate-800/80 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
+              <i data-lucide="archive" class="w-4 h-4 text-amber-400"></i> Historial de Turnos y Cierres Anteriores (Arqueos)
+            </h3>
+            <p class="text-[10px] sm:text-[11px] text-slate-400">Auditoría inmutable de balances, diferencias y Reportes Z</p>
+          </div>
+          <button onclick="loadCashRegisterHistory()" title="Actualizar historial" class="p-1.5 rounded-xl bg-slate-900 text-slate-400 hover:text-white border border-slate-800">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/90 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
+              <tr>
+                <th class="py-2.5 px-3">Turno #</th>
+                <th class="py-2.5 px-3">Apertura / Cierre</th>
+                <th class="py-2.5 px-3">Cajero</th>
+                <th class="py-2.5 px-3 text-right">Base</th>
+                <th class="py-2.5 px-3 text-right">Ventas Efectivo</th>
+                <th class="py-2.5 px-3 text-right">Esperado vs Contado</th>
+                <th class="py-2.5 px-3 text-center">Diferencia</th>
+                <th class="py-2.5 px-3 text-center">Reporte Z</th>
+              </tr>
+            </thead>
+            <tbody id="cash-history-tbody" class="divide-y divide-slate-800/60">
+              <!-- Loaded dynamically -->
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -704,6 +925,10 @@
       <i data-lucide="receipt" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       <span class="text-[9px] font-semibold mt-0.5 truncate">Ventas</span>
     </button>
+    <button onclick="switchTab('cash-register')" id="m-tab-cash-register" class="mobile-nav-btn flex-1 min-w-[42px] max-w-[70px] flex flex-col items-center justify-center py-1 text-slate-400 transition-colors">
+      <i data-lucide="inbox" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      <span class="text-[9px] font-semibold mt-0.5 truncate">Caja</span>
+    </button>
     <button onclick="switchTab('inventory')" id="m-tab-inventory" class="mobile-nav-btn admin-only flex-1 min-w-[42px] max-w-[70px] flex flex-col items-center justify-center py-1 text-slate-400 transition-colors">
       <i data-lucide="boxes" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       <span class="text-[9px] font-semibold mt-0.5 truncate">Stock</span>
@@ -725,6 +950,215 @@
       <span class="text-[9px] font-semibold mt-0.5 truncate">Usuarios</span>
     </button>
   </nav>
+
+  <!-- ======================================================== -->
+  <!-- MODAL 1: APERTURA DE TURNO DE CAJA -->
+  <!-- ======================================================== -->
+  <div id="modal-open-cash-register" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-[#0B101D]">
+        <h3 class="font-bold text-white text-sm sm:text-base flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i> Apertura de Turno de Caja
+        </h3>
+        <button onclick="closeModalOpenCashRegister()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitOpenCashRegister();" class="p-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Monto Base Inicial de Caja (COP) *</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-amber-400 font-bold text-sm">$</span>
+            <input type="number" id="open-cr-base" required min="0" step="500" placeholder="100000"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl pl-8 pr-3 py-2 text-sm text-white font-mono font-bold focus:outline-none">
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">Efectivo en billetes/monedas con el que se inicia la jornada para cambio.</p>
+
+          <!-- Quick Base Buttons -->
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button type="button" onclick="setQuickOpenBase(50000)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono py-1 rounded-lg border border-white/5">$50.000</button>
+            <button type="button" onclick="setQuickOpenBase(100000)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono py-1 rounded-lg border border-white/5">$100.000</button>
+            <button type="button" onclick="setQuickOpenBase(200000)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono py-1 rounded-lg border border-white/5">$200.000</button>
+            <button type="button" onclick="setQuickOpenBase(300000)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-mono py-1 rounded-lg border border-white/5">$300.000</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Notas u Observaciones (Opcional)</label>
+          <input type="text" id="open-cr-notes" placeholder="Ej: Turno de tarde, entregado por administrador..."
+            class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-800">
+          <button type="button" onclick="closeModalOpenCashRegister()" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Cancelar</button>
+          <button type="submit" id="btn-submit-open-cr" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg">
+            <i data-lucide="check" class="w-4 h-4"></i> Confirmar y Abrir Turno
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL 2: MOVIMIENTO MANUAL DE EFECTIVO (ENTRADA / RETIRO) -->
+  <!-- ======================================================== -->
+  <div id="modal-cash-movement" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-[#0B101D]">
+        <h3 id="modal-mov-title" class="font-bold text-white text-sm sm:text-base flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-amber-400"></i> Movimiento Manual de Caja
+        </h3>
+        <button onclick="closeModalCashMovement()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitCashMovement();" class="p-4 space-y-3.5">
+        <input type="hidden" id="cr-mov-type" value="INGRESO">
+        
+        <!-- Type Selector -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Tipo de Movimiento</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="mov-btn-ingreso" onclick="selectMovementType('INGRESO')"
+              class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 transition-all">
+              <i data-lucide="arrow-down-left" class="w-4 h-4"></i> + Entrada Efectivo
+            </button>
+            <button type="button" id="mov-btn-retiro" onclick="selectMovementType('RETIRO')"
+              class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-800 bg-slate-950 text-slate-400 transition-all">
+              <i data-lucide="arrow-up-right" class="w-4 h-4"></i> - Retiro Efectivo
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Monto de Efectivo (COP) *</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-amber-400 font-bold text-sm">$</span>
+            <input type="number" id="cr-mov-amount" required min="100" step="100" placeholder="50000"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl pl-8 pr-3 py-2 text-sm text-white font-mono font-bold focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Motivo / Concepto *</label>
+          <input type="text" id="cr-mov-concept" required placeholder="Ej: Cambio de billetes de 50k a monedas de 1k, pago imprevisto..."
+            class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-800">
+          <button type="button" onclick="closeModalCashMovement()" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Cancelar</button>
+          <button type="submit" id="btn-submit-mov" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg">
+            <i data-lucide="check" class="w-4 h-4"></i> Guardar Movimiento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL 3: ARQUEO Y CIERRE DE CAJA (REPORTE Z) -->
+  <!-- ======================================================== -->
+  <div id="modal-close-cash-register" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl max-h-[96vh] flex flex-col">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-[#0B101D] shrink-0">
+        <div>
+          <h3 class="font-bold text-white text-sm sm:text-base flex items-center gap-2">
+            <i data-lucide="lock" class="w-5 h-5 text-amber-400"></i> Arqueo y Cierre de Turno de Caja
+          </h3>
+          <p class="text-[10px] text-slate-400">Cálculo de sobrante o faltante y generación de Reporte Z</p>
+        </div>
+        <button onclick="closeModalCloseCashRegister()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="event.preventDefault(); submitCloseCashRegister();" class="p-4 space-y-3.5 overflow-y-auto flex-1">
+        <!-- Live Shift Balance Summary -->
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2 text-xs">
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Base Inicial de Caja:</span>
+            <span id="close-cr-sum-base" class="font-mono font-bold text-amber-400">$ 0</span>
+          </div>
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Ventas en Efectivo (+):</span>
+            <span id="close-cr-sum-cash-sales" class="font-mono font-bold text-emerald-400">$ 0</span>
+          </div>
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Movimientos Netos (+/-):</span>
+            <span id="close-cr-sum-movements" class="font-mono font-bold text-sky-400">$ 0</span>
+          </div>
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Gastos Pagados en Efectivo (-):</span>
+            <span id="close-cr-sum-expenses" class="font-mono font-bold text-rose-400">-$ 0</span>
+          </div>
+          <div class="flex justify-between items-center text-slate-300">
+            <span>Devoluciones en Efectivo (-):</span>
+            <span id="close-cr-sum-refunds" class="font-mono font-bold text-rose-400">-$ 0</span>
+          </div>
+          <div class="border-t border-slate-800 pt-2 flex justify-between items-center text-sm font-extrabold text-white">
+            <span class="text-emerald-400">Efectivo Teórico Esperado:</span>
+            <span id="close-cr-sum-expected" class="font-mono text-base sm:text-lg text-emerald-400">$ 0</span>
+          </div>
+        </div>
+
+        <!-- Real Cash Counted Input -->
+        <div>
+          <label class="block text-xs font-bold text-white mb-1">Efectivo Real Contado en Gaveta (Arqueo Físico) *</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-amber-400 font-bold text-sm">$</span>
+            <input type="number" id="close-cr-counted" required min="0" step="100" oninput="calculateCashRegisterCloseDiff()" placeholder="Ingrese el dinero físico contado"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl pl-8 pr-3 py-2.5 text-sm sm:text-base text-white font-mono font-black focus:outline-none">
+          </div>
+          <div class="flex items-center justify-between mt-1 text-[11px]">
+            <span class="text-slate-500">Diferencia de Cuadre:</span>
+            <span id="close-cr-diff-badge" class="px-2 py-0.5 rounded-full font-bold text-[11px] bg-slate-800 text-slate-300 font-mono">
+              $ 0 (Cuadre Exacto)
+            </span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Notas de Cierre (Opcional)</label>
+          <textarea id="close-cr-notes" rows="2" placeholder="Observaciones de cierre, justificación de sobrante/faltante..."
+            class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl p-2.5 text-xs text-white focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-800 shrink-0">
+          <button type="button" onclick="closeModalCloseCashRegister()" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Cancelar</button>
+          <button type="submit" id="btn-submit-close-cr" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg">
+            <i data-lucide="lock" class="w-4 h-4"></i> Cerrar Turno & Generar Reporte Z
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL 4: TICKET TÉRMICO DE CIERRE / REPORTE Z -->
+  <!-- ======================================================== -->
+  <div id="modal-shift-receipt" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl max-h-[96vh] flex flex-col">
+      <div class="p-3.5 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-950">
+        <h3 class="font-bold text-white text-sm flex items-center gap-2">
+          <i data-lucide="receipt" class="w-4 h-4 text-amber-400"></i> Comprobante de Cierre de Caja (Reporte Z)
+        </h3>
+        <button onclick="closeShiftReceiptModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Action Buttons Toolbar -->
+      <div class="p-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <button onclick="printShiftReceipt()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow transition-all">
+          <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Reporte Z
+        </button>
+        <button onclick="closeShiftReceiptModal()" class="px-3 py-2 rounded-xl text-xs text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700">
+          Cerrar
+        </button>
+      </div>
+
+      <!-- Printable Thermal Shift Report Viewport -->
+      <div class="p-4 overflow-y-auto flex-1 flex justify-center bg-slate-950/60">
+        <div id="printable-z-report-area" class="w-full max-w-[340px] bg-white text-slate-900 p-4 rounded-xl shadow-lg font-mono text-xs space-y-2 border border-slate-200">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ======================================================== -->
   <!-- MODAL: FACTURA / COMPROBANTE COBRADO (IMPRIMIR / WHATSAPP / PDF / EMAIL) -->
@@ -1017,6 +1451,17 @@
       </div>
 
       <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <!-- Cash Register Closed Warning Banner (Flexible Flow) -->
+        <div id="checkout-cash-warn" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span>Caja cerrada: Esta venta se registrará sin turno de caja activo.</span>
+          </div>
+          <button type="button" onclick="closeCheckoutModal(); openModalOpenCashRegister();" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-2 py-1 rounded-lg text-[10px] shrink-0 whitespace-nowrap shadow">
+            Abrir Caja Rápida
+          </button>
+        </div>
+
         <!-- Totals Card with breakdown -->
         <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
           <div class="flex justify-between items-center text-xs text-slate-400">
@@ -1799,6 +2244,8 @@
     let selectedSaleForRefund = null;
     let currentActiveReceipt = null; // Holds the receipt data for printing/sharing
     let currentUser = null;
+    let currentCashRegister = null; // Holds { is_open: boolean, register: object }
+    let activeShiftReport = null; // Shift report for printing/viewing Z-Report
 
     const formatCOP = (num) => {
       return new Intl.NumberFormat('es-CO', {
@@ -1877,6 +2324,7 @@
         updateUserUI();
         document.getElementById('modal-login').classList.add('hidden');
         loadPOSProducts();
+        checkCashRegisterStatus();
         return true;
       } catch (err) {
         localStorage.removeItem('pos_token');
@@ -1917,6 +2365,7 @@
         document.getElementById('modal-login').classList.add('hidden');
         updateUserUI();
         loadPOSProducts();
+        checkCashRegisterStatus();
         switchTab('pos');
       } catch (err) {
         errEl.textContent = err.message;
@@ -2043,8 +2492,8 @@
 
     function switchTab(tabId) {
       if (currentUser && currentUser.role === 'vendedor') {
-        if (tabId !== 'pos' && tabId !== 'sales-history') {
-          alert("Acceso Restringido: El rol Vendedor está limitado únicamente al Punto de Venta (POS) y Facturación.");
+        if (tabId !== 'pos' && tabId !== 'sales-history' && tabId !== 'cash-register') {
+          alert("Acceso Restringido: El rol Vendedor está limitado únicamente al Punto de Venta (POS), Caja y Facturación.");
           return switchTab('pos');
         }
       }
@@ -2076,6 +2525,7 @@
 
       if (tabId === 'pos') loadPOSProducts();
       if (tabId === 'sales-history') loadSalesHistory();
+      if (tabId === 'cash-register') loadCashRegisterView();
       if (tabId === 'inventory') loadInventory();
       if (tabId === 'dashboard') loadDashboard();
       if (tabId === 'purchases') loadPurchases();
@@ -2361,6 +2811,17 @@
       document.getElementById('checkout-phone').value = '';
       document.getElementById('checkout-email').value = '';
       selectPaymentMethod('Efectivo');
+
+      // Check cash register warning (Flexible Flow)
+      const warnBox = document.getElementById('checkout-cash-warn');
+      if (warnBox) {
+        if (!currentCashRegister || !currentCashRegister.is_open) {
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+      }
+
       document.getElementById('modal-checkout').classList.remove('hidden');
       setTimeout(() => document.getElementById('cash-received').focus(), 100);
       lucide.createIcons();
@@ -2514,6 +2975,7 @@
         closeCheckoutModal();
         toggleMobileCart(false);
         loadPOSProducts();
+        checkCashRegisterStatus();
 
         // Immediately open Receipt Modal with options (Print, WhatsApp, PDF, Email)
         openReceiptModal(currentActiveReceipt);
@@ -3893,6 +4355,572 @@ _Soporte: https://lonetsolutions.com/soporte/_`;
       }).join('');
 
       lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------
+    // CASH REGISTER & SHIFTS MODULE (APERTURA Y CIERRE DE CAJA)
+    // -------------------------------------------------------------
+    async function checkCashRegisterStatus() {
+      try {
+        const res = await authFetch('/api/cash-register/current');
+        if (!res.ok) return;
+        currentCashRegister = await res.json();
+        
+        // Update header status pill
+        const pillText = document.getElementById('header-cash-text');
+        const pillDot = document.getElementById('header-cash-indicator');
+        const pillBtn = document.getElementById('header-cash-register-pill');
+
+        if (currentCashRegister && currentCashRegister.is_open) {
+          const reg = currentCashRegister.register;
+          if (pillText) pillText.textContent = `Caja Abierta (#${reg.id})`;
+          if (pillDot) {
+            pillDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+          }
+          if (pillBtn) {
+            pillBtn.title = `Turno #${reg.id} Abierto | Base: ${formatCOP(reg.initial_cash)} | Esperado: ${formatCOP(reg.expected_cash)}`;
+          }
+        } else {
+          if (pillText) pillText.textContent = "Caja Cerrada";
+          if (pillDot) {
+            pillDot.className = "w-2 h-2 rounded-full bg-rose-500";
+          }
+          if (pillBtn) {
+            pillBtn.title = "Caja Cerrada. Haga clic para abrir turno de caja.";
+          }
+        }
+
+        // If currently viewing cash register, refresh UI
+        const viewCr = document.getElementById('view-cash-register');
+        if (viewCr && !viewCr.classList.contains('hidden')) {
+          renderCashRegisterView();
+        }
+      } catch (err) {
+        // Silently capture status poll
+      }
+    }
+
+    function handleCashRegisterPillClick() {
+      if (currentCashRegister && currentCashRegister.is_open) {
+        switchTab('cash-register');
+      } else {
+        openModalOpenCashRegister();
+      }
+    }
+
+    async function loadCashRegisterView() {
+      await checkCashRegisterStatus();
+      renderCashRegisterView();
+      await loadCashRegisterHistory();
+    }
+
+    function renderCashRegisterView() {
+      const closedPanel = document.getElementById('cash-closed-panel');
+      const openPanel = document.getElementById('cash-open-panel');
+      const statusBadge = document.getElementById('cr-status-badge');
+      const headerActions = document.getElementById('cr-header-actions');
+
+      if (currentCashRegister && currentCashRegister.is_open) {
+        const reg = currentCashRegister.register;
+        if (closedPanel) closedPanel.classList.add('hidden');
+        if (openPanel) openPanel.classList.remove('hidden');
+
+        if (statusBadge) {
+          statusBadge.textContent = `Turno #${reg.id} Abierto`;
+          statusBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+        }
+
+        if (headerActions) {
+          headerActions.innerHTML = `
+            <button onclick="openModalCashMovement('INGRESO')" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+              <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> + Entrada
+            </button>
+            <button onclick="openModalCashMovement('RETIRO')" class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> - Retiro
+            </button>
+            <button onclick="openModalCloseCashRegister()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-lg transition-all">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i> Cerrar Caja & Arqueo
+            </button>
+          `;
+        }
+
+        // Fill Live Metrics
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('cr-shift-id', `#${reg.id}`);
+        setTxt('cr-opened-at', reg.opened_at);
+        setTxt('cr-opened-by', reg.opened_by);
+        setTxt('cr-sales-count', `${reg.sales_count} ventas cobradas`);
+
+        setTxt('cr-initial-cash', formatCOP(reg.initial_cash));
+        setTxt('cr-cash-sales', formatCOP(reg.cash_sales));
+        
+        const netMov = (reg.cash_in || 0) - (reg.cash_out || 0);
+        setTxt('cr-net-movements', (netMov >= 0 ? '+' : '') + formatCOP(netMov));
+        setTxt('cr-cash-in', formatCOP(reg.cash_in));
+        setTxt('cr-cash-out', formatCOP(reg.cash_out));
+        setTxt('cr-expected-cash', formatCOP(reg.expected_cash));
+
+        setTxt('cr-transfer-sales', formatCOP(reg.transfer_sales));
+        setTxt('cr-card-sales', formatCOP(reg.card_sales));
+        setTxt('cr-cash-expenses', '-' + formatCOP(reg.cash_expenses));
+        setTxt('cr-total-sales', formatCOP(reg.total_sales));
+
+        // Render shift movements
+        const tbody = document.getElementById('cr-movements-tbody');
+        if (tbody) {
+          if (!reg.movements || reg.movements.length === 0) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="5" class="py-6 text-center text-slate-500 text-xs">
+                  No se han registrado movimientos manuales de efectivo en este turno.
+                </td>
+              </tr>
+            `;
+          } else {
+            tbody.innerHTML = reg.movements.map(m => {
+              const isIngreso = m.movement_type === 'INGRESO';
+              const typeBadge = isIngreso
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">+ ENTRADA</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">- RETIRO</span>`;
+              const amtColor = isIngreso ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+              const prefix = isIngreso ? '+' : '-';
+
+              return `
+                <tr class="hover:bg-slate-900/40 transition-colors">
+                  <td class="py-2.5 px-3 whitespace-nowrap text-slate-400 font-mono text-[11px]">${m.created_at}</td>
+                  <td class="py-2.5 px-3">${typeBadge}</td>
+                  <td class="py-2.5 px-3 font-medium text-slate-200">${m.concept}</td>
+                  <td class="py-2.5 px-3 text-slate-400 text-[11px]">${m.user_name}</td>
+                  <td class="py-2.5 px-3 text-right font-mono ${amtColor}">${prefix}${formatCOP(m.amount)}</td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+      } else {
+        if (closedPanel) closedPanel.classList.remove('hidden');
+        if (openPanel) openPanel.classList.add('hidden');
+
+        if (statusBadge) {
+          statusBadge.textContent = "Cerrada";
+          statusBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30";
+        }
+
+        if (headerActions) {
+          headerActions.innerHTML = `
+            <button onclick="openModalOpenCashRegister()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg transition-all">
+              <i data-lucide="key-round" class="w-4 h-4"></i> Abrir Turno de Caja
+            </button>
+          `;
+        }
+      }
+
+      setTimeout(() => lucide.createIcons(), 50);
+    }
+
+    // Modal: Open Cash Register
+    function openModalOpenCashRegister() {
+      const input = document.getElementById('open-cr-base');
+      if (input) input.value = '';
+      const notes = document.getElementById('open-cr-notes');
+      if (notes) notes.value = '';
+      document.getElementById('modal-open-cash-register').classList.remove('hidden');
+      setTimeout(() => { if (input) input.focus(); }, 100);
+      lucide.createIcons();
+    }
+
+    function closeModalOpenCashRegister() {
+      document.getElementById('modal-open-cash-register').classList.add('hidden');
+    }
+
+    function setQuickOpenBase(amount) {
+      const input = document.getElementById('open-cr-base');
+      if (input) input.value = amount;
+    }
+
+    async function submitOpenCashRegister() {
+      const baseVal = parseFloat(document.getElementById('open-cr-base').value) || 0;
+      const notesVal = document.getElementById('open-cr-notes').value || '';
+      const btn = document.getElementById('btn-submit-open-cr');
+
+      btn.disabled = true;
+      btn.textContent = "Abriendo...";
+
+      try {
+        const res = await authFetch('/api/cash-register/open', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initial_cash: baseVal,
+            notes: notesVal,
+            opened_by: currentUser ? currentUser.full_name : 'Cajero'
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Error al abrir caja");
+
+        closeModalOpenCashRegister();
+        await checkCashRegisterStatus();
+        switchTab('cash-register');
+        alert("✅ " + data.message);
+      } catch (err) {
+        alert("❌ Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Confirmar y Abrir Turno';
+        lucide.createIcons();
+      }
+    }
+
+    // Modal: Cash Movements
+    function openModalCashMovement(type) {
+      if (!currentCashRegister || !currentCashRegister.is_open) {
+        alert("No hay un turno de caja abierto para registrar movimientos.");
+        return;
+      }
+
+      selectMovementType(type || 'INGRESO');
+      document.getElementById('cr-mov-amount').value = '';
+      document.getElementById('cr-mov-concept').value = '';
+      document.getElementById('modal-cash-movement').classList.remove('hidden');
+      setTimeout(() => document.getElementById('cr-mov-amount').focus(), 100);
+      lucide.createIcons();
+    }
+
+    function closeModalCashMovement() {
+      document.getElementById('modal-cash-movement').classList.add('hidden');
+    }
+
+    function selectMovementType(type) {
+      document.getElementById('cr-mov-type').value = type;
+      const btnIn = document.getElementById('mov-btn-ingreso');
+      const btnOut = document.getElementById('mov-btn-retiro');
+      const titleEl = document.getElementById('modal-mov-title');
+      const submitBtn = document.getElementById('btn-submit-mov');
+
+      if (type === 'INGRESO') {
+        btnIn.className = "py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 transition-all";
+        btnOut.className = "py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-800 bg-slate-950 text-slate-400 transition-all";
+        titleEl.innerHTML = `<i data-lucide="arrow-down-left" class="w-5 h-5 text-emerald-400"></i> Entrada de Efectivo a Caja`;
+        submitBtn.className = "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg";
+        submitBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Guardar Entrada`;
+      } else {
+        btnOut.className = "py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-rose-500/40 bg-rose-500/20 text-rose-300 transition-all";
+        btnIn.className = "py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-800 bg-slate-950 text-slate-400 transition-all";
+        titleEl.innerHTML = `<i data-lucide="arrow-up-right" class="w-5 h-5 text-rose-400"></i> Retiro de Efectivo de Caja`;
+        submitBtn.className = "bg-rose-500 hover:bg-rose-400 text-white font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-lg";
+        submitBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Guardar Retiro`;
+      }
+      lucide.createIcons();
+    }
+
+    async function submitCashMovement() {
+      const type = document.getElementById('cr-mov-type').value;
+      const amt = parseFloat(document.getElementById('cr-mov-amount').value) || 0;
+      const concept = document.getElementById('cr-mov-concept').value.trim();
+      const btn = document.getElementById('btn-submit-mov');
+
+      if (amt <= 0) {
+        alert("El monto debe ser mayor a 0.");
+        return;
+      }
+      if (!concept) {
+        alert("Debe ingresar el motivo o concepto del movimiento.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
+      try {
+        const res = await authFetch('/api/cash-register/movement', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            movement_type: type,
+            amount: amt,
+            concept: concept,
+            user_name: currentUser ? currentUser.full_name : 'Cajero'
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Error al registrar movimiento");
+
+        closeModalCashMovement();
+        await checkCashRegisterStatus();
+        alert("✅ " + data.message);
+      } catch (err) {
+        alert("❌ Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        selectMovementType(type);
+      }
+    }
+
+    // Modal: Close Cash Register & Arqueo
+    function openModalCloseCashRegister() {
+      if (!currentCashRegister || !currentCashRegister.is_open) {
+        alert("No hay ningún turno de caja abierto para cerrar.");
+        return;
+      }
+
+      const reg = currentCashRegister.register;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+      setTxt('close-cr-sum-base', formatCOP(reg.initial_cash));
+      setTxt('close-cr-sum-cash-sales', '+' + formatCOP(reg.cash_sales));
+      
+      const netMov = (reg.cash_in || 0) - (reg.cash_out || 0);
+      setTxt('close-cr-sum-movements', (netMov >= 0 ? '+' : '') + formatCOP(netMov));
+      setTxt('close-cr-sum-expenses', '-' + formatCOP(reg.cash_expenses));
+      setTxt('close-cr-sum-refunds', '-' + formatCOP(reg.cash_refunds));
+      setTxt('close-cr-sum-expected', formatCOP(reg.expected_cash));
+
+      const input = document.getElementById('close-cr-counted');
+      if (input) input.value = '';
+      const notes = document.getElementById('close-cr-notes');
+      if (notes) notes.value = '';
+
+      calculateCashRegisterCloseDiff();
+      document.getElementById('modal-close-cash-register').classList.remove('hidden');
+      setTimeout(() => { if (input) input.focus(); }, 100);
+      lucide.createIcons();
+    }
+
+    function closeModalCloseCashRegister() {
+      document.getElementById('modal-close-cash-register').classList.add('hidden');
+    }
+
+    function calculateCashRegisterCloseDiff() {
+      if (!currentCashRegister || !currentCashRegister.register) return;
+      const expected = currentCashRegister.register.expected_cash || 0;
+      const counted = parseFloat(document.getElementById('close-cr-counted').value) || 0;
+      const diff = counted - expected;
+      const badge = document.getElementById('close-cr-diff-badge');
+
+      if (!badge) return;
+
+      if (Math.abs(diff) < 1) {
+        badge.className = "px-2 py-0.5 rounded-full font-bold text-[11px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-mono";
+        badge.textContent = "$ 0 (Cuadre Exacto ✅)";
+      } else if (diff > 0) {
+        badge.className = "px-2 py-0.5 rounded-full font-bold text-[11px] bg-sky-500/20 text-sky-400 border border-sky-500/30 font-mono";
+        badge.textContent = `+${formatCOP(diff)} (Sobrante 🟢)`;
+      } else {
+        badge.className = "px-2 py-0.5 rounded-full font-bold text-[11px] bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono";
+        badge.textContent = `-${formatCOP(Math.abs(diff))} (Faltante 🔴)`;
+      }
+    }
+
+    async function submitCloseCashRegister() {
+      const countedVal = parseFloat(document.getElementById('close-cr-counted').value);
+      if (isNaN(countedVal) || countedVal < 0) {
+        alert("Debe ingresar el dinero real contado en el arqueo físico.");
+        return;
+      }
+
+      if (!confirm("¿Está seguro de cerrar el turno de caja actual y finalizar el arqueo? Esta acción generará el Reporte Z de cierre.")) {
+        return;
+      }
+
+      const notesVal = document.getElementById('close-cr-notes').value || '';
+      const btn = document.getElementById('btn-submit-close-cr');
+
+      btn.disabled = true;
+      btn.textContent = "Cerrando Turno...";
+
+      try {
+        const res = await authFetch('/api/cash-register/close', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            counted_cash: countedVal,
+            notes: notesVal,
+            closed_by: currentUser ? currentUser.full_name : 'Cajero'
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Error al cerrar turno");
+
+        closeModalCloseCashRegister();
+        await checkCashRegisterStatus();
+        await loadCashRegisterHistory();
+
+        // Immediately show the thermal closing ticket (Reporte Z)
+        if (data.report) {
+          openShiftReceiptModal(data.report);
+        } else {
+          alert("✅ Turno de caja cerrado correctamente.");
+        }
+      } catch (err) {
+        alert("❌ Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="lock" class="w-4 h-4"></i> Cerrar Turno & Generar Reporte Z';
+        lucide.createIcons();
+      }
+    }
+
+    // Cash Register History
+    async function loadCashRegisterHistory() {
+      const tbody = document.getElementById('cash-history-tbody');
+      if (!tbody) return;
+
+      try {
+        const res = await authFetch('/api/cash-register/history');
+        if (!res.ok) return;
+        const list = await res.json();
+
+        if (!list || list.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-6 text-center text-slate-500 text-xs">
+                No hay turnos cerrados en el historial todavía.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = list.map(item => {
+          const diff = item.difference || 0;
+          let diffBadge = '';
+          if (Math.abs(diff) < 1) {
+            diffBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-mono">Cuadrado ($0)</span>`;
+          } else if (diff > 0) {
+            diffBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/30 font-mono">+${formatCOP(diff)}</span>`;
+          } else {
+            diffBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono">-${formatCOP(Math.abs(diff))}</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-slate-900/40 transition-colors">
+              <td class="py-2.5 px-3 font-mono font-bold text-amber-400">#${item.id}</td>
+              <td class="py-2.5 px-3">
+                <div class="text-slate-300 font-mono text-[11px]">A: ${item.opened_at || '--'}</div>
+                <div class="text-slate-500 font-mono text-[10px]">C: ${item.closed_at || '--'}</div>
+              </td>
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-white text-[11px]">${item.closed_by || item.opened_by}</div>
+                <div class="text-[10px] text-slate-500">${item.total_sales_count || 0} ventas</div>
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono text-slate-300">${formatCOP(item.initial_cash)}</td>
+              <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-bold">${formatCOP(item.cash_sales)}</td>
+              <td class="py-2.5 px-3 text-right font-mono">
+                <div class="text-slate-400 text-[10px]">Esp: ${formatCOP(item.expected_cash)}</div>
+                <div class="text-white font-bold text-[11px]">Real: ${formatCOP(item.counted_cash)}</div>
+              </td>
+              <td class="py-2.5 px-3 text-center">${diffBadge}</td>
+              <td class="py-2.5 px-3 text-center">
+                <button onclick="viewShiftReport(${item.id})" title="Ver Reporte Z" class="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-all">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Reporte Z
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        lucide.createIcons();
+      } catch (err) {
+        // Silently capture
+      }
+    }
+
+    // Modal: Thermal Shift Receipt / Z-Report
+    function openShiftReceiptModal(shift) {
+      activeShiftReport = shift;
+      const area = document.getElementById('printable-z-report-area');
+      if (!area) return;
+
+      const diff = shift.difference || 0;
+      let diffText = 'CUADRE EXACTO ($ 0)';
+      if (diff > 0) diffText = `SOBRANTE: +${formatCOP(diff)}`;
+      if (diff < 0) diffText = `FALTANTE: -${formatCOP(Math.abs(diff))}`;
+
+      const totalSales = (shift.cash_sales || 0) + (shift.card_sales || 0) + (shift.transfer_sales || 0);
+
+      area.innerHTML = `
+        <div class="text-center space-y-0.5 border-b border-dashed border-slate-300 pb-2">
+          <div class="font-black text-sm uppercase tracking-wider">CONTROL CERVEZAS & LICORES</div>
+          <div class="text-[10px] text-slate-600">LoNet Solutions — Sistema POS</div>
+          <div class="text-[10px] font-bold mt-1 text-slate-800 uppercase tracking-widest">*** REPORTE Z - CIERRE DE CAJA ***</div>
+          <div class="text-[10px] font-mono mt-0.5">TURNO #: ${shift.id}</div>
+        </div>
+
+        <div class="py-1.5 border-b border-dashed border-slate-300 space-y-0.5 text-[10px]">
+          <div class="flex justify-between"><span>Apertura:</span><span class="font-bold">${shift.opened_at || '--'}</span></div>
+          <div class="flex justify-between"><span>Cierre:</span><span class="font-bold">${shift.closed_at || '--'}</span></div>
+          <div class="flex justify-between"><span>Apertura por:</span><span>${shift.opened_by || '--'}</span></div>
+          <div class="flex justify-between"><span>Cierre por:</span><span>${shift.closed_by || '--'}</span></div>
+          <div class="flex justify-between"><span>Total Ventas:</span><span class="font-bold">${shift.total_sales_count || 0} transacciones</span></div>
+        </div>
+
+        <div class="py-1.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
+          <div class="font-bold text-[10px] uppercase text-slate-700">DESGLOSE DE MEDIOS DE PAGO:</div>
+          <div class="flex justify-between"><span>Ventas Efectivo:</span><span class="font-bold">${formatCOP(shift.cash_sales)}</span></div>
+          <div class="flex justify-between"><span>Transferencias (Nequi):</span><span>${formatCOP(shift.transfer_sales)}</span></div>
+          <div class="flex justify-between"><span>Tarjetas / Datáfono:</span><span>${formatCOP(shift.card_sales)}</span></div>
+          <div class="flex justify-between font-bold border-t border-slate-200 pt-0.5 text-xs"><span>Total Facturado:</span><span>${formatCOP(totalSales)}</span></div>
+        </div>
+
+        <div class="py-1.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
+          <div class="font-bold text-[10px] uppercase text-slate-700">ARQUEO DE EFECTIVO EN CAJA:</div>
+          <div class="flex justify-between"><span>(+) Base Inicial:</span><span>${formatCOP(shift.initial_cash)}</span></div>
+          <div class="flex justify-between"><span>(+) Ventas Efectivo:</span><span>${formatCOP(shift.cash_sales)}</span></div>
+          <div class="flex justify-between"><span>(+) Entradas Manuales:</span><span>${formatCOP(shift.cash_in)}</span></div>
+          <div class="flex justify-between"><span>(-) Retiros Manuales:</span><span>${formatCOP(shift.cash_out)}</span></div>
+          <div class="flex justify-between"><span>(-) Gastos Efectivo:</span><span>${formatCOP(shift.cash_expenses)}</span></div>
+          <div class="flex justify-between"><span>(-) Devoluciones:</span><span>${formatCOP(shift.cash_refunds)}</span></div>
+          <div class="flex justify-between font-bold border-t border-slate-200 pt-1 text-xs">
+            <span>Efectivo Esperado:</span><span>${formatCOP(shift.expected_cash)}</span>
+          </div>
+          <div class="flex justify-between font-black text-xs text-slate-900 bg-slate-100 p-1 rounded">
+            <span>Efectivo Real Contado:</span><span>${formatCOP(shift.counted_cash)}</span>
+          </div>
+          <div class="flex justify-between font-extrabold text-[11px] pt-0.5">
+            <span>Diferencia de Caja:</span><span class="font-mono">${diffText}</span>
+          </div>
+        </div>
+
+        ${shift.notes ? `
+          <div class="py-1 border-b border-dashed border-slate-300 text-[10px] text-slate-600">
+            <span class="font-bold">Notas:</span> ${shift.notes}
+          </div>
+        ` : ''}
+
+        <div class="pt-6 pb-2 grid grid-cols-2 gap-4 text-center text-[9px] text-slate-600">
+          <div class="border-t border-slate-400 pt-1">Firma Cajero Entregó</div>
+          <div class="border-t border-slate-400 pt-1">Firma Admin / Recibió</div>
+        </div>
+
+        <div class="text-center text-[9px] text-slate-500 pt-1 border-t border-dashed border-slate-300">
+          LoNet Solutions POS • www.lonetsolutions.com
+        </div>
+      `;
+
+      document.getElementById('modal-shift-receipt').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeShiftReceiptModal() {
+      document.getElementById('modal-shift-receipt').classList.add('hidden');
+    }
+
+    function printShiftReceipt() {
+      window.print();
+    }
+
+    async function viewShiftReport(shiftId) {
+      try {
+        const res = await authFetch('/api/cash-register/' + shiftId + '/report');
+        if (!res.ok) throw new Error("No se pudo cargar el reporte del turno");
+        const data = await res.json();
+        openShiftReceiptModal(data);
+      } catch (err) {
+        alert("❌ Error: " + err.message);
+      }
     }
 
     function exportToExcel() {

@@ -42,7 +42,47 @@ try {
             ip_address TEXT DEFAULT '127.0.0.1',
             status TEXT DEFAULT 'EXITOSO'
         );
+
+        CREATE TABLE IF NOT EXISTS cash_registers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            closed_at TIMESTAMP,
+            opened_by TEXT NOT NULL,
+            closed_by TEXT,
+            initial_cash REAL NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'ABIERTA',
+            cash_sales REAL DEFAULT 0,
+            card_sales REAL DEFAULT 0,
+            transfer_sales REAL DEFAULT 0,
+            cash_in REAL DEFAULT 0,
+            cash_out REAL DEFAULT 0,
+            cash_expenses REAL DEFAULT 0,
+            cash_refunds REAL DEFAULT 0,
+            expected_cash REAL DEFAULT 0,
+            counted_cash REAL DEFAULT 0,
+            difference REAL DEFAULT 0,
+            notes TEXT,
+            total_sales_count INTEGER DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS cash_movements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            cash_register_id INTEGER NOT NULL,
+            movement_type TEXT NOT NULL,
+            amount REAL NOT NULL,
+            concept TEXT NOT NULL,
+            user_name TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (cash_register_id) REFERENCES cash_registers(id) ON DELETE CASCADE
+        );
     ");
+
+    // Add cash_register_id to sales if not exists
+    $cols = $db->query("PRAGMA table_info(sales)")->fetchAll();
+    $colNames = array_column($cols, 'name');
+    if (!in_array('cash_register_id', $colNames)) {
+        $db->exec("ALTER TABLE sales ADD COLUMN cash_register_id INTEGER;");
+    }
 } catch (Exception $e) {
     header("Content-Type: application/json; charset=UTF-8");
     http_response_code(500);
@@ -677,20 +717,23 @@ if ($path === '/sales' && $method === 'POST') {
         $taxIpo = $applyIpo ? round($subtotalSale * ($ipoPct / 100.0), 2) : 0.0;
         $totalFinal = $subtotalSale + $taxIva + $taxIpo;
 
+        $activeCr = $db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetch();
+        $activeCrId = $activeCr ? $activeCr['id'] : null;
+
         $insSale = $db->prepare("
             INSERT INTO sales (
                 ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, 
                 notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct, 
-                tax_impoconsumo, tax_impoconsumo_pct, seller_name
+                tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $insSale->execute([
             $ticketNo, $paymentMethod, $totalFinal, $totalCost, $totalProfit,
             $notes, $customerEmail, $customerPhone, $subtotalSale,
             $taxIva, $applyIva ? $ivaPct : 0.0,
             $taxIpo, $applyIpo ? $ipoPct : 0.0,
-            $seller
+            $seller, $activeCrId
         ]);
         $saleId = (int)$db->lastInsertId();
 
@@ -1139,6 +1182,306 @@ if ($path === '/export/excel' && $method === 'GET') {
 
     fclose($out);
     exit;
+}
+
+// 21. CASH REGISTER: CURRENT OPEN SHIFT
+if ($path === '/cash-register/current' && $method === 'GET') {
+    $stmt = $db->query("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1");
+    $reg = $stmt->fetch();
+    if (!$reg) {
+        sendJson(["is_open" => false, "register" => null]);
+    }
+
+    $regId = (int)$reg['id'];
+    $openedAt = $reg['opened_at'];
+
+    // Sales metrics
+    $sStmt = $db->prepare("
+        SELECT 
+            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(total_sale), 0) as total_sales,
+            COUNT(*) as sales_count
+        FROM sales 
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
+          AND status = 'Completada'
+    ");
+    $sStmt->execute([$regId, $openedAt]);
+    $salesStats = $sStmt->fetch();
+
+    // Cash refunds
+    $rStmt = $db->prepare("
+        SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
+        FROM sales
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
+          AND status = 'Devuelta' AND payment_method = 'Efectivo'
+    ");
+    $rStmt->execute([$regId, $openedAt]);
+    $refundsRow = $rStmt->fetch();
+    $cashRefunds = (float)($refundsRow['cash_refunds'] ?? 0);
+
+    // Manual movements
+    $mStmt = $db->prepare("
+        SELECT 
+            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
+            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
+        FROM cash_movements
+        WHERE cash_register_id = ?
+    ");
+    $mStmt->execute([$regId]);
+    $movStats = $mStmt->fetch();
+
+    // Cash expenses
+    $eStmt = $db->prepare("
+        SELECT COALESCE(SUM(amount), 0) as cash_expenses
+        FROM expenses
+        WHERE expense_date >= ? AND payment_method = 'Efectivo'
+    ");
+    $eStmt->execute([$openedAt]);
+    $expRow = $eStmt->fetch();
+    $cashExpenses = (float)($expRow['cash_expenses'] ?? 0);
+
+    // List movements
+    $lmStmt = $db->prepare("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id DESC");
+    $lmStmt->execute([$regId]);
+    $movements = $lmStmt->fetchAll();
+
+    $cashSales = (float)($salesStats['cash_sales'] ?? 0);
+    $cardSales = (float)($salesStats['card_sales'] ?? 0);
+    $transferSales = (float)($salesStats['transfer_sales'] ?? 0);
+    $totalSales = (float)($salesStats['total_sales'] ?? 0);
+    $salesCount = (int)($salesStats['sales_count'] ?? 0);
+
+    $cashIn = (float)($movStats['cash_in'] ?? 0);
+    $cashOut = (float)($movStats['cash_out'] ?? 0);
+    $initialCash = (float)($reg['initial_cash'] ?? 0);
+
+    $expectedCash = $initialCash + $cashSales + $cashIn - $cashOut - $cashExpenses - $cashRefunds;
+
+    sendJson([
+        "is_open" => true,
+        "register" => [
+            "id" => $regId,
+            "opened_at" => $reg['opened_at'],
+            "opened_by" => $reg['opened_by'],
+            "initial_cash" => $initialCash,
+            "status" => $reg['status'],
+            "notes" => $reg['notes'],
+            "cash_sales" => $cashSales,
+            "card_sales" => $cardSales,
+            "transfer_sales" => $transferSales,
+            "total_sales" => $totalSales,
+            "sales_count" => $salesCount,
+            "cash_in" => $cashIn,
+            "cash_out" => $cashOut,
+            "cash_expenses" => $cashExpenses,
+            "cash_refunds" => $cashRefunds,
+            "expected_cash" => $expectedCash,
+            "movements" => $movements
+        ]
+    ]);
+}
+
+// 22. CASH REGISTER: OPEN SHIFT
+if ($path === '/cash-register/open' && $method === 'POST') {
+    $existing = $db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' LIMIT 1")->fetch();
+    if ($existing) {
+        sendError("Ya existe un turno de caja abierto. Ciérrelo antes de abrir uno nuevo.", 400);
+    }
+
+    $body = getJsonBody();
+    $initialCash = (float)($body['initial_cash'] ?? 0);
+    $notes = trim($body['notes'] ?? '');
+    
+    $user = getOptionalUser($db);
+    $opener = $user ? $user['full_name'] : trim($body['opened_by'] ?? 'Cajero');
+
+    $stmt = $db->prepare("
+        INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes)
+        VALUES (datetime('now', 'localtime'), ?, ?, 'ABIERTA', ?)
+    ");
+    $stmt->execute([$opener, $initialCash, $notes]);
+    $regId = (int)$db->lastInsertId();
+
+    logAudit($db, "APERTURA_CAJA", "Caja", "Apertura de turno de caja #{$regId} con base de $" . number_format($initialCash, 0, ',', '.') . " COP", $user);
+
+    sendJson(["success" => true, "register_id" => $regId, "message" => "Turno de caja abierto correctamente."]);
+}
+
+// 23. CASH REGISTER: ADD MANUAL MOVEMENT (INGRESO / RETIRO)
+if ($path === '/cash-register/movement' && $method === 'POST') {
+    $body = getJsonBody();
+    $amount = (float)($body['amount'] ?? 0);
+    $type = strtoupper(trim($body['movement_type'] ?? ''));
+    $concept = trim($body['concept'] ?? '');
+
+    if ($amount <= 0) sendError("El monto del movimiento debe ser mayor a 0", 400);
+    if (!in_array($type, ['INGRESO', 'RETIRO'])) sendError("Tipo de movimiento inválido. Debe ser INGRESO o RETIRO", 400);
+
+    $reg = $db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetch();
+    if (!$reg) sendError("No hay una caja abierta para registrar movimientos", 400);
+
+    $user = getOptionalUser($db);
+    $author = $user ? $user['full_name'] : trim($body['user_name'] ?? 'Cajero');
+
+    $stmt = $db->prepare("
+        INSERT INTO cash_movements (cash_register_id, movement_type, amount, concept, user_name, created_at)
+        VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
+    ");
+    $stmt->execute([$reg['id'], $type, $amount, $concept, $author]);
+    $movId = (int)$db->lastInsertId();
+
+    logAudit($db, "MOVIMIENTO_CAJA", "Caja", "Movimiento en caja #{$reg['id']}: {$type} por $" . number_format($amount, 0, ',', '.') . " COP - Motivo: {$concept}", $user);
+
+    sendJson(["success" => true, "movement_id" => $movId, "message" => "Movimiento registrado con éxito."]);
+}
+
+// 24. CASH REGISTER: CLOSE SHIFT AND RECONCILE (ARQUEO)
+if ($path === '/cash-register/close' && $method === 'POST') {
+    $reg = $db->query("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetch();
+    if (!$reg) sendError("No hay ningún turno de caja abierto para cerrar", 400);
+
+    $body = getJsonBody();
+    $countedCash = (float)($body['counted_cash'] ?? 0);
+    $closeNotes = trim($body['notes'] ?? '');
+
+    $regId = (int)$reg['id'];
+    $openedAt = $reg['opened_at'];
+    $user = getOptionalUser($db);
+    $closer = $user ? $user['full_name'] : trim($body['closed_by'] ?? 'Cajero');
+
+    // Metrics
+    $sStmt = $db->prepare("
+        SELECT 
+            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(total_sale), 0) as total_sales,
+            COUNT(*) as sales_count
+        FROM sales 
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
+          AND status = 'Completada'
+    ");
+    $sStmt->execute([$regId, $openedAt]);
+    $salesStats = $sStmt->fetch();
+
+    $rStmt = $db->prepare("
+        SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
+        FROM sales
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
+          AND status = 'Devuelta' AND payment_method = 'Efectivo'
+    ");
+    $rStmt->execute([$regId, $openedAt]);
+    $refundsRow = $rStmt->fetch();
+    $cashRefunds = (float)($refundsRow['cash_refunds'] ?? 0);
+
+    $mStmt = $db->prepare("
+        SELECT 
+            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
+            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
+        FROM cash_movements
+        WHERE cash_register_id = ?
+    ");
+    $mStmt->execute([$regId]);
+    $movStats = $mStmt->fetch();
+
+    $eStmt = $db->prepare("
+        SELECT COALESCE(SUM(amount), 0) as cash_expenses
+        FROM expenses
+        WHERE expense_date >= ? AND payment_method = 'Efectivo'
+    ");
+    $eStmt->execute([$openedAt]);
+    $expRow = $eStmt->fetch();
+    $cashExpenses = (float)($expRow['cash_expenses'] ?? 0);
+
+    $cashSales = (float)($salesStats['cash_sales'] ?? 0);
+    $cardSales = (float)($salesStats['card_sales'] ?? 0);
+    $transferSales = (float)($salesStats['transfer_sales'] ?? 0);
+    $totalSales = (float)($salesStats['total_sales'] ?? 0);
+    $salesCount = (int)($salesStats['sales_count'] ?? 0);
+
+    $cashIn = (float)($movStats['cash_in'] ?? 0);
+    $cashOut = (float)($movStats['cash_out'] ?? 0);
+    $initialCash = (float)($reg['initial_cash'] ?? 0);
+
+    $expectedCash = $initialCash + $cashSales + $cashIn - $cashOut - $cashExpenses - $cashRefunds;
+    $difference = $countedCash - $expectedCash;
+
+    $notes = $reg['notes'] ?? '';
+    if ($closeNotes !== '') {
+        $notes = trim($notes . ' | Cierre: ' . $closeNotes, ' |');
+    }
+
+    // Associate unlinked sales
+    $db->prepare("UPDATE sales SET cash_register_id = ? WHERE (cash_register_id IS NULL AND sale_date >= ?)")->execute([$regId, $openedAt]);
+
+    // Close register
+    $upd = $db->prepare("
+        UPDATE cash_registers SET 
+            closed_at = datetime('now', 'localtime'),
+            closed_by = ?,
+            status = 'CERRADA',
+            cash_sales = ?,
+            card_sales = ?,
+            transfer_sales = ?,
+            cash_in = ?,
+            cash_out = ?,
+            cash_expenses = ?,
+            cash_refunds = ?,
+            expected_cash = ?,
+            counted_cash = ?,
+            difference = ?,
+            total_sales_count = ?,
+            notes = ?
+        WHERE id = ?
+    ");
+    $upd->execute([
+        $closer, $cashSales, $cardSales, $transferSales,
+        $cashIn, $cashOut, $cashExpenses, $cashRefunds,
+        $expectedCash, $countedCash, $difference,
+        $salesCount, $notes, $regId
+    ]);
+
+    logAudit($db, "CIERRE_CAJA", "Caja", "Cierre de turno #{$regId} por {$closer} - Esperado: $" . number_format($expectedCash, 0, ',', '.') . ", Contado: $" . number_format($countedCash, 0, ',', '.') . ", Dif: $" . number_format($difference, 0, ',', '.'), $user);
+
+    $closedReg = $db->query("SELECT * FROM cash_registers WHERE id = {$regId}")->fetch();
+    $lm = $db->query("SELECT * FROM cash_movements WHERE cash_register_id = {$regId} ORDER BY id ASC")->fetchAll();
+
+    sendJson([
+        "success" => true,
+        "report" => array_merge($closedReg, [
+            "total_sales" => $totalSales,
+            "movements" => $lm
+        ])
+    ]);
+}
+
+// 25. CASH REGISTER: HISTORY
+if ($path === '/cash-register/history' && $method === 'GET') {
+    $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 50;
+    $stmt = $db->prepare("SELECT * FROM cash_registers WHERE status = 'CERRADA' ORDER BY id DESC LIMIT ?");
+    $stmt->execute([$limit]);
+    sendJson($stmt->fetchAll());
+}
+
+// 26. CASH REGISTER: SPECIFIC SHIFT REPORT
+if (preg_match('#^/cash-register/(\d+)/report$#', $path, $matches) && $method === 'GET') {
+    $shiftId = (int)$matches[1];
+    $stmt = $db->prepare("SELECT * FROM cash_registers WHERE id = ?");
+    $stmt->execute([$shiftId]);
+    $reg = $stmt->fetch();
+    if (!$reg) sendError("Turno no encontrado", 404);
+
+    $mStmt = $db->prepare("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id ASC");
+    $mStmt->execute([$shiftId]);
+    $movements = $mStmt->fetchAll();
+
+    $totalSales = (float)($reg['cash_sales'] ?? 0) + (float)($reg['card_sales'] ?? 0) + (float)($reg['transfer_sales'] ?? 0);
+    sendJson(array_merge($reg, [
+        "total_sales" => $totalSales,
+        "movements" => $movements
+    ]));
 }
 
 // 20. SYSTEM INFO
