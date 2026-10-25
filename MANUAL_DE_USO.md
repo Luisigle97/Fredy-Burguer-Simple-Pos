@@ -1,114 +1,135 @@
 # 📖 MANUAL DE USO Y ADMINISTRACIÓN
-## Sistema de Gestión: Licores & Cervezas (POS, Fotos, IVA e Impoconsumo, Login por Roles, WhatsApp & Finanzas COP)
+## Sistema de Gestión: Licores & Cervezas (POS, Fotos, IVA e Impoconsumo, Login por Roles, Hostinger & Finanzas COP)
 
-Este manual te guiará paso a paso en el uso de tu sistema local de ventas, control de inventario con fotos, facturación electrónica, impresión de tirillas, envío por WhatsApp, cobro opcional de impuestos colombianos (**IVA 19% e Impoconsumo 8%**), y gestión de usuarios por roles (**Super Admin y Vendedor**).
+Este manual te guiará paso a paso en el uso de tu sistema de ventas, control de inventario con fotos, facturación electrónica, impresión de tirillas, envío por WhatsApp, cobro opcional de impuestos colombianos (**IVA 19% e Impoconsumo 8%**), gestión de usuarios por roles (**Super Admin y Vendedor**), tanto en la **Nube en Hostinger** como en tu **Servidor Local sin internet**.
 
 ---
 
 ## 📑 Tabla de Contenido
-1. [Cómo Iniciar el Servidor en la Computadora](#1-cómo-iniciar-el-servidor-en-la-computadora)
-2. [Panel de Login y Control de Roles (Super Admin vs Vendedor)](#2-panel-de-login-y-control-de-roles-super-admin-vs-vendedor)
-3. [Cómo Conectar Celulares y Tablets por Wi-Fi](#3-cómo-conectar-celulares-y-tablets-por-wi-fi)
-4. [Módulo Punto de Venta (POS) y Facturación Inmediata](#4-módulo-punto-de-venta-pos-y-facturación-inmediata)
-5. [Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#5-cobro-opcional-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
-6. [Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo](#6-opciones-al-cobrar-imprimir-tirilla-whatsapp-pdf-y-correo)
-7. [Subir y Ajustar Fotos de Productos](#7-subir-y-ajustar-fotos-de-productos)
-8. [Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)](#8-módulo-de-ventas--devoluciones-anular-ventas-cobradas)
-9. [Módulo de Inventario y Alertas de Stock](#9-módulo-de-inventario-y-alertas-de-stock)
-10. [Módulo de Compras (Entradas de Mercancía)](#10-módulo-de-compras-entradas-de-mercancía)
-11. [Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)](#11-módulo-de-gastos-operativos-enfriadores-hielo-servicios)
-12. [Módulo de Dashboard y Cierre de Caja / Finanzas](#12-módulo-de-dashboard-y-cierre-de-caja--finanzas)
-13. [Copia de Seguridad y Exportación a Excel](#13-copia-de-seguridad-y-exportación-a-excel)
+1. [Modalidades de Acceso: Nube (Hostinger) vs Servidor Local](#1-modalidades-de-acceso-nube-hostinger-vs-servidor-local)
+2. [Cuentas de Acceso y Control de Roles (Super Admin vs Vendedor)](#2-cuentas-de-acceso-y-control-de-roles-super-admin-vs-vendedor)
+3. [Módulo de Gestión de Usuarios y Accesos (Exclusivo Super Admin)](#3-módulo-de-gestión-de-usuarios-y-accesos-exclusivo-super-admin)
+4. [Cómo Conectar Celulares y Tablets por Wi-Fi o Internet](#4-cómo-conectar-celulares-y-tablets-por-wi-fi-o-internet)
+5. [Módulo Punto de Venta (POS) y Facturación Inmediata](#5-módulo-punto-de-venta-pos-y-facturación-inmediata)
+6. [Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#6-cobro-opcional-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
+7. [Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo](#7-opciones-al-cobrar-imprimir-tirilla-whatsapp-pdf-y-correo)
+8. [Subir y Ajustar Fotos de Productos](#8-subir-y-ajustar-fotos-de-productos)
+9. [Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)](#9-módulo-de-ventas--devoluciones-anular-ventas-cobradas)
+10. [Módulo de Inventario y Alertas de Stock](#10-módulo-de-inventario-y-alertas-de-stock)
+11. [Módulo de Compras (Entradas de Mercancía)](#11-módulo-de-compras-entradas-de-mercancía)
+12. [Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)](#12-módulo-de-gastos-operativos-enfriadores-hielo-servicios)
+13. [Módulo de Dashboard y Cierre de Caja / Finanzas](#13-módulo-de-dashboard-y-cierre-de-caja--finanzas)
+14. [Copia de Seguridad y Exportación a Excel](#14-copia-de-seguridad-y-exportación-a-excel)
+15. [Repositorio de Código en GitHub](#15-repositorio-de-código-en-github)
 
 ---
 
-## 1. Cómo Iniciar el Servidor en la Computadora
+## 1. Modalidades de Acceso: Nube (Hostinger) vs Servidor Local
 
+El sistema está configurado para operar en dos modalidades según tus necesidades:
+
+### 🌐 Opción A: Acceso en la Nube (Hostinger 24/7)
+Tu plataforma se encuentra desplegada y lista para usar en internet en:
+👉 **`https://silver-emu-794595.hostingersite.com/`**
+
+- **Ventajas:**
+  - Accede desde cualquier celular, tablet o computador en cualquier parte del mundo.
+  - Conexión segura protegida con certificado SSL (**HTTPS**).
+  - No requiere tener la computadora del negocio encendida para consultar ventas o inventario.
+
+---
+
+### 💻 Opción B: Servidor Local (100% Offline sin Internet)
+Si la licorera se queda sin internet o prefieres operar en una máquina local fija:
 1. Abre la carpeta del sistema:
    `C:\Users\PC\.gemini\antigravity\scratch\control-cervezas-licores`
 2. Haz doble clic en el archivo:
    👉 **`iniciar_servidor.bat`**
-3. Se abrirá la ventana de comandos e inmediatamente se cargará tu navegador web en:
+3. Se abrirá la ventana de comandos e inmediatamente se cargará tu navegador en:
    **`http://127.0.0.1:8000`**
 4. Deja abierta la ventana negra de comandos mientras el negocio esté operando.
 
 ---
 
-## 2. Panel de Login y Control de Roles (Super Admin vs Vendedor)
+## 2. Cuentas de Acceso y Control de Roles (Super Admin vs Vendedor)
 
-El sistema cuenta con autenticación segura y separación estricta de permisos según el perfil del trabajador:
+El sistema cuenta con autenticación segura y separación estricta de permisos. El inicio de sesión se realiza ingresando manualmente usuario y contraseña:
 
 | Perfil / Rol | Usuario Predeterminado | Contraseña | Permisos y Alcance |
 | :--- | :--- | :--- | :--- |
 | 👑 **Super Admin** | `admin` | `admin123` | **Control total**: POS, Inventario con fotos, Costos de compra, Márgenes de ganancia, Compras a proveedores, Gastos operativos, Finanzas, Devoluciones, **Gestión de Usuarios** y Exportación a Excel. |
 | 👤 **Vendedor** | `vendedor` | `vendedor123` | **Solo Ventas**: Acceso exclusivo al Punto de Venta (POS) y visualización/reimpresión de tirillas. **Bloqueado:** No ve costos de compra, no ve ganancias, no puede devolver ventas, ni entrar a inventario, gastos, compras, usuarios o Excel. |
 
-### 👥 Módulo de Gestión de Usuarios (Exclusivo Super Admin)
-El Super Admin tiene a su disposición la pestaña **`Usuarios`** en la barra superior (o en el menú inferior en móviles):
+---
+
+## 3. Módulo de Gestión de Usuarios y Accesos (Exclusivo Super Admin)
+
+El Super Admin tiene a su disposición la pestaña **`Usuarios`** en la barra de navegación:
 
 1. **Ver cuentas creadas:**
-   - Visualiza en una tabla limpia el nombre de usuario, nombre completo, rol (Super Admin o Vendedor), estado (Activo o Inactivo) y fecha de creación.
+   - Tabla completa con el nombre de usuario, nombre del empleado, rol (👑 Super Admin o 👤 Vendedor), estado (🟢 Activo o 🔴 Inactivo) y fecha de registro.
    - Tarjetas superiores con el conteo de total de cuentas, administradores y vendedores activos.
 
-2. **Crear nuevo usuario:**
+2. **Crear nuevo usuario (Cajero / Vendedor):**
    - Presiona el botón azul **`+ Nuevo Usuario`**.
    - Ingresa: Nombre Completo, Nombre de Usuario (Login), Contraseña inicial (mínimo 4 caracteres), Rol (Super Admin o Vendedor) y Estado (Activo/Inactivo).
    - Presiona **`Guardar Usuario`**.
 
 3. **Cambiar contraseña de cualquier usuario:**
    - En la fila del usuario, presiona el botón amarillo **`🔑 Clave`**.
-   - Escribe la nueva contraseña en el cuadro emergente y presiona **`Actualizar Clave`**.
-   - Por seguridad, el sistema cierra las sesiones activas de ese usuario para obligarlo a iniciar con la nueva clave.
+   - Escribe la nueva contraseña y presiona **`Actualizar Clave`**.
+   - Por seguridad, el sistema cierra las sesiones activas de ese usuario para obligarlo a identificarse con la nueva clave.
 
-4. **Editar información y permisos:**
+4. **Editar información y suspender accesos:**
    - En la fila del usuario, presiona el botón morado **`✏️ Editar`**.
-   - Puedes actualizar el nombre completo, cambiar el rol entre Vendedor y Super Admin, o desactivar temporalmente la cuenta si el empleado ya no trabaja en el turno.
+   - Puedes actualizar el nombre del empleado, ascenderlo de rol, o cambiar su estado a *🔴 Inactivo* para bloquearle el acceso si ya no trabaja en el turno.
 
 5. **Eliminar cuentas de usuario:**
    - Presiona el botón rojo **`🗑️ Eliminar`**.
-   - El sistema solicita confirmación antes de borrar la cuenta.
-   - **Mecanismos de Protección Integrados:**
-     - Un Super Admin **no puede auto-eliminarse** por accidente mientras está en sesión.
-     - El sistema **impide eliminar al último Super Admin** para garantizar que el negocio nunca quede sin administrador.
+   - **Protecciones de seguridad:** Un Super Admin no puede auto-eliminarse mientras está en sesión, ni tampoco se permite eliminar al último Super Admin del negocio.
 
 ---
 
-## 3. Cómo Conectar Celulares y Tablets por Wi-Fi
+## 4. Cómo Conectar Celulares y Tablets por Wi-Fi o Internet
 
-1. Conecta tu celular o tablet a la **misma red Wi-Fi** de la licorera.
-2. En la barra superior, haz clic en el botón **`📱 Móvil Wi-Fi`**.
-3. Apunta la cámara de tu celular al **Código QR** en pantalla.
-4. Toca el enlace (ejemplo: `http://192.168.1.9:8000`) y podrás cobrar caminando por el local o las mesas desde cualquier dispositivo móvil o tablet.
+- **Desde Internet (Hostinger):**
+  Abre Chrome o Safari en tu celular o tablet e ingresa a:
+  👉 **`https://silver-emu-794595.hostingersite.com/`**
+- **En Red Wi-Fi Local (Sin Internet):**
+  1. Conecta el celular a la misma red Wi-Fi de la computadora del negocio.
+  2. En la barra superior, haz clic en **`📱 Móvil Wi-Fi`**.
+  3. Apunta la cámara del celular al **Código QR** y toca el enlace para empezar a vender en mesas.
 
 ---
 
-## 4. Módulo Punto de Venta (POS) y Facturación Inmediata
+## 5. Módulo Punto de Venta (POS) y Facturación Inmediata
 
 1. Toca cualquier cerveza o licor para agregarlo a la orden (verás la foto o ícono del producto).
 2. Modifica cantidades con **`+`** o **`-`**.
-3. Presiona **`Cobrar e Imprimir`** (o presiona **F9** en teclado de PC).
-4. Selecciona el método de pago:
-   - **Efectivo:** Digita el dinero recibido o toca los botones de billetes (\$20k, \$50k, \$100k) para ver las **Vueltas / Cambio**.
-   - **Nequi / Daviplata / Bancolombia / Datáfono**.
+3. En celulares, toca la barra flotante verde inferior **`Ver Carrito`** para revisar el pedido.
+4. Presiona **`Cobrar e Imprimir`** (o pulsa la tecla **F9** en teclado de PC).
+5. Selecciona el método de pago:
+   - **Efectivo:** Digita el dinero recibido o toca los botones de billetes (\$10k, \$20k, \$50k, \$100k) para ver el **Cambio / Vueltas**.
+   - **Nequi / Daviplata / Bancolombia / Datáfono / Fiado**.
 
 ---
 
-## 5. Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
+## 6. Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
 
-En Colombia, las licoreras, bares y expendios de bebidas pueden requerir aplicar o no impuestos al momento de facturar:
+En Colombia, las licoreras y bares pueden requerir o no aplicar impuestos al momento de cobrar:
 
 1. Al abrir la ventana de cobro (**F9** o botón verde), verás la sección **Impuestos Colombia (Opcionales)**.
 2. Dispones de dos casillas independientes:
    - ☑️ **IVA Colombia (+19%):** Calcula automáticamente el 19% sobre el subtotal de los productos.
    - ☑️ **Impoconsumo INC (+8%):** Calcula automáticamente el 8% de impuesto nacional al consumo.
-3. Puedes activar **ninguno** (por defecto para venta al detal sin factura fiscal), **uno de ellos**, o **ambos** a la vez.
+3. Puedes activar **ninguno** (venta tradicional al detal), **uno de ellos**, o **ambos** a la vez.
 4. La pantalla recalcula en tiempo real el desglose:
    $$\text{Total} = \text{Subtotal} + \text{IVA (19\%)} + \text{Impoconsumo (8\%)}$$
 5. En la tirilla impresa, PDF, WhatsApp y reporte Excel se detalla con precisión cada impuesto cobrado y el nombre del vendedor responsable.
 
 ---
 
-## 6. Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo
+## 7. Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo
 
 Una vez cobrada la venta, se despliega la tirilla de factura con 4 opciones inmediatas:
 
@@ -123,17 +144,17 @@ Una vez cobrada la venta, se despliega la tirilla de factura con 4 opciones inme
   🍺 LICORERA & CERVECERÍA 🍺
   🧾 COMPROBANTE DE COMPRA
   --------------------------------
-  Ticket: #T-1012
+  Ticket: #T-1020
   Fecha: 2026-10-25 15:30:00
-  Pago: Efectivo
+  Pago: Nequi
   Atendido por: Vendedor de Turno
   --------------------------------
-  • 2x Cerveza Águila Original 330ml = $ 7.600
+  • 1x Aguardiente Antioqueño Tapa Azul 750ml = $ 54.000
   --------------------------------
-  Subtotal: $ 7.600
-  IVA (19%): $ 1.444
-  Impoconsumo (8%): $ 608
-  TOTAL PAGADO: $ 9.652 COP
+  Subtotal: $ 54.000
+  IVA (19%): $ 10.260
+  Impoconsumo (8%): $ 4.320
+  TOTAL PAGADO: $ 68.580 COP
   --------------------------------
   ¡Muchas gracias por su compra! 🍻
   ```
@@ -148,7 +169,7 @@ Una vez cobrada la venta, se despliega la tirilla de factura con 4 opciones inme
 
 ---
 
-## 7. Subir y Ajustar Fotos de Productos
+## 8. Subir y Ajustar Fotos de Productos
 
 Puedes agregar y modificar fotos en cualquier momento:
 - **Al crear un nuevo producto:** En la pestaña **`Inventario`** presiona **`+ Producto`** y selecciona la imagen.
@@ -161,13 +182,13 @@ Puedes agregar y modificar fotos en cualquier momento:
 
 ---
 
-## 8. Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)
+## 9. Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)
 
 *(Exclusivo para Super Admin)*
 
 Si un cliente pide cambiar de bebida o hubo una equivocación en el cobro:
 1. Con la sesión de **Super Admin**, ve a la pestaña **`Ventas & Facturas`**.
-2. Ubica la venta (ejemplo: **T-1012**).
+2. Ubica la venta (ejemplo: **T-1020**).
 3. Presiona el botón rojo **`↩️ Devolver`**.
 4. Escribe el motivo de la anulación y confirma.
 5. **Efecto automático:**
@@ -177,7 +198,7 @@ Si un cliente pide cambiar de bebida o hubo una equivocación en el cobro:
 
 ---
 
-## 9. Módulo de Inventario y Alertas de Stock
+## 10. Módulo de Inventario y Alertas de Stock
 
 *(Exclusivo para Super Admin)*
 
@@ -191,7 +212,7 @@ Si un cliente pide cambiar de bebida o hubo una equivocación en el cobro:
 
 ---
 
-## 10. Módulo de Compras (Entradas de Mercancía)
+## 11. Módulo de Compras (Entradas de Mercancía)
 
 *(Exclusivo para Super Admin)*
 
@@ -202,7 +223,7 @@ Cuando llegue el camión de Bavaria o tu distribuidor de licores:
 
 ---
 
-## 11. Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)
+## 12. Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)
 
 *(Exclusivo para Super Admin)*
 
@@ -215,7 +236,7 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 12. Módulo de Dashboard y Cierre de Caja / Finanzas
+## 13. Módulo de Dashboard y Cierre de Caja / Finanzas
 
 *(Exclusivo para Super Admin)*
 
@@ -230,15 +251,29 @@ Registra en la pestaña **`Gastos`**:
 
 ---
 
-## 13. Copia de Seguridad y Exportación a Excel
+## 14. Copia de Seguridad y Exportación a Excel
 
 *(Exclusivo para Super Admin)*
 
-- **Descargar Excel:** Haz clic en el botón superior **`Excel`** para descargar un archivo `.xlsx` profesional con 3 hojas:
+- **Descargar Reporte Excel:** Haz clic en el botón superior **`Excel`** para descargar el archivo con:
   1. **Inventario COP:** Códigos, productos, existencias, precios de costo y venta, y márgenes unitarios.
   2. **Ventas COP:** Ticket, fecha, método de pago, subtotal, IVA 19%, Impoconsumo 8%, total cobrado, ganancia bruta, estado y vendedor.
   3. **Gastos Operativos COP:** Fecha, concepto, categoría y monto en pesos colombianos.
 - **Copia de Respaldo de Base de Datos:**
   El archivo SQLite que guarda toda tu información se encuentra en:
-  `C:\Users\PC\.gemini\antigravity\scratch\control-cervezas-licores\backend\licorera.db`
-  Puedes copiarlo a una memoria USB o Google Drive cuando desees.
+  `backend/licorera.db` (en servidor local) o en `data/licorera.db` (en Hostinger).
+
+---
+
+## 15. Repositorio de Código en GitHub
+
+El proyecto ya cuenta con su repositorio Git inicializado localmente en la rama `main` con todo el código fuente listo.
+
+Para subirlo a tu cuenta personal de GitHub:
+1. Ingresa a tu cuenta de **[GitHub.com](https://github.com/)** y crea un nuevo repositorio (por ejemplo: `control-cervezas-licores`).
+2. En tu terminal o consola en la carpeta del proyecto, ejecuta:
+   ```bash
+   git remote add origin https://github.com/TU_USUARIO/control-cervezas-licores.git
+   git push -u origin main
+   ```
+3. Tu código quedará almacenado de forma segura en tu GitHub con todo el historial de cambios.
