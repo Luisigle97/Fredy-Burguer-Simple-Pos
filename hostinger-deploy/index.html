@@ -1789,8 +1789,43 @@
       }).format(num || 0);
     };
 
+    // Dynamic API Base Resolver (Supports root domain and subfolders like /demo/pos/)
+    const API_BASE = (function() {
+      const p = window.location.pathname;
+      const idx = p.indexOf('/demo/pos');
+      if (idx !== -1) {
+        return p.substring(0, idx + 9) + '/api';
+      }
+      return '/api';
+    })();
+
+    function resolveApiUrl(url) {
+      if (typeof url === 'string') {
+        if (url.startsWith('/api/')) {
+          return API_BASE + url.substring(4);
+        }
+        if (url === '/api') {
+          return API_BASE;
+        }
+      }
+      return url;
+    }
+
+    function resolveAssetUrl(url) {
+      if (!url) return '';
+      if (url.startsWith('/uploads/')) {
+        const p = window.location.pathname;
+        const idx = p.indexOf('/demo/pos');
+        if (idx !== -1) {
+          return p.substring(0, idx + 9) + url;
+        }
+      }
+      return url;
+    }
+
     // Global Authenticated Fetch
     async function authFetch(url, options = {}) {
+      url = resolveApiUrl(url);
       const token = localStorage.getItem('pos_token');
       options.headers = options.headers || {};
       if (token) {
@@ -1814,7 +1849,7 @@
         return false;
       }
       try {
-        const res = await fetch('/api/auth/me', {
+        const res = await fetch(resolveApiUrl('/api/auth/me'), {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (!res.ok) throw new Error("Sesión inválida");
@@ -1850,7 +1885,7 @@
       lucide.createIcons();
 
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(resolveApiUrl('/api/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: userEl.value.trim(), password: passEl.value.trim() })
@@ -1934,7 +1969,7 @@
 
     async function fetchSystemInfo() {
       try {
-        const res = await fetch('/api/system-info');
+        const res = await fetch(resolveApiUrl('/api/system-info'));
         const data = await res.json();
         currentWifiUrl = data.wifi_url;
         document.getElementById('wifi-url-display').textContent = data.wifi_url;
@@ -2122,7 +2157,7 @@
         // Image or Category Icon thumbnail
         let thumbnailHtml = '';
         if (p.image_url) {
-          thumbnailHtml = `<img src="${p.image_url}" class="w-12 h-12 rounded-xl object-cover border border-amber-500/20 shrink-0 bg-[#0B0F17] shadow-inner">`;
+          thumbnailHtml = `<img src="${resolveAssetUrl(p.image_url)}" class="w-12 h-12 rounded-xl object-cover border border-amber-500/20 shrink-0 bg-[#0B0F17] shadow-inner">`;
         } else {
           thumbnailHtml = `
             <div class="w-12 h-12 rounded-xl bg-[#141A28] border border-white/5 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
@@ -2868,7 +2903,7 @@ _Soporte: https://lonetsolutions.com/soporte/_`;
 
           let thumb = '';
           if (p.image_url) {
-            thumb = `<img src="${p.image_url}" class="w-7 h-7 rounded-lg object-cover border border-slate-700">`;
+            thumb = `<img src="${resolveAssetUrl(p.image_url)}" class="w-7 h-7 rounded-lg object-cover border border-slate-700">`;
           } else {
             thumb = `<div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-amber-400"><i data-lucide="${getCategoryIcon(p.category)}" class="w-3.5 h-3.5"></i></div>`;
           }
@@ -3836,7 +3871,7 @@ _Soporte: https://lonetsolutions.com/soporte/_`;
 
     function exportToExcel() {
       const token = localStorage.getItem('pos_token') || '';
-      window.location.href = `/api/export/excel?token=${encodeURIComponent(token)}`;
+      window.location.href = resolveApiUrl(`/api/export/excel?token=${encodeURIComponent(token)}`);
     }
   </script>
 </body>

@@ -166,9 +166,11 @@ $uri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = parse_url($uri, PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
 
-// Strip base if needed
-if (strpos($path, '/api') === 0) {
-    $path = substr($path, 4); // Strip '/api'
+// Strip any prefix before and including '/api' (e.g. '/api' or '/demo/pos/api')
+if (preg_match('#/api(/.*)?$#', $path, $matches)) {
+    $path = $matches[1] ?? '/';
+} elseif (strpos($path, '/api') === 0) {
+    $path = substr($path, 4);
 }
 if ($path === '' || $path === false) $path = '/';
 
