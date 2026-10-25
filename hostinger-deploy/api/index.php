@@ -1198,9 +1198,9 @@ if ($path === '/cash-register/current' && $method === 'GET') {
     // Sales metrics
     $sStmt = $db->prepare("
         SELECT 
-            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
             COALESCE(SUM(total_sale), 0) as total_sales,
             COUNT(*) as sales_count
         FROM sales 
@@ -1354,9 +1354,9 @@ if ($path === '/cash-register/close' && $method === 'POST') {
     // Metrics
     $sStmt = $db->prepare("
         SELECT 
-            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
             COALESCE(SUM(total_sale), 0) as total_sales,
             COUNT(*) as sales_count
         FROM sales 

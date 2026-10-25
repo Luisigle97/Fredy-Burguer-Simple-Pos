@@ -1388,33 +1388,75 @@
         <button onclick="closeManualModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed">
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed max-h-[75vh]">
         <div class="p-3 bg-brand-500/10 border border-brand-500/20 rounded-xl space-y-1">
           <h4 class="font-bold text-brand-400 text-sm flex items-center gap-1.5">
-            <i data-lucide="check-circle" class="w-4 h-4"></i> Facturación, WhatsApp, Fotos y Control Total
+            <i data-lucide="check-circle" class="w-4 h-4"></i> Simple POS — Plataforma Integral de Ventas, Facturación & Caja
           </h4>
-          <p class="text-[11px] text-slate-300">Gestiona ventas, imprime tirillas, comparte comprobantes por WhatsApp o correo electrónico, sube fotos de tus botellas y controla tus finanzas en COP.</p>
+          <p class="text-[11px] text-slate-300">Control absoluto de turnos de caja, inventario con fotos, emisión de comprobantes térmicos, WhatsApp, impuestos DIAN y rentabilidad líquida en tiempo real.</p>
         </div>
 
-        <div class="space-y-1.5">
-          <h4 class="font-bold text-white text-sm text-amber-400">1. Subir y Ajustar Fotos de Productos</h4>
-          <p>Puedes subir o cambiar fotos en cualquier momento: al crear un producto con <strong>"+ Producto"</strong> o en la pestaña <strong>Inventario</strong> presionando <strong>"Ajustar"</strong> (o haciendo clic directamente sobre la foto del producto). Puedes subir imágenes desde tu PC o tomar la foto con la cámara del celular. La imagen aparecerá automáticamente en el POS y en el inventario.</p>
-        </div>
-
-        <div class="space-y-1.5">
-          <h4 class="font-bold text-white text-sm text-amber-400">2. Impresión, WhatsApp, PDF y Correo al Cobrar</h4>
-          <p>Cada vez que cobras una venta en el POS, se abre el comprobante con 4 opciones instantáneas:</p>
+        <!-- Section 1: Cash Register -->
+        <div class="space-y-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <h4 class="font-bold text-white text-xs sm:text-sm text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="calculator" class="w-4 h-4 text-amber-400"></i> 1. Control de Turnos de Caja Registradora & Reporte Z
+          </h4>
           <ul class="list-disc list-inside space-y-1 text-slate-400 pl-1">
-            <li><strong>Imprimir Factura:</strong> Envía la tirilla térmica a cualquier impresora POS (58mm u 80mm) o impresora normal.</li>
-            <li><strong>Compartir a WhatsApp:</strong> Abre WhatsApp con el texto y detalle de la factura listo para enviar al cliente.</li>
-            <li><strong>Descargar PDF:</strong> Genera y descarga el archivo digital `.pdf` de la factura.</li>
-            <li><strong>Enviar a Correo:</strong> Permite ingresar el email del cliente para registrarlo y enviarle la factura electrónica.</li>
+            <li><strong>Apertura con Base:</strong> Presiona el indicador <span class="text-amber-400 font-mono font-bold">Caja Cerrada</span> o la pestaña <em>Caja</em> e ingresa el efectivo inicial para dar cambio ($50k, $100k, $200k, $300k).</li>
+            <li><strong>Movimientos Manuales:</strong> Registra <em>+ Entrada</em> (sencillo extra o aportes) o <em>- Retiro</em> (traslados a caja fuerte, adelantos o pagos menores).</li>
+            <li><strong>Cobro en Efectivo vs Digital:</strong> Cada venta en efectivo se suma automáticamente al cajón. Las ventas por Nequi o tarjeta se auditan por separado sin alterar la gaveta de billetes.</li>
+            <li><strong>Arqueo y Cierre (Reporte Z):</strong> Ingresa el conteo físico de dinero. El sistema calcula en vivo si el turno está <em>Cuadrado ✅</em>, con <em>Sobrante 🟢</em> o con <em>Faltante 🔴</em> y emite la tirilla térmica con firmas.</li>
           </ul>
         </div>
 
-        <div class="space-y-1.5">
-          <h4 class="font-bold text-white text-sm text-amber-400">3. Devolución de Ventas</h4>
-          <p>En la pestaña <strong>Ventas & Facturas</strong> puedes presionar <strong>"Devolver Venta"</strong> en cualquier ticket. Las unidades se regresan a la bodega y el dinero se descuenta del arqueo de caja automáticamente.</p>
+        <!-- Section 2: POS & Shortcuts -->
+        <div class="space-y-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <h4 class="font-bold text-white text-xs sm:text-sm text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i> 2. Punto de Venta (POS) & Atajos Rápidos
+          </h4>
+          <ul class="list-disc list-inside space-y-1 text-slate-400 pl-1">
+            <li><strong>Búsqueda Inmediata:</strong> Escanea el código de barras o escribe parte del nombre en el buscador.</li>
+            <li><strong>Tecla F9:</strong> Pulsa <strong>F9</strong> en cualquier momento para abrir el diálogo de cobro instantáneo.</li>
+            <li><strong>Modificadores Rápidos:</strong> Usa los botones <strong>+</strong> y <strong>-</strong> para sumar latas o botellas en un solo toque.</li>
+            <li><strong>Carrito Móvil:</strong> En celulares, pulsa la barra flotante inferior <em>Ver Carrito</em> para revisar el pedido.</li>
+          </ul>
+        </div>
+
+        <!-- Section 3: Taxes -->
+        <div class="space-y-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <h4 class="font-bold text-white text-xs sm:text-sm text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="percent" class="w-4 h-4 text-amber-400"></i> 3. Impuestos de Colombia Opcionales (IVA 19% e INC 8%)
+          </h4>
+          <p class="text-slate-400">Al cobrar, dispones de casillas independientes para aplicar o no impuestos según tu régimen: <strong>IVA (+19%)</strong> e <strong>Impoconsumo INC (+8%)</strong>. El cálculo se desglosa automáticamente en pantalla, tirilla, PDF y WhatsApp.</p>
+        </div>
+
+        <!-- Section 4: Dispatch -->
+        <div class="space-y-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <h4 class="font-bold text-white text-xs sm:text-sm text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i> 4. Despacho Multicanal de Facturas
+          </h4>
+          <ul class="list-disc list-inside space-y-1 text-slate-400 pl-1">
+            <li><strong>Imprimir Tirilla POS:</strong> Formato compacto de 58mm u 80mm para cualquier impresora térmica USB/Bluetooth/Red.</li>
+            <li><strong>Compartir a WhatsApp:</strong> Abre WhatsApp con el texto y desglose estructurado listo para enviar al cliente.</li>
+            <li><strong>Descargar PDF:</strong> Genera y descarga el archivo digital oficial de la factura.</li>
+            <li><strong>Enviar a Correo:</strong> Registra el email del cliente y despacha el comprobante digital.</li>
+          </ul>
+        </div>
+
+        <!-- Section 5: Roles & Audit -->
+        <div class="space-y-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <h4 class="font-bold text-white text-xs sm:text-sm text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i> 5. Seguridad, Roles & Auditoría Forense
+          </h4>
+          <p class="text-slate-400"><strong>Super Admin:</strong> Control total de inventario, compras, costos de adquisición, gastos, usuarios y finanzas. <strong>Vendedor:</strong> Acceso restringido exclusivo a venta rápida en POS, historial propio y su turno de caja sin visibilidad de costos ni márgenes confidenciales. Cada acción crítica queda auditada con fecha, hora, IP y usuario en el módulo de <em>Auditoría</em>.</p>
+        </div>
+
+        <!-- Section 6: Inventory & Photos -->
+        <div class="space-y-1.5 p-3 rounded-xl bg-slate-950 border border-slate-800/80">
+          <h4 class="font-bold text-white text-xs sm:text-sm text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="camera" class="w-4 h-4 text-amber-400"></i> 6. Inventario con Fotos & Semáforo de Existencias
+          </h4>
+          <p class="text-slate-400">Semáforo de stock: 🟢 <strong>DISP</strong> (Existencias óptimas), 🟡 <strong>BAJO</strong> (Alerta de reorden), 🔴 <strong>AGOTADO</strong> (Bloqueo preventivo de venta). Puedes subir fotos desde tu computador o <strong>tomar la foto directamente con la cámara del celular o tablet</strong> desde el botón <em>Ajustar</em>.</p>
         </div>
 
         <!-- Developer & Support Banner -->

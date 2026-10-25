@@ -1294,9 +1294,9 @@ def get_current_cash_register():
     # Calculate real-time metrics
     cursor.execute("""
         SELECT 
-            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
             COALESCE(SUM(total_sale), 0) as total_sales,
             COUNT(*) as sales_count
         FROM sales 
@@ -1456,9 +1456,9 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     # Real-time metrics
     cursor.execute("""
         SELECT 
-            COALESCE(SUM(CASE WHEN payment_method = 'Efectivo' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Tarjeta' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method = 'Transferencia' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
             COALESCE(SUM(total_sale), 0) as total_sales,
             COUNT(*) as sales_count
         FROM sales 

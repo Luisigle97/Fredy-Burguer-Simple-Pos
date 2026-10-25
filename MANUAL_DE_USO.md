@@ -1,379 +1,482 @@
-# 📖 MANUAL DE USO Y ADMINISTRACIÓN
-## Sistema de Gestión: Licores & Cervezas (POS, Fotos, IVA e Impoconsumo, Login por Roles, Hostinger & Finanzas COP)
+# 📖 MANUAL INTEGRAL DE USO Y ADMINISTRACIÓN
+## Sistema de Gestión Simple POS — Licores, Cervezas & Retail
+### *(Ventas, Facturación, Control de Caja, Inventario con Fotos, Impuestos DIAN, Roles & Finanzas COP)*
 
-> **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com/)  
-> **Centro de Soporte Técnico:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)
-
-Este manual te guiará paso a paso en el uso de tu sistema de ventas, control de inventario con fotos, facturación electrónica, impresión de tirillas, envío por WhatsApp, cobro opcional de impuestos colombianos (**IVA 19% e Impoconsumo 8%**), gestión de usuarios por roles (**Super Admin y Vendedor**), tanto en la **Nube en Hostinger** como en tu **Servidor Local sin internet**.
-
----
-
-## 📑 Tabla de Contenido
-1. [Modalidades de Acceso: Nube (Hostinger) vs Servidor Local](#1-modalidades-de-acceso-nube-hostinger-vs-servidor-local)
-2. [Cuentas de Acceso y Control de Roles (Super Admin vs Vendedor)](#2-cuentas-de-acceso-y-control-de-roles-super-admin-vs-vendedor)
-3. [Módulo de Gestión de Usuarios y Accesos (Exclusivo Super Admin)](#3-módulo-de-gestión-de-usuarios-y-accesos-exclusivo-super-admin)
-4. [Ventana de Auditoría & Historial de Movimientos de Cuentas](#4-ventana-de-auditoría--historial-de-movimientos-de-cuentas)
-5. [Diseño Adaptativo Móvil y Distribución en Teléfonos (Top Header)](#5-diseño-adaptativo-móvil-y-distribución-en-teléfonos-top-header)
-6. [Cómo Conectar Celulares y Tablets por Wi-Fi o Internet](#6-cómo-conectar-celulares-y-tablets-por-wi-fi-o-internet)
-7. [Módulo Punto de Venta (POS) y Facturación Inmediata](#7-módulo-punto-de-venta-pos-y-facturación-inmediata)
-8. [Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#8-cobro-opcional-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
-9. [Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo](#9-opciones-al-cobrar-imprimir-tirilla-whatsapp-pdf-y-correo)
-10. [Subir y Ajustar Fotos de Productos](#10-subir-y-ajustar-fotos-de-productos)
-11. [Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)](#11-módulo-de-ventas--devoluciones-anular-ventas-cobradas)
-12. [Módulo de Inventario y Alertas de Stock](#12-módulo-de-inventario-y-alertas-de-stock)
-13. [Módulo de Compras (Entradas de Mercancía)](#13-módulo-de-compras-entradas-de-mercancía)
-14. [Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)](#14-módulo-de-gastos-operativos-enfriadores-hielo-servicios)
-15. [Sistema de Apertura y Cierre de Caja Registradora (Turnos, Arqueo & Reporte Z)](#15-sistema-de-apertura-y-cierre-de-caja-registradora-turnos-arqueo--reporte-z)
-16. [Módulo de Dashboard y Finanzas](#16-módulo-de-dashboard-y-finanzas)
-17. [Copia de Seguridad y Exportación a Excel](#17-copia-de-seguridad-y-exportación-a-excel)
-18. [Repositorio de Código en GitHub](#18-repositorio-de-código-en-github)
+> **Desarrollador Oficial:** [LoNet Solutions](https://lonetsolutions.com/)  
+> **Centro de Soporte & Asistencia:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)  
+> **Repositorio Oficial:** [https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)  
+> **Plataforma en Producción:** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)  
+> **Live Demo Interactivo:** [https://lonetsolutions.com/demo/pos/](https://lonetsolutions.com/demo/pos/)  
 
 ---
 
-## 1. Modalidades de Acceso: Nube (Hostinger) vs Servidor Local
+## 📑 Tabla de Contenido General
 
-El sistema está configurado para operar en dos modalidades según tus necesidades:
-
-### 🌐 Opción A: Acceso en la Nube (Hostinger 24/7)
-Tu plataforma se encuentra desplegada y lista para usar en internet en:
-👉 **`https://silver-emu-794595.hostingersite.com/`**
-
-- **Ventajas:**
-  - Accede desde cualquier celular, tablet o computador en cualquier parte del mundo.
-  - Conexión segura protegida con certificado SSL (**HTTPS**).
-  - No requiere tener la computadora del negocio encendida para consultar ventas o inventario.
-
----
-
-### 💻 Opción B: Servidor Local (100% Offline sin Internet)
-Si la licorera se queda sin internet o prefieres operar en una máquina local fija:
-1. Abre la carpeta del sistema:
-   `C:\Users\PC\.gemini\antigravity\scratch\control-cervezas-licores`
-2. Haz doble clic en el archivo:
-   👉 **`iniciar_servidor.bat`**
-3. Se abrirá la ventana de comandos e inmediatamente se cargará tu navegador en:
-   **`http://127.0.0.1:8000`**
-4. Deja abierta la ventana negra de comandos mientras el negocio esté operando.
+1. [Visión General de la Plataforma](#1-visión-general-de-la-plataforma)
+2. [Arquitectura y Modos de Despliegue (Local Offline vs Nube Hostinger)](#2-arquitectura-y-modos-de-despliegue-local-offline-vs-nube-hostinger)
+3. [Seguridad, Cuentas de Acceso y Jerarquía de Roles](#3-seguridad-cuentas-de-acceso-y-jerarquía-de-roles)
+4. [Módulo de Gestión de Usuarios y Cambio de Claves](#4-módulo-de-gestión-de-usuarios-y-cambio-de-claves)
+5. [Módulo Punto de Venta (POS) y Operatoria Rápida](#5-módulo-punto-de-venta-pos-y-operatoria-rápida)
+6. [Régimen de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#6-régimen-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
+7. [Medios de Pago Colombianos y Control de Vueltas](#7-medios-de-pago-colombianos-y-control-de-vueltas)
+8. [Sistema Integral de Apertura y Cierre de Caja (Turnos, Arqueo & Reporte Z)](#8-sistema-integral-de-apertura-y-cierre-de-caja-turnos-arqueo--reporte-z)
+9. [Facturación, Comprobantes e Impresión Térmica](#9-facturación-comprobantes-e-impresión-térmica)
+10. [Módulo de Ventas & Anulaciones (Devolución de Tickets)](#10-módulo-de-ventas--anulaciones-devolución-de-tickets)
+11. [Módulo de Inventario, Semáforo de Stock y Carga de Fotografías](#11-módulo-de-inventario-semáforo-de-stock-y-carga-de-fotografías)
+12. [Módulo de Compras (Entradas de Mercancía de Proveedores)](#12-módulo-de-compras-entradas-de-mercancía-de-proveedores)
+13. [Módulo de Gastos Operativos (Enfriadores, Hielo, Nómina y Arriendo)](#13-módulo-de-gastos-operativos-enfriadores-hielo-nómina-y-arriendo)
+14. [Dashboard Financiero y Rentabilidad Líquida en Tiempo Real](#14-dashboard-financiero-y-rentabilidad-líquida-en-tiempo-real)
+15. [Módulo de Auditoría Forense y Trazabilidad de Eventos](#15-módulo-de-auditoría-forense-y-trazabilidad-de-eventos)
+16. [Conectividad Móvil por Red Wi-Fi Local (Meseros / Comanderas)](#16-conectividad-móvil-por-red-wi-fi-local-meseros--comanderas)
+17. [Copias de Seguridad y Exportación a Excel](#17-copias-de-seguridad-y-exportación-a-excel)
+18. [Control de Versiones y Mantenimiento con GitHub](#18-control-de-versiones-y-mantenimiento-con-github)
 
 ---
 
-## 2. Cuentas de Acceso y Control de Roles (Super Admin vs Vendedor)
+## 1. Visión General de la Plataforma
 
-El sistema cuenta con autenticación segura y separación estricta de permisos. El inicio de sesión se realiza ingresando manualmente usuario y contraseña:
+**Simple POS** es una solución integral de software diseñada para optimizar los procesos comerciales de licoreras, estancos, cervecerías, gastrobares, minimarkets y tiendas de conveniencia en Colombia.
 
-| Perfil / Rol | Usuario Predeterminado | Contraseña | Permisos y Alcance |
-| :--- | :--- | :--- | :--- |
-| 👑 **Super Admin** | `admin` | `admin123` | **Control total**: POS, Inventario con fotos, Costos de compra, Márgenes de ganancia, Compras a proveedores, Gastos operativos, Finanzas, Devoluciones, **Gestión de Usuarios** y Exportación a Excel. |
-| 👤 **Vendedor** | `vendedor` | `vendedor123` | **Solo Ventas**: Acceso exclusivo al Punto de Venta (POS) y visualización/reimpresión de tirillas. **Bloqueado:** No ve costos de compra, no ve ganancias, no puede devolver ventas, ni entrar a inventario, gastos, compras, usuarios o Excel. |
-
----
-
-## 3. Módulo de Gestión de Usuarios y Accesos (Exclusivo Super Admin)
-
-El Super Admin tiene a su disposición la pestaña **`Usuarios`** en la barra de navegación:
-
-1. **Ver cuentas creadas:**
-   - Tabla completa con el nombre de usuario, nombre del empleado, rol (👑 Super Admin o 👤 Vendedor), estado (🟢 Activo o 🔴 Inactivo) y fecha de registro.
-   - Tarjetas superiores con el conteo de total de cuentas, administradores y vendedores activos.
-
-2. **Crear nuevo usuario (Cajero / Vendedor):**
-   - Presiona el botón azul **`+ Nuevo Usuario`**.
-   - Ingresa: Nombre Completo, Nombre de Usuario (Login), Contraseña inicial (mínimo 4 caracteres), Rol (Super Admin o Vendedor) y Estado (Activo/Inactivo).
-   - Presiona **`Guardar Usuario`**.
-
-3. **Cambiar contraseña de cualquier usuario:**
-   - En la fila del usuario, presiona el botón amarillo **`🔑 Clave`**.
-   - Escribe la nueva contraseña y presiona **`Actualizar Clave`**.
-   - Por seguridad, el sistema cierra las sesiones activas de ese usuario para obligarlo a identificarse con la nueva clave.
-
-4. **Editar información y suspender accesos:**
-   - En la fila del usuario, presiona el botón morado **`✏️ Editar`**.
-   - Puedes actualizar el nombre del empleado, ascenderlo de rol, o cambiar su estado a *🔴 Inactivo* para bloquearle el acceso si ya no trabaja en el turno.
-
-5. **Eliminar cuentas de usuario:**
-   - Presiona el botón rojo **`🗑️ Eliminar`**.
-   - **Protecciones de seguridad:** Un Super Admin no puede auto-eliminarse mientras está en sesión, ni tampoco se permite eliminar al último Super Admin del negocio.
+### ✨ Principales Características:
+- **Agilidad Extrema en Mostrador:** Registro de ventas en menos de 3 segundos con teclado (F9), pantalla táctil o lector de códigos de barras.
+- **Doble Modo Operativo:** Funciona 100% desconectado de internet en red local o sincronizado en la nube 24/7.
+- **Control de Turnos de Caja Registradora:** Apertura con base inicial en efectivo, registro de entradas y retiros manuales, arqueo físico asistido con cálculo en vivo de sobrantes/faltantes y emisión del **Reporte Z** térmico.
+- **Multicanal de Facturación:** Impresión de tirillas de 58mm y 80mm, envío con un solo toque a **WhatsApp** del cliente, descarga de **PDF** y despacho por correo electrónico.
+- **Cumplimiento Tributario Colombiano:** Selección opcional por venta de **IVA (19%)** e **Impoconsumo INC (8%)**.
+- **Gestión Visual de Inventario:** Galería de fotografías para cada producto (tomadas directamente desde la cámara del celular o subidas desde el computador), alertas semafóricas (🟢 Óptimo, 🟡 Bajo, 🔴 Agotado) y control de mermas.
+- **Finanzas en Tiempo Real:** Cálculo automático de Costo de Mercancía Vendida (COGS), Margen Comercial y **Ganancia Neta Líquida** descontando gastos operativos de refrigeración y servicios.
 
 ---
 
-## 4. Ventana de Auditoría & Historial de Movimientos de Cuentas
-
-*(Exclusivo para Super Admin)*
-
-Para garantizar la máxima seguridad y control en tu negocio, el sistema incluye un **Módulo de Auditoría Inmutable** que rastrea todas las actividades críticas en tiempo real:
-
-### 🛡️ ¿Cómo acceder a la Auditoría?
-1. **Desde la barra superior (Top Header):** Presiona el botón morado **`🛡️ Auditoría`**.
-2. **Desde la pestaña `Usuarios`:** Presiona el botón **`🛡️ Historial Auditoría`**.
-
-### 📋 Actividades Auditadas Automáticamente:
-- **Seguridad & Sesiones:**
-  - 🟢 `LOGIN_EXITOSO`: Registro de qué usuario ingresó al sistema, fecha, hora y dirección IP.
-  - 🔴 `LOGIN_FALLIDO`: Intentos no autorizados con contraseñas incorrectas.
-  - 🟠 `LOGIN_BLOQUEADO`: Intentos de ingreso con usuarios suspendidos o inactivos.
-  - ⚪ `LOGOUT`: Cierre de sesión de cualquier usuario o cajero.
-- **Gestión de Cuentas:**
-  - 🔵 `USUARIO_CREADO`: Creación de nuevas cuentas de vendedor o administrador.
-  - 🟠 `USUARIO_MODIFICADO`: Cambios de nombre, activación/desactivación o ascenso de rol.
-  - 🟣 `PASSWORD_CAMBIADA`: Actualizaciones de contraseñas de acceso.
-  - 🔴 `USUARIO_ELIMINADO`: Eliminación de personal del sistema.
-- **Operaciones de Caja y Stock:**
-  - 🟢 `VENTA_REGISTRADA`: Número de ticket cobrado, monto total en COP, medio de pago y empleado que atendió.
-  - 🔴 `VENTA_DEVUELTA`: Devoluciones autorizadas por el administrador, ticket, monto devuelto y motivo especificado.
-  - 🔵 `STOCK_AJUSTADO`: Ajustes manuales de existencias en el inventario con motivo.
-
-### 🔍 Herramientas de la Ventana de Auditoría:
-- **Buscador en tiempo real:** Filtra instantáneamente por nombre de usuario, acción o detalle.
-- **Filtro por Módulo:** Seguridad, Usuarios, Ventas o Inventario.
-- **Filtro por Tipo de Acción:** Login, Creación, Devolución, etc.
-- **Vista Responsiva:** Tabla detallada en computadores y tarjetas táctiles optimizadas en celulares.
-
----
-
-## 5. Diseño Adaptativo Móvil y Distribución en Teléfonos (Top Header)
-
-El sistema cuenta con una arquitectura visual optimizada específicamente para pantallas móviles de 360px a 414px (smartphones Android y iPhone):
-
-- **Distribución Limpia y Sin Desbordamiento:**
-  - El logo y título **`LICORES & CERVEZAS [COP]`** se auto-ajustan proporcionalmente evitando saltos de línea antiestéticos o scroll horizontal.
-  - En teléfonos, el enlace directo a **[LoNet Solutions](https://lonetsolutions.com/)** se muestra en tipografía compacta bajo el título.
-- **Optimización de Botones de Cabecera:**
-  - El botón `📱 Móvil Wi-Fi` se oculta automáticamente en teléfonos (ya que estás operando directamente desde el móvil) liberando espacio útil, y se muestra en computadores y tablets.
-  - Los botones de acción rápida (`🛡️ Auditoría`, `📖 Manual`, `🎧 Soporte`, `Avatar` y `Cerrar Sesión`) cuentan con proporciones táctiles de fácil toque con el pulgar.
-- **Barra de Navegación Inferior (Bottom Bar):**
-  - Acceso inmediato a **POS, Ventas, Stock, Finanzas, Compras, Gastos y Usuarios** al alcance de una sola mano.
-
----
-
-## 6. Cómo Conectar Celulares y Tablets por Wi-Fi o Internet
-
-- **Desde Internet (Hostinger):**
-  Abre Chrome o Safari en tu celular o tablet e ingresa a:
-  👉 **`https://silver-emu-794595.hostingersite.com/`**
-- **En Red Wi-Fi Local (Sin Internet):**
-  1. Conecta el celular a la misma red Wi-Fi de la computadora del negocio.
-  2. En la barra superior de la computadora, haz clic en **`📱 Móvil Wi-Fi`**.
-  3. Apunta la cámara del celular al **Código QR** y toca el enlace para empezar a vender en mesas.
-
----
-
-## 7. Módulo Punto de Venta (POS) y Facturación Inmediata
-
-1. Toca cualquier cerveza o licor para agregarlo a la orden (verás la foto o ícono del producto).
-2. Modifica cantidades con **`+`** o **`-`**.
-3. En celulares, toca la barra flotante verde inferior **`Ver Carrito`** para revisar el pedido.
-4. Presiona **`Cobrar e Imprimir`** (o pulsa la tecla **F9** en teclado de PC).
-5. Selecciona el método de pago:
-   - **Efectivo:** Digita el dinero recibido o toca los botones de billetes (\$10k, \$20k, \$50k, \$100k) para ver el **Cambio / Vueltas**.
-   - **Nequi / Daviplata / Bancolombia / Datáfono / Fiado**.
-
----
-
-## 8. Cobro Opcional de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
-
-En Colombia, las licoreras y bares pueden requerir o no aplicar impuestos al momento de cobrar:
-
-1. Al abrir la ventana de cobro (**F9** o botón verde), verás la sección **Impuestos Colombia (Opcionales)**.
-2. Dispones de dos casillas independientes:
-   - ☑️ **IVA Colombia (+19%):** Calcula automáticamente el 19% sobre el subtotal de los productos.
-   - ☑️ **Impoconsumo INC (+8%):** Calcula automáticamente el 8% de impuesto nacional al consumo.
-3. Puedes activar **ninguno** (venta tradicional al detal), **uno de ellos**, o **ambos** a la vez.
-4. La pantalla recalcula en tiempo real el desglose:
-   $$\text{Total} = \text{Subtotal} + \text{IVA (19\%)} + \text{Impoconsumo (8\%)}$$
-5. En la tirilla impresa, PDF, WhatsApp y reporte Excel se detalla con precisión cada impuesto cobrado y el nombre del vendedor responsable.
-
----
-
-## 9. Opciones al Cobrar: Imprimir Tirilla, WhatsApp, PDF y Correo
-
-Una vez cobrada la venta, se despliega la tirilla de factura con 4 opciones inmediatas:
-
-### 🖨️ 1. Imprimir Tirilla / Factura
-- Presiona **`Imprimir`**.
-- El sistema activa el diálogo de impresión optimizado para tirilla térmica (58mm u 80mm) o formato media carta sin márgenes innecesarios.
-
-### 📱 2. Compartir a WhatsApp
-- Presiona **`WhatsApp`**.
-- Si ingresaste el teléfono del cliente, se abrirá WhatsApp con el chat del cliente y el mensaje estructurado con subtotal, impuestos y vendedor:
-  ```text
-  🍺 LICORERA & CERVECERÍA 🍺
-  🧾 COMPROBANTE DE COMPRA
-  --------------------------------
-  Ticket: #T-1020
-  Fecha: 2026-10-25 15:30:00
-  Pago: Nequi
-  Atendido por: Vendedor de Turno
-  --------------------------------
-  • 1x Aguardiente Antioqueño Tapa Azul 750ml = $ 54.000
-  --------------------------------
-  Subtotal: $ 54.000
-  IVA (19%): $ 10.260
-  Impoconsumo (8%): $ 4.320
-  TOTAL PAGADO: $ 68.580 COP
-  --------------------------------
-  ¡Muchas gracias por su compra! 🍻
-  ```
-
-### 📥 3. Descargar PDF
-- Presiona **`PDF`**.
-- El sistema genera y descarga automáticamente el archivo `Factura_T-XXXX.pdf` con diseño profesional de tirilla para enviar o archivar.
-
-### ✉️ 4. Enviar a Correo Electrónico
-- Presiona **`Al Correo`**.
-- Escribe el correo del cliente y presiona **Enviar Factura**. Quedará registrado en la base de datos.
-
----
-
-## 10. Subir y Ajustar Fotos de Productos
-
-Puedes agregar y modificar fotos en cualquier momento:
-- **Al crear un nuevo producto:** En la pestaña **`Inventario`** presiona **`+ Producto`** y selecciona la imagen.
-- **En productos ya existentes (Ajuste de Fotos):**
-  1. En la tabla de **`Inventario`**, haz clic en el botón **`Ajustar`** o directamente sobre la foto/icono del producto.
-  2. Presiona **`Subir / Cambiar Foto`**.
-  3. Selecciona una imagen desde la PC o **toma una foto con la cámara del celular o tablet**.
-  4. También dispones del botón **`Quitar`** si deseas remover la foto y volver al icono general.
-  5. Presiona **`Guardar Cambios`**. La foto se actualizará de inmediato en el POS y en el Inventario.
-
----
-
-## 11. Módulo de Ventas & Devoluciones (Anular Ventas Cobradas)
-
-*(Exclusivo para Super Admin)*
-
-Si un cliente pide cambiar de bebida o hubo una equivocación en el cobro:
-1. Con la sesión de **Super Admin**, ve a la pestaña **`Ventas & Facturas`**.
-2. Ubica la venta (ejemplo: **T-1020**).
-3. Presiona el botón rojo **`↩️ Devolver`**.
-4. Escribe el motivo de la anulación y confirma.
-5. **Efecto automático:**
-   - Las botellas y latas vuelven a sumarse a la bodega.
-   - El dinero y los impuestos cobrados se descuentan de las ventas netas del día para que el cuadre de caja sea exacto.
-   - La venta queda sellada como **DEVUELTA / ANULADA**.
-
----
-
-## 12. Módulo de Inventario y Alertas de Stock
-
-*(Exclusivo para Super Admin)*
-
-- 🟢 **DISP (Verde):** Existencias óptimas.
-- 🟡 **BAJO (Amarillo):** Llegó al stock mínimo de reorden.
-- 🔴 **AGOTADO (Rojo):** Sin existencias (el sistema bloquea ventas accidentales).
-- **Botón `Ajustar`:** Abre el panel para:
-  - Subir o reemplazar la foto de la botella.
-  - Ajustar el stock físico (+ para entradas directas, - para roturas o mermas con motivo).
-  - Modificar precios de compra (costo) y venta en pesos colombianos (COP).
-
----
-
-## 13. Módulo de Compras (Entradas de Mercancía)
-
-*(Exclusivo para Super Admin)*
-
-Cuando llegue el camión de Bavaria o tu distribuidor de licores:
-1. Ve a la pestaña **`Compras`** > **`+ Registrar`**.
-2. Selecciona proveedor, producto, cantidad comprada y costo unitario.
-3. Presiona **`Sumar al Inventario`** y las existencias se actualizarán de inmediato.
-
----
-
-## 14. Módulo de Gastos Operativos (Enfriadores, Hielo, Servicios)
-
-*(Exclusivo para Super Admin)*
-
-Registra en la pestaña **`Gastos`**:
-- **Servicios:** Recibo de luz mensual por neveras y enfriadores cerveceros.
-- **Insumos:** Bolsas de hielo gourmet y vasos desechables.
-- **Transporte / Fletes:** Flete de camión de reparto.
-- **Personal:** Turnos de fin de semana o cajero.
-- **Arriendo.**
-
----
-
-## 15. Sistema de Apertura y Cierre de Caja Registradora (Turnos, Arqueo & Reporte Z)
-
-El sistema cuenta con un módulo profesional de control de caja registradora para cajeros y administradores:
-
-### A. Apertura de Turno de Caja
-1. Al iniciar la jornada laboral, haz clic en el botón superior **`Caja Cerrada`** o ingresa a la pestaña **`Caja`**.
-2. Presiona **`Abrir Turno de Caja con Base`**.
-3. Ingresa la **Base Inicial de Caja (COP)** (efectivo con el que arranca la gaveta para entregar cambio). Puedes usar los botones de acceso rápido ($50.000, $100.000, $200.000, $300.000).
-4. El indicador superior cambiará a verde: `🟢 Caja Abierta (#Turno)`.
-
-### B. Movimientos Manuales de Caja
-Durante el turno pueden ocurrir movimientos de dinero no asociados a ventas directas:
-- **`+ Entrada de Efectivo`**: Ingreso de dinero extra para cambio de billetes o base adicional.
-- **`- Retiro de Efectivo`**: Salida controlada de dinero (retiro de seguridad a caja fuerte, pago imprevisto).
-Cada movimiento queda auditado con fecha, hora, responsable y concepto.
-
-### C. Arqueo y Cierre de Caja (Reporte Z)
-Al finalizar el turno o jornada:
-1. En la pestaña **`Caja`**, haz clic en **`Cerrar Caja & Arqueo`**.
-2. El sistema muestra el balance teórico en tiempo real:
-   - Base Inicial
-   - (+) Ventas en Efectivo
-   - (±) Movimientos Netos (Entradas / Salidas)
-   - (-) Gastos Pagados en Efectivo
-   - (-) Devoluciones en Efectivo
-   - **(=) Efectivo Teórico Esperado en Gaveta**
-3. El cajero ingresa el **Efectivo Real Contado** del arqueo físico.
-4. El sistema calcula inmediatamente la diferencia:
-   - `Cuadre Exacto ✅ ($0)`
-   - `Sobrante de Caja 🟢 (+ $X)`
-   - `Faltante de Caja 🔴 (- $X)`
-5. Al confirmar el cierre, se genera de inmediato el **Comprobante Térmico Reporte Z (58mm/80mm)** con desglose de ventas por medios de pago, diferencias y líneas de firma para cajero y administrador.
-
-### D. Historial de Turnos
-En la parte inferior de la pestaña **`Caja`**, se conserva el historial inmutable de todos los turnos anteriores, con acceso en 1 clic para consultar o reimprimir cualquier Reporte Z.
-
----
-
-## 16. Módulo de Dashboard y Finanzas
-
-*(Exclusivo para Super Admin)*
-
-- **Ventas Activas:** Ingresos brutos en COP (sin contar devoluciones).
-- **Costo de Mercancía (COGS):** Costo de compra de lo vendido.
-- **Ganancia Bruta:** Ventas - Costo de productos.
-- **Gastos Operativos:** Luz, hielo, arriendo, nómina.
-- **GANANCIA NETA REAL (Recuadro verde):**
-  $$\text{Ganancia Neta} = \text{Ganancia Bruta} - \text{Gastos Operativos}$$
-  Dinero 100% líquido disponible para el dueño.
-- **Recaudo por Medio de Pago:** Cuánto dinero debe haber en efectivo en el cajón y cuánto en Nequi/Daviplata/Bancolombia.
-
----
-
-## 17. Copia de Seguridad y Exportación a Excel
-
-*(Exclusivo para Super Admin)*
-
-- **Descargar Reporte Excel:** Haz clic en el botón superior **`Excel`** para descargar el archivo con:
-  1. **Inventario COP:** Códigos, productos, existencias, precios de costo y venta, y márgenes unitarios.
-  2. **Ventas COP:** Ticket, fecha, método de pago, subtotal, IVA 19%, Impoconsumo 8%, total cobrado, ganancia bruta, estado y vendedor.
-  3. **Gastos Operativos COP:** Fecha, concepto, categoría y monto en pesos colombianos.
-- **Copia de Respaldo de Base de Datos:**
-  El archivo SQLite que guarda toda tu información se encuentra en:
-  `backend/licorera.db` (en servidor local) o en `data/licorera.db` (en Hostinger).
-
----
-
-## 18. Repositorio de Código y Control de Versiones en GitHub
-
-El proyecto está vinculado a tu repositorio oficial en GitHub:
-👉 **[https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)**
-
-### 🚀 Cómo sincronizar y subir cambios automáticamente:
-Dispones de un script de 1 solo clic en la carpeta del proyecto:
-1. Haz doble clic en el archivo:
-   👉 **`subir_a_github.bat`**
-2. El script detectará los cambios, creará el commit y los enviará automáticamente a la rama `main` en GitHub.
-
-### ⌨️ O desde la consola / terminal:
-```bash
-git add .
-git commit -m "Actualización del sistema POS"
-git push -u origin main
+## 2. Arquitectura y Modos de Despliegue (Local Offline vs Nube Hostinger)
+
+La plataforma cuenta con un núcleo de software dual para garantizar que el negocio **nunca se detenga**, incluso si hay cortes de energía o caídas en la conexión a internet.
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                   SIMPLE POS — ARQUITECTURA DUAL                       │
+├───────────────────────────────────┬────────────────────────────────────┤
+│   MODO A: LOCAL OFFLINE (PC)      │   MODO B: NUBE HOSTINGER 24/7      │
+│   • Python 3.10+ / FastAPI        │   • PHP 8.3 / SQLite 3             │
+│   • Uvicorn ASGI Server           │   • Apache / LiteSpeed             │
+│   • Base de datos: licorera.db    │   • Base de datos: licorera.db     │
+│   • Sin dependencia de internet   │   • Certificado SSL (HTTPS)        │
+│   • Acceso: http://127.0.0.1:8000 │   • Acceso global desde cualquier  │
+│   • Inicio con 1 clic:            │     lugar y dispositivo.           │
+│     iniciar_servidor.bat          │                                    │
+└───────────────────────────────────┴────────────────────────────────────┘
 ```
 
-> **Autenticación SSH Configurada:** Tu clave SSH ya se encuentra vinculada exitosamente a tu cuenta de GitHub (`Luisigle97`). Las subidas se ejecutan de forma directa e inmediata sin solicitar contraseñas.
+### 💻 Opción A: Servidor Local (100% Offline)
+Ideal para puntos de venta fijos que requieren máxima velocidad y tolerancia a fallas de internet.
+1. Abre la carpeta del sistema en tu equipo principal:
+   `C:\Users\PC\.gemini\antigravity\scratch\control-cervezas-licores`
+2. Ejecuta haciendo doble clic en el archivo:
+   👉 **`iniciar_servidor.bat`**
+3. El sistema iniciará el motor FastAPI y abrirá automáticamente tu navegador predeterminado en:
+   **`http://127.0.0.1:8000`**
+4. Mantén abierta la consola de comandos mientras el establecimiento esté en horario de atención.
+
+### 🌐 Opción B: Despliegue en la Nube (Hostinger)
+Permite a los administradores y dueños supervisar ventas, inventario y finanzas en tiempo real desde cualquier lugar del mundo.
+- **Dominio de Producción:** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)
+- **Demostración en Vivo:** [https://lonetsolutions.com/demo/pos/](https://lonetsolutions.com/demo/pos/)
+- Totalmente protegido mediante cifrado SSL de 256 bits y respaldos programados en el hosting.
+
+---
+
+## 3. Seguridad, Cuentas de Acceso y Jerarquía de Roles
+
+El sistema implementa separación estricta de responsabilidades mediante control de acceso basado en roles (RBAC).
+
+```
+                     ┌───────────────────────┐
+                     │   ACCESO AL SISTEMA   │
+                     └──────────┬────────────┘
+                                │
+                 ┌──────────────┴──────────────┐
+                 ▼                             ▼
+       👑 SUPER ADMINISTRADOR         👤 VENDEDOR / CAJERO
+       • Control total del sistema    • Punto de Venta (POS)
+       • Costos de compra y márgenes  • Consulta de tickets propios
+       • Modificación de inventario   • Turno de Caja (Arqueo/Cierre)
+       • Compras a proveedores        • Reimpresión de tirillas
+       • Gastos operativos            
+       • Anulación de ventas (Dev)    🚫 RESTRINGIDO:
+       • Gestión de usuarios y claves • Sin acceso a costos ni margen
+       • Auditoría forense            • Sin acceso a inventario/gastos
+       • Exportación a Excel          • Sin permiso para anular ventas
+```
+
+### Credenciales Predeterminadas:
+| Perfil / Rol | Usuario | Contraseña | Alcance y Permisos |
+| :--- | :--- | :--- | :--- |
+| 👑 **Super Admin** | `admin` | `admin123` | Control total del sistema, auditoría, configuración, usuarios, costos y reportes financieros. |
+| 👤 **Vendedor** | `vendedor` | `vendedor123` | Operación ágil de ventas en POS, consulta de tickets, apertura y cierre de su turno de caja registradora. |
+
+> [!IMPORTANT]
+> Se recomienda cambiar las contraseñas predeterminadas inmediatamente después de la instalación inicial utilizando el módulo de gestión de usuarios.
+
+---
+
+## 4. Módulo de Gestión de Usuarios y Cambio de Claves
+
+*(Exclusivo para Super Administradores)*
+
+Ubicado en la pestaña **`Usuarios`** de la barra de navegación:
+
+1. **Monitoreo de Personal:**
+   - Panel de control con métricas en tiempo real de cuentas totales, administradores activos y cajeros habilitados.
+   - Tabla detallada con nombre de usuario, nombre del empleado, rol asignado, estado operativo y fecha de registro.
+2. **Creación de Nuevos Colaboradores:**
+   - Presiona el botón azul **`+ Nuevo Usuario`**.
+   - Completa el formulario con:
+     - Nombre Completo (ej: *Carlos Mario Gómez*).
+     - Nombre de Usuario único (ej: *carlos_caja*).
+     - Contraseña temporal (mínimo 4 caracteres).
+     - Rol de acceso (*Super Admin* o *Vendedor*).
+     - Estado inicial (*Activo*).
+   - Haz clic en **`Guardar Usuario`**. La acción quedará registrada en el log de auditoría.
+3. **Cambio Rápido de Contraseña:**
+   - En la fila del usuario correspondiente, presiona el botón amarillo **`🔑 Clave`**.
+   - Digita la nueva clave y confirma en **`Actualizar Clave`**.
+   - Por protocolo de seguridad, las sesiones activas del usuario se invalidan de inmediato para exigir la nueva contraseña.
+4. **Modificación y Suspensión de Cuentas:**
+   - Presiona el botón morado **`✏️ Editar`** para actualizar nombres o suspender temporalmente el acceso marcando el estado como *🔴 Inactivo*.
+5. **Eliminación Segura de Usuarios:**
+   - Presiona el botón rojo **`🗑️ Eliminar`**.
+   - El sistema cuenta con salvaguardas que impiden la auto-eliminación del administrador en sesión y evitan que el negocio se quede sin al menos un Super Admin activo.
+
+---
+
+## 5. Módulo Punto de Venta (POS) y Operatoria Rápida
+
+La pantalla de venta está optimizada ergonómicamente con una paleta oscura de alto contraste (*Obsidian Dark* con acentos *Malt Gold*), reduciendo la fatiga visual del cajero durante turnos nocturnos.
+
+### Pasos para Realizar una Venta:
+1. **Búsqueda del Producto:**
+   - **Lector de Código de Barras:** Escanea el código en la lata o botella; el producto se agregará de forma instantánea al carrito.
+   - **Buscador Predictivo:** Escribe cualquier fragmento del nombre (ej: *Antioqueño*, *Águila*, *Corona*, *Whisky*).
+   - **Filtros por Categoría:** Toca los filtros superiores (*Todas, Cervezas Nacionales, Cervezas Importadas, Licores, Aguardientes, Rones, Whiskies, Cigarrillos, Snacks*).
+2. **Selección y Cantidades:**
+   - Haz clic o pulsa con el dedo sobre la tarjeta del producto deseado.
+   - En el panel del carrito (a la derecha en PC o en la barra flotante inferior en celulares):
+     - Usa los botones **`+`** y **`-`** para modificar unidades.
+     - Usa el botón rojo de papelera para remover un ítem.
+3. **Finalización de la Venta:**
+   - Pulsa el botón verde **`Cobrar e Imprimir`** o presiona la tecla **F9** en tu teclado.
+   - Se abrirá la ventana modal de liquidación y cobro.
+
+---
+
+## 6. Régimen de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
+
+En Colombia, las normativas de la DIAN exigen diferentes esquemas tributarios según la tipología del negocio (régimen simplificado/no responsable de IVA, régimen común, o negocios de expendio de bebidas a la mesa con Impuesto Nacional al Consumo).
+
+Simple POS resuelve esta necesidad mediante **selectores independientes y automáticos**:
+
+```
+┌────────────────────────────────────────────────────────┐
+│          SELECCIÓN DE IMPUESTOS EN EL COBRO            │
+├────────────────────────────────────────────────────────┤
+│ [ ] Sin Impuestos (Venta al detal directa)             │
+│ [x] IVA Colombia (+19%)                                │
+│ [x] Impuesto Nacional al Consumo - INC (+8%)           │
+└────────────────────────────────────────────────────────┘
+```
+
+- **Cálculo en Tiempo Real:**
+  $$\text{Subtotal} = \sum (\text{Precio Unitario} \times \text{Cantidad})$$
+  $$\text{IVA (19\%)} = \text{Subtotal} \times 0.19$$
+  $$\text{Impoconsumo (8\%)} = \text{Subtotal} \times 0.08$$
+  $$\text{Total a Cobrar} = \text{Subtotal} + \text{IVA} + \text{Impoconsumo}$$
+- **Flexibilidad:** El cajero puede dejar ambos desmarcados para ventas al detal exentas, activar únicamente el IVA (19%), únicamente el Impoconsumo (8%), o ambos si la legislación de su establecimiento lo exige.
+- El desglose tributario exacto se imprime en la tirilla, se envía en el mensaje de WhatsApp y se audita en los reportes de Excel.
+
+---
+
+## 7. Medios de Pago Colombianos y Control de Vueltas
+
+Al liquidar una venta, el cajero puede seleccionar el canal de pago correspondiente:
+
+1. **Efectivo:**
+   - El sistema despliega botones rápidos de denominaciones de billetes colombianos:
+     **`$10.000`** | **`$20.000`** | **`$50.000`** | **`$100.000`**
+   - También permite digitar un valor personalizado recibido del cliente.
+   - Calcula de forma instantánea el valor del **Cambio / Vueltas** a entregar en números grandes y destacados para evitar errores de conteo en horas de alta afluencia.
+2. **Transferencias Digitales (Nequi / Daviplata / Bancolombia / QR):**
+   - Muestra el valor exacto a transferir para que el cliente escanee el código QR del negocio.
+   - El cobro ingresa directamente a las métricas electrónicas sin alterar la gaveta de efectivo físico.
+3. **Datáfono / Tarjetas Débito y Crédito:**
+   - Registro para conciliación con vouchers de Redebán o Credibanco.
+4. **Fiado / Crédito:**
+   - Permite registrar el nombre del cliente y teléfono para control de cartera.
+
+---
+
+## 8. Sistema Integral de Apertura y Cierre de Caja (Turnos, Arqueo & Reporte Z)
+
+El módulo de caja registradora garantiza un control estricto de los flujos de dinero físico, previniendo fugas no autorizadas y facilitando los cambios de turno entre cajeros.
+
+```
+       CICLO DE VIDA DEL TURNO DE CAJA
+       ──────────────────────────────
+           [1. APERTURA CON BASE]
+                     │
+                     ▼
+       ┌─────────────────────────────┐
+       │   JORNADA ACTIVA DE VENTAS  │
+       │  • Ventas en Efectivo       │
+       │  • Entradas manuales (+)    │
+       │  • Retiros manuales (-)     │
+       │  • Gastos en efectivo (-)   │
+       │  • Devoluciones (-)         │
+       └─────────────┬───────────────┘
+                     │
+                     ▼
+           [2. ARQUEO FÍSICO]
+         (Conteo de billetes/monedas)
+                     │
+                     ▼
+           [3. CÁLCULO DE DIFERENCIA]
+         (Exacto / Sobrante / Faltante)
+                     │
+                     ▼
+           [4. CIERRE Y REPORTE Z]
+         (Tirilla térmica con firmas)
+```
+
+### A. Apertura de Turno con Base
+1. Al iniciar la jornada, la barra superior muestra el botón ámbar **`Caja Cerrada`**.
+2. Haz clic en el botón o ingresa a la pestaña **`Caja`** y presiona **`Abrir Turno de Caja con Base`**.
+3. Ingresa el monto en efectivo con el que arranca la gaveta (base para cambio). Dispones de botones rápidos de:
+   **`$50.000`** | **`$100.000`** | **`$200.000`** | **`$300.000`**
+4. Agrega una nota opcional (ej: *Turno de la tarde - Recibe Carlos M.*).
+5. Al confirmar, el indicador superior cambia a verde activo:
+   `🟢 Caja Abierta (#Turno)`
+
+### B. Movimientos Manuales de Efectivo
+Durante el turno pueden presentarse movimientos no vinculados a ventas directas:
+- **`+ Entrada de Efectivo`**: Ingreso de sencillo adicional para dar cambio o aportes de capital del propietario.
+- **`- Retiro de Efectivo`**: Retiros de seguridad para transferir excedentes a la caja fuerte, adelantos de turno o pagos menores a domiciliarios.
+- Cada movimiento requiere un concepto explicativo y queda registrado con fecha, hora y responsable.
+
+### C. Fórmulas de Conciliación y Efectivo Esperado
+El sistema calcula el efectivo teórico exacto que debe existir físicamente en el cajón mediante la siguiente ecuación:
+
+$$\text{Efectivo Esperado} = \text{Base Inicial} + \text{Ventas en Efectivo} + \text{Entradas} - \text{Retiros} - \text{Gastos en Efectivo} - \text{Devoluciones}$$
+
+> [!NOTE]
+> Las ventas procesadas por Nequi, Daviplata o Tarjeta se auditan por separado y **no incrementan el saldo físico de la gaveta de efectivo**, asegurando que el arqueo de billetes nunca se descuadre por cobros digitales.
+
+### D. Arqueo Físico y Cierre de Turno
+1. Al finalizar la jornada, ingresa a la pestaña **`Caja`** y haz clic en el botón rojo **`Cerrar Caja & Arqueo`**.
+2. Cuenta físicamente todos los billetes y monedas presentes en la gaveta y digita el total en el campo **Efectivo Real Contado**.
+3. El sistema calcula en vivo la diferencia de caja:
+   - ✅ **Cuadre Perfecto ($0):** El dinero físico coincide exactamente con los registros del sistema.
+   - 🟢 **Sobrante de Caja (+ $X):** Existe más dinero físico del registrado.
+   - 🔴 **Faltante de Caja (- $X):** Falta dinero físico respecto a lo esperado.
+4. Escribe observaciones finales y presiona **`Confirmar y Cerrar Turno`**.
+
+### E. Comprobante Térmico Reporte Z
+Al confirmar el cierre se genera inmediatamente el **Reporte Z de Cierre de Caja**, optimizado para formato térmico (58mm u 80mm), que incluye:
+- Encabezado con datos del establecimiento y número consecutivo de turno.
+- Nombre del cajero responsable y fecha/hora exacta de apertura y cierre.
+- Detalle de la Base Inicial y Movimientos de Efectivo.
+- Resumen de ventas desglosadas por canal (Efectivo, Tarjetas, Transferencias).
+- Descuentos por gastos operativos y devoluciones en efectivo.
+- Comparativa matemática: Efectivo Esperado vs Efectivo Contado y Diferencia final.
+- Líneas impresas de firma y cédula para el Cajero y el Administrador.
+
+### F. Historial de Turnos Anteriores
+Todos los turnos quedan almacenados en la base de datos de manera inmutable. Cualquier turno cerrado puede consultarse o reimprimirse en cualquier momento desde la tabla histórica de la pestaña **`Caja`**.
+
+---
+
+## 9. Facturación, Comprobantes e Impresión Térmica
+
+Inmediatamente después de confirmar el cobro en el POS, el sistema despliega el comprobante con 4 canales de despacho directo:
+
+```
+┌────────────────────────────────────────────────────────┐
+│             OPCIONES DE DESPACHO DE FACTURA            │
+├──────────────┬──────────────┬─────────────┬────────────┤
+│ 🖨️ IMPRIMIR  │ 📱 WHATSAPP  │   📥 PDF    │ ✉️ CORREO  │
+│ Tirilla POS  │ Directo con  │ Descarga de │ Factura    │
+│ 58mm / 80mm  │ texto listo  │ archivo .pdf│ por email  │
+└──────────────┴──────────────┴─────────────┴────────────┘
+```
+
+1. **Imprimir Tirilla POS:**
+   - Abre el cuadro de diálogo de impresión del sistema operativo.
+   - Formato compacto de tirilla con márgenes cero, perfecto para impresoras térmicas USB, Bluetooth o de red (Epson, Bixolon, Xprinter, POS-58, POS-80).
+2. **Compartir por WhatsApp:**
+   - Si se digitó el celular del cliente, se abre WhatsApp Web o la App móvil con el chat del cliente y el mensaje estructurado con el detalle de los productos, subtotal, impuestos aplicados y el nombre del cajero.
+3. **Descargar Factura en PDF:**
+   - Genera de forma nativa en el navegador un archivo `Factura_T-XXXX.pdf` con diseño profesional para almacenamiento digital o auditoría contable.
+4. **Enviar a Correo Electrónico:**
+   - Permite registrar el correo electrónico del cliente para remitirle copia digital de su compra.
+
+---
+
+## 10. Módulo de Ventas & Anulaciones (Devolución de Tickets)
+
+*(Exclusivo para Super Administradores)*
+
+Si ocurre una equivocación en el pedido o el cliente solicita cambiar su producto antes de consumirlo:
+
+1. Ingresa a la pestaña **`Ventas & Facturas`**.
+2. Utiliza el buscador para localizar el ticket mediante el número consecutivo (ej: *T-1025*) o el nombre del cliente.
+3. Haz clic en el botón rojo **`↩️ Devolver`**.
+4. Escribe el motivo de la devolución (ej: *Cliente cambió cerveza por licor*) y confirma la operación.
+5. **Efectos automáticos del sistema:**
+   - Las unidades vendidas se reincorporan instantáneamente a las existencias de bodega.
+   - Si la venta fue cobrada en efectivo, el monto se descuenta del turno de caja activo para mantener el cuadre intacto.
+   - La venta cambia su estado a **DEVUELTA** y la acción queda registrada en el log de auditoría con la firma del Super Admin.
+
+---
+
+## 11. Módulo de Inventario, Semáforo de Stock y Carga de Fotografías
+
+*(Exclusivo para Super Administradores)*
+
+El catálogo de productos cuenta con un sistema visual de semáforo de existencias:
+- 🟢 **DISP (Verde):** Existencias saludables por encima del umbral mínimo.
+- 🟡 **BAJO (Amarillo):** El producto ha alcanzado el nivel de reorden (alerta preventiva para reposición).
+- 🔴 **AGOTADO (Rojo):** Existencias en cero. El POS bloquea automáticamente la venta para evitar compromisos con clientes.
+
+### Gestión de Fotografías de Productos:
+- **Al crear un nuevo producto:** En la pestaña **`Inventario`** presiona **`+ Producto`**, diligencia los datos y selecciona la imagen.
+- **En productos existentes:**
+  1. En la tabla de inventario, haz clic en el botón **`Ajustar`** o pulsa directamente sobre la foto del producto.
+  2. Haz clic en **`Subir / Cambiar Foto`**.
+  3. Puedes elegir una imagen guardada en tu computador o **tomar una fotografía al instante con la cámara de tu celular o tablet**.
+  4. Presiona **`Guardar Cambios`**. La fotografía se refrescará de inmediato tanto en el catálogo del POS como en la lista de bodega.
+
+### Ajuste Rápido de Mermas y Roturas:
+Desde la misma ventana de ajuste puedes registrar aumentos o disminuciones manuales de inventario (por botellas rotas, vencimientos o consumo de cortesía) indicando la justificación para control administrativo.
+
+---
+
+## 12. Módulo de Compras (Entradas de Mercancía de Proveedores)
+
+*(Exclusivo para Super Administradores)*
+
+Cada vez que el negocio recibe pedidos de cerveceras (Bavaria, Central Cervecera) o distribuidores de licores:
+
+1. Ve a la pestaña **`Compras`** y presiona **`+ Registrar Entrada`**.
+2. Selecciona el proveedor del listado o digita uno nuevo.
+3. Elige el producto que ingresa a la bodega, la cantidad de unidades o cajas y el costo unitario de compra en pesos colombianos (COP).
+4. Presiona **`Sumar al Inventario`**.
+5. Las existencias se incrementarán automáticamente y el sistema actualizará el costo unitario para calcular con exactitud los márgenes de rentabilidad futuros.
+
+---
+
+## 13. Módulo de Gastos Operativos (Enfriadores, Hielo, Nómina y Arriendo)
+
+*(Exclusivo para Super Administradores)*
+
+Para conocer la rentabilidad real de un negocio de bebidas es indispensable registrar los costos operativos inherentes al servicio:
+
+1. Ingresa a la pestaña **`Gastos`** y haz clic en **`+ Registrar Gasto`**.
+2. Selecciona la categoría correspondiente:
+   - ⚡ **Servicios Públicos:** Factura de energía eléctrica por enfriadores, congeladores cerveceros y aire acondicionado.
+   - 🧊 **Insumos de Barra:** Bolsas de hielo en tubo/gourmet, vasos desechables, pitillos y servilletas.
+   - 🚚 **Fletes y Transporte:** Costos de acarreo o transporte mayorista.
+   - 👥 **Nómina y Turnos:** Pago a meseros, cajeros de fin de semana o personal de seguridad.
+   - 🏢 **Arrendamiento y Mantenimiento:** Alquiler del local comercial o servicio técnico de neveras.
+3. Selecciona el medio de pago utilizado:
+   - Si se pagó con **Efectivo de la Caja**, el monto se descontará automáticamente del turno de caja activo en el balance de arqueo.
+   - Si se pagó por **Transferencia Bancaria**, el gasto se computará en las finanzas del negocio sin alterar la gaveta de efectivo.
+
+---
+
+## 14. Dashboard Financiero y Rentabilidad Líquida en Tiempo Real
+
+*(Exclusivo para Super Administradores)*
+
+El panel financiero ofrece visibilidad total del rendimiento económico del negocio sin necesidad de esperar al cierre mensual:
+
+```
+┌────────────────────────────────────────────────────────┐
+│           CÁLCULO DE LA GANANCIA NETA REAL             │
+├────────────────────────────────────────────────────────┤
+│   (+) Ventas Totales Netas (Sin devoluciones)          │
+│   (-) Costo de Mercancía Vendida (COGS)                │
+│   ───────────────────────────────────────────────────  │
+│   (=) Ganancia Comercial Bruta                         │
+│   (-) Total Gastos Operativos (Luz, Hielo, Nómina)     │
+│   ───────────────────────────────────────────────────  │
+│   (=) GANANCIA NETA LÍQUIDA REAL (En recuadro verde)   │
+└────────────────────────────────────────────────────────┘
+```
+
+- **Margen Comercial Bruto (%):** Porcentaje de rentabilidad promedio obtenido sobre las ventas de productos.
+- **Arqueo por Canal de Recaudo:** Total consolidado acumulado en Efectivo en caja vs dinero recibido en cuentas bancarias (Nequi, Daviplata, Bancolombia).
+- **Control de Inventario Valorizado:** Valor total del capital invertido en bodega a precio de costo y a precio proyectado de venta.
+
+---
+
+## 15. Módulo de Auditoría Forense y Trazabilidad de Eventos
+
+*(Exclusivo para Super Administradores)*
+
+Para proteger el patrimonio del negocio contra fraudes o manipulaciones internas, Simple POS incorpora un motor de auditoría inmutable que registra cada evento crítico:
+
+### Eventos Rastreados:
+- **Autenticación:** Inicios de sesión exitosos, intentos fallidos con contraseñas erróneas, accesos bloqueados y cierres de sesión con registro de dirección IP y hora.
+- **Gestión de Personal:** Altas de usuarios, modificaciones de nombres, cambios de rol, actualizaciones de contraseñas y bajas de empleados.
+- **Operaciones de Caja:** Aperturas de turnos, montos de base inicial, entradas y salidas manuales de efectivo, arqueos realizados y diferencias finales de dinero (sobrante/faltante).
+- **Ventas y Mercancía:** Ventas completadas, anulaciones/devoluciones de tickets con motivo y ajustes manuales de inventario.
+
+### Herramientas de Inspección:
+- **Filtros Dinámicos:** Búsqueda instantánea por palabra clave, filtro por módulo temático (*Caja, Ventas, Usuarios, Inventario, Seguridad*) y filtro por tipo de acción.
+- **Interfaz Adaptativa:** Visualización en tabla detallada en computadores y en tarjetas táctiles en celulares y tablets.
+
+---
+
+## 16. Conectividad Móvil por Red Wi-Fi Local (Meseros / Comanderas)
+
+El personal de meseros y comanderos puede utilizar sus propios teléfonos inteligentes (Android o iPhone) o tablets para tomar pedidos en las mesas sin incurrir en costos de hardware adicional:
+
+1. Conecta los dispositivos móviles a la misma red Wi-Fi de la computadora central del negocio.
+2. En la barra superior de la computadora, haz clic en el botón **`📱 Móvil Wi-Fi`**.
+3. Se desplegará un **Código QR interactivo** generado con la dirección IP local de la computadora (ej: `http://192.168.1.50:8000`).
+4. Abre la cámara del celular o tablet, escanea el código QR y pulsa en el enlace.
+5. El mesero podrá autenticarse con su usuario de vendedor y registrar ventas en las mesas de forma sincronizada y fluida.
+
+---
+
+## 17. Copias de Seguridad y Exportación a Excel
+
+*(Exclusivo para Super Administradores)*
+
+### Descarga de Reportes en Excel (.xlsx):
+En la barra superior, pulsa el botón verde **`Excel`** para generar y descargar un libro de trabajo consolidado con 3 hojas estructuradas:
+1. **Hoja 1 - Inventario COP:** Códigos, referencias, categorías, existencias físicas, precios de costo, precios de venta y margen de ganancia unitario.
+2. **Hoja 2 - Historial de Ventas COP:** Número de ticket, fecha y hora, vendedor, medio de pago, subtotal, IVA 19%, Impoconsumo 8%, total cobrado, ganancia bruta y estado.
+3. **Hoja 3 - Gastos Operativos COP:** Consecutivo, fecha, concepto del gasto, categoría y valor en pesos colombianos.
+
+### Respaldo de la Base de Datos:
+Toda la información operativa (catálogo, transacciones, turnos de caja, clientes y auditoría) reside en una base de datos relacional SQLite de alto rendimiento:
+- **En Servidor Local:** `backend/licorera.db`
+- **En Nube Hostinger:** `data/licorera.db`
+Para realizar una copia de seguridad física completa, basta con copiar dicho archivo a una memoria USB externa o almacenamiento en la nube personal.
+
+---
+
+## 18. Control de Versiones y Mantenimiento con GitHub
+
+El código fuente del sistema está administrado bajo control de versiones en GitHub:
+👉 **[https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)**
+
+### Procedimiento de Sincronización Rápida:
+Dispones de un script automatizado de 1 solo clic en la carpeta del proyecto:
+1. Haz doble clic en el archivo:
+   👉 **`subir_a_github.bat`**
+2. El script detectará los cambios realizados, generará el commit y los enviará a la rama principal `main` en GitHub mediante clave segura SSH configurada.
+
+---
+
+> **Simple POS — Diseñado e Implementado por LoNet Solutions**  
+> Para consultas comerciales, personalizaciones a medida de tu negocio o soporte técnico prioritario, visita nuestro portal oficial en [https://lonetsolutions.com/](https://lonetsolutions.com/) o comunícate a través de nuestro [Centro de Soporte](https://lonetsolutions.com/soporte/).
