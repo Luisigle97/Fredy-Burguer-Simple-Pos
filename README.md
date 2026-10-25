@@ -1,8 +1,9 @@
-# 🍺 Sistema de Gestión: Licores & Cervezas (POS, Inventario, Nube y Finanzas COP)
+# 🍺 Sistema de Gestión: Licores & Cervezas (Modulo Simple POS)
 
 > **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com/)  
 > **Centro de Soporte:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)  
-> **Plataforma en Vivo (Hostinger):** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)
+> **Plataforma en Vivo (Hostinger):** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)  
+> **Repositorio Oficial:** [https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)
 
 Sistema completo para la administración integral de licoreras, estancos, distribuidoras y bares. Diseñado específicamente para el mercado colombiano, funcionando 100% en **Pesos Colombianos (COP)** con persistencia en base de datos SQLite, soporte en la Nube (Hostinger) y servidor web local offline.
 
@@ -84,3 +85,4 @@ Luego abre tu navegador en: **`http://127.0.0.1:8000`**
 - **Base de Datos**: **SQLite 3** local (`backend/licorera.db`), con integridad referencial y transacciones ACID.
 - **Frontend**: Single Page Application (SPA) responsiva con **Tailwind CSS**, **Chart.js** y **Lucide Icons**.
 - **Motor de Reportes**: **openpyxl** para generación y descarga de libros Excel.
+- **Despliegue Cloud**: **Hostinger** (PHP 8.3 + SQLite + SPA nativa).
