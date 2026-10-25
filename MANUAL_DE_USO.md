@@ -337,4 +337,4 @@ git commit -m "Actualización del sistema POS"
 git push -u origin main
 ```
 
-> **Nota:** La primera vez que sincronices, Git te pedirá tu usuario (`Luisigle97`) y tu **Personal Access Token (PAT)** de GitHub (puedes generarlo en *GitHub > Settings > Developer Settings > Personal access tokens* con permiso de `repo`). Gracias a `credential.helper store`, tus credenciales quedarán guardadas de forma permanente en tu máquina.
+> **Autenticación SSH Configurada:** Tu clave SSH ya se encuentra vinculada exitosamente a tu cuenta de GitHub (`Luisigle97`). Las subidas se ejecutan de forma directa e inmediata sin solicitar contraseñas.
