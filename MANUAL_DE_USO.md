@@ -105,7 +105,7 @@ Diseñado específicamente para operar con una mano en celular o tablet:
 7. **Acciones de Mesa en `🧾 Cuenta`:**
    - **Pedir Cuenta:** Cambia la mesa a estado `CUENTA` y enciende la alerta en Caja.
    - **Cambiar Mesa:** Traslada toda la cuenta activa a cualquier otra mesa que esté `LIBRE`.
-   - **Ver Pre-Cuenta:** Muestra el resumen informativo con el detalle consumido y servicio voluntario sugerido (10%) para enseñar al cliente antes de cobrar.
+   - **Ver Pre-Cuenta:** Muestra el resumen informativo con el detalle consumido, abonos parciales previos (si existen), servicio voluntario sugerido (10%) e incluye la calculadora rápida **`⚖️ Calcular entre personas (÷ N)`** para informar cuánto corresponde a cada comensal.
 
 ---
 
@@ -125,24 +125,28 @@ Ideal para dejar una pantalla, tablet o PC en Cocina y/o en Barra:
 
 ---
 
-## 7. Cobro de Mesas, Propinas e Impuestos
+## 7. Cobro de Mesas, Cuentas Separadas (Pago Individual), Propinas e Impuestos
 
 Disponible para roles **Cajero (`vendedor`)** y **Super Admin (`superadmin`)**:
 
 1. Cuando una mesa pida la cuenta (alerta superior **`Cuenta`** o tarjeta amarilla parpadeando), tócala para abrir su cuenta.
-2. Verifica las rondas enviadas y el **Consumo acumulado**.
-3. Pulsa **`Cobrar & Liberar Mesa`**.
-4. Configura los detalles del pago:
+2. Verifica las rondas enviadas y el **Consumo acumulado** (si ya existen pagos parciales previos verás el bloque **`👥 Pagos Individuales Registrados`**, el monto abonado y el **Saldo pendiente**).
+3. Elige cómo cobrar:
+   - **`Cobrar & Liberar Mesa`:** Abre el modal en modo **Cuenta Completa** (o **Saldo Restante**) para liquidar el total pendiente y liberar la mesa.
+   - **`👥 Pago Individual / Dividir`:** Abre el modal de cobro por persona con dos modalidades:
+     - **`🍽️ Por Ítems`:** Selecciona los platos o bebidas y la cantidad exacta que paga esa persona (por ejemplo `1x Bandeja Paisa + 2x Cerveza`), opcionalmente escribe su nombre (`Persona 1 - Carlos`) y genera su factura individual `PP-xxxx`. Los ítems quedan marcados como **`✅ Pagado`** (o parcial **`💳 X/Y Pagado`**) y la mesa **permanece abierta** hasta saldar todos los ítems pendientes.
+     - **`⚖️ Partes / Monto`:** Divide el saldo pendiente en **partes iguales** (`÷2`, `÷3`, `÷4`, `÷5` o N comensales) o ingresa un monto libre a abonar. Cuando el último comensal paga el saldo restante, la mesa se cierra y pasa a **`LIBRE`** automáticamente.
+4. Configura los detalles del pago de esa persona o mesa:
    - **Propina Voluntaria:** elige `0%`, `10%`, `15%` o ingresa un valor manual en COP.
    - **Descuento (COP)** e impuestos opcionales (**IVA 19%** / **Impoconsumo 8%**).
-   - **Método de pago:** `Efectivo`, `Nequi / Daviplata`, `💳 Datáfono`, `Transferencia` o `🔀 Pago Mixto`.
+   - **Método de pago:** `Efectivo`, `Nequi / Daviplata`, `💳 Datáfono`, `Transferencia` o `🔀 Pago Mixto` (incluso cada persona de la mesa puede pagar con un método diferente).
    - Si elige **`Efectivo`**, escribe cuánto entrega el cliente en *Efectivo entregado* para calcular automáticamente la **Devuelta / Cambio**.
    - Si elige **`Datáfono`** (o **`Mixto`** con monto en Datáfono), puede anotar el **N° de Voucher / Aprobación**, franquicia y últimos 4 dígitos (opcional según configuración de Caja) y/o pulsar **`📡 Enviar al Datáfono`** para procesar el cobro en el **Simulador Local** o mediante el **Conector Webhook** configurado.
    - Si elige **`Pago Mixto`**, reparte el total entre **Efectivo**, **Datáfono** y **Nequi/Transferencia** (usa el botón **`Resto`** para completar automáticamente la diferencia).
    - Opcionalmente ingresa **WhatsApp** o **Correo** del cliente para el comprobante.
-5. Pulsa **`Confirmar Cobro & Imprimir Ticket`**:
-   - Se genera la factura `PP-xxxx`, se registra el ingreso en el turno de caja abierto y la mesa vuelve automáticamente a estado **`LIBRE`**.
-- **Anular Cuenta (solo en casos excepcionales):** El botón **`Anular Cuenta`** cancela toda la orden abierta de la mesa y libera la mesa devolviendo al inventario las bebidas descontadas.
+5. Pulsa **`Registrar Pago Individual`** (si queda saldo en la mesa) o **`Confirmar Cobro & Imprimir Ticket`** (al saldar el 100%):
+   - Se genera una factura `PP-xxxx` independiente por cada cobro, se registra en la caja abierta y, al completarse el 100% del consumo de la mesa, la mesa vuelve automáticamente a **`LIBRE`**.
+- **Anular Cuenta (solo en casos excepcionales):** El botón **`Anular Cuenta`** cancela toda la orden abierta de la mesa y libera la mesa devolviendo al inventario las bebidas descontadas (si ya existen pagos individuales, primero anula esos tickets desde **Ventas & Facturas**, lo cual devuelve el saldo pendiente a la mesa abierta sin duplicar inventario).
 
 ---
 

@@ -623,7 +623,169 @@ def run_suite():
     request_json("PUT", "/api/settings/dataphone", {"dataphone_commission_pct": 2.9, "dataphone_retention_pct": 0.0}, token=admin_token)
     print("   OK: Pago Mixto, Cierre de Lote Datáfono, Comisiones Z, Devolución Mixta y Excel 4 hojas OK")
 
-    print("\nALL 15 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
+    # =========================================================================
+    # 16. SPLIT BILL / PAGO INDIVIDUAL POR PERSONA EN MESA
+    # =========================================================================
+    print("[16/16] Pago Individual en Mesa (Por Ítems, Partes Iguales, Reversa sin doble stock y Guardas)...")
+    c_op3, _ = request_json("POST", "/api/cash-register/open", {"initial_cash": 80000, "notes": "Turno Split Mesa"}, token=cajero_token)
+    assert c_op3 == 200
+
+    p3 = next(t for t in tables if t["id"] == 3)
+    p4 = next(t for t in tables if t["id"] == 4)
+
+    # Stock baseline for bar_drink before P3 order
+    _, prods_before_split = request_json("GET", "/api/products", token=admin_token)
+    drink_stock_0 = next(p["stock_current"] for p in prods_before_split if p["id"] == bar_drink["id"])
+
+    # Waiter opens P3 with 2x kitchen_dish + 4x bar_drink
+    c_p3_add, p3_add = request_json("POST", f"/api/tables/{p3['id']}/items", {
+        "guests": 2,
+        "items": [
+            {"product_id": kitchen_dish["id"], "quantity": 2},
+            {"product_id": bar_drink["id"], "quantity": 4},
+        ]
+    }, token=mesero_token)
+    assert c_p3_add == 200
+    p3_items = p3_add["order"]["items"]
+    food_item = next(it for it in p3_items if it["product_id"] == kitchen_dish["id"])
+    drink_item = next(it for it in p3_items if it["product_id"] == bar_drink["id"])
+    expected_gross = round(2 * kitchen_dish["sale_price"] + 4 * bar_drink["sale_price"], 2)
+    assert abs(p3_add["order"]["remaining_subtotal"] - expected_gross) <= 1
+
+    # Mesero blocked from executing split checkout
+    c_mes_sp, _ = request_json("POST", f"/api/tables/{p3['id']}/checkout", {
+        "split_mode": "items",
+        "split_items": [{"table_order_item_id": food_item["id"], "quantity": 1}],
+        "payment_method": "Efectivo"
+    }, token=mesero_token)
+    assert c_mes_sp == 403
+
+    # Persona 1 pays 1x kitchen_dish + 2x bar_drink via Efectivo
+    c_p1, p1_res = request_json("POST", f"/api/tables/{p3['id']}/checkout", {
+        "split_mode": "items",
+        "split_items": [
+            {"table_order_item_id": food_item["id"], "quantity": 1},
+            {"table_order_item_id": drink_item["id"], "quantity": 2}
+        ],
+        "payer_label": "Persona 1 - Ana",
+        "payment_method": "Efectivo",
+        "tip_amount": 3000
+    }, token=cajero_token)
+    assert c_p1 == 200, f"Persona 1 checkout failed: {p1_res}"
+    assert p1_res["table_closed"] is False
+    assert p1_res["payer_label"] == "Persona 1 - Ana"
+    p1_sub = round(kitchen_dish["sale_price"] + 2 * bar_drink["sale_price"], 2)
+    assert abs(p1_res["subtotal"] - p1_sub) <= 1
+    assert abs(p1_res["table_remaining_after"] - (expected_gross - p1_sub)) <= 1
+    assert p1_res["updated_order"]["payments_count"] == 1
+
+    # Guard: cannot overpay drink_item (only 2 remain)
+    c_over, _ = request_json("POST", f"/api/tables/{p3['id']}/checkout", {
+        "split_mode": "items",
+        "split_items": [{"table_order_item_id": drink_item["id"], "quantity": 3}],
+        "payment_method": "Efectivo"
+    }, token=cajero_token)
+    assert c_over == 400
+
+    # Guard: cannot cancel partially paid item or full table order while completed payments exist
+    c_can_it, _ = request_json("PUT", f"/api/table-items/{drink_item['id']}/status", {"prep_status": "CANCELADO"}, token=admin_token)
+    assert c_can_it == 400
+    c_can_ord, _ = request_json("POST", f"/api/tables/{p3['id']}/cancel-order", {"reason": "No allowed"}, token=admin_token)
+    assert c_can_ord == 400
+
+    # Refund Persona 1's partial ticket while table is STILL open -> reverts balance without inflating physical stock!
+    c_rev, _ = request_json("POST", f"/api/sales/{p1_res['sale_id']}/refund", {"reason": "Cambiar a Datáfono"}, token=admin_token)
+    assert c_rev == 200
+    _, prods_after_rev = request_json("GET", "/api/products", token=admin_token)
+    drink_stock_after_rev = next(p["stock_current"] for p in prods_after_rev if p["id"] == bar_drink["id"])
+    assert drink_stock_after_rev == drink_stock_0 - 4, f"Stock inflated on open-table partial refund! {drink_stock_after_rev} != {drink_stock_0 - 4}"
+    _, p3_ord_rev = request_json("GET", f"/api/tables/{p3['id']}/order", token=cajero_token)
+    assert abs(p3_ord_rev["order"]["remaining_subtotal"] - expected_gross) <= 1
+
+    # Persona 1 re-pays via Datáfono + Voucher
+    c_p1b, p1b_res = request_json("POST", f"/api/tables/{p3['id']}/checkout", {
+        "split_mode": "items",
+        "split_items": [
+            {"table_order_item_id": food_item["id"], "quantity": 1},
+            {"table_order_item_id": drink_item["id"], "quantity": 2}
+        ],
+        "payer_label": "Persona 1 - Ana",
+        "payment_method": "Datáfono",
+        "card_voucher": "V-SPLIT-1",
+        "card_brand": "Visa",
+        "card_last4": "4242"
+    }, token=cajero_token)
+    assert c_p1b == 200 and p1b_res["table_closed"] is False
+
+    # Persona 2 pays remaining items via Nequi -> closes and frees P3
+    c_p2, p2_res = request_json("POST", f"/api/tables/{p3['id']}/checkout", {
+        "split_mode": "items",
+        "split_items": [
+            {"table_order_item_id": food_item["id"], "quantity": 1},
+            {"table_order_item_id": drink_item["id"], "quantity": 2}
+        ],
+        "payer_label": "Persona 2 - Luis",
+        "payment_method": "Nequi / Daviplata"
+    }, token=cajero_token)
+    assert c_p2 == 200 and p2_res["table_closed"] is True
+    _, tbls_after_p3 = request_json("GET", "/api/tables", token=admin_token)
+    assert next(t for t in tbls_after_p3 if t["id"] == p3["id"])["status"] == "LIBRE"
+
+    # Partes Iguales / Monto on P4 (2x kitchen_dish split in 2)
+    c_p4_add, p4_add = request_json("POST", f"/api/tables/{p4['id']}/items", {
+        "guests": 2,
+        "items": [{"product_id": kitchen_dish["id"], "quantity": 2}]
+    }, token=mesero_token)
+    assert c_p4_add == 200
+    p4_sub = p4_add["order"]["remaining_subtotal"]
+    half_sub = round(p4_sub / 2.0, 2)
+
+    c_eq1, eq1_res = request_json("POST", f"/api/tables/{p4['id']}/checkout", {
+        "split_mode": "equal",
+        "custom_subtotal": half_sub,
+        "split_parts": 2,
+        "payer_label": "Parte 1/2",
+        "payment_method": "Efectivo"
+    }, token=cajero_token)
+    assert c_eq1 == 200 and eq1_res["table_closed"] is False
+
+    # Guard: cannot use Por Ítems once an unallocated amount abono exists, nor overpay remaining balance
+    p4_food_it = p4_add["order"]["items"][0]
+    c_blk_it, _ = request_json("POST", f"/api/tables/{p4['id']}/checkout", {
+        "split_mode": "items",
+        "split_items": [{"table_order_item_id": p4_food_it["id"], "quantity": 1}],
+        "payment_method": "Efectivo"
+    }, token=cajero_token)
+    assert c_blk_it == 400
+    c_blk_over, _ = request_json("POST", f"/api/tables/{p4['id']}/checkout", {
+        "split_mode": "equal",
+        "custom_subtotal": p4_sub,
+        "payment_method": "Efectivo"
+    }, token=cajero_token)
+    assert c_blk_over == 400
+
+    # Parte 2/2 closes P4 cleanly via Datáfono
+    rem_p4 = eq1_res["table_remaining_after"]
+    c_eq2, eq2_res = request_json("POST", f"/api/tables/{p4['id']}/checkout", {
+        "split_mode": "equal",
+        "custom_subtotal": rem_p4,
+        "split_parts": 2,
+        "payer_label": "Parte 2/2",
+        "payment_method": "Datáfono",
+        "card_voucher": "V-EQ-2"
+    }, token=cajero_token)
+    assert c_eq2 == 200 and eq2_res["table_closed"] is True and eq2_res["split_type"] == "abono_final"
+
+    _, tbls_after_p4 = request_json("GET", "/api/tables", token=admin_token)
+    assert next(t for t in tbls_after_p4 if t["id"] == p4["id"])["status"] == "LIBRE"
+
+    request_json("POST", "/api/cash-register/close", {
+        "counted_cash": 80000 + half_sub,
+        "counted_card": p1_sub + rem_p4
+    }, token=cajero_token)
+    print("   OK: Pago Individual Por Ítems, Partes Iguales, Reversa sin doble stock y Guardas OK")
+
+    print("\nALL 16 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
 
 
 if __name__ == "__main__":

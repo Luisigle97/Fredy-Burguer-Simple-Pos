@@ -79,11 +79,24 @@ def init_database():
         status TEXT NOT NULL DEFAULT 'ABIERTA',
         notes TEXT DEFAULT '',
         sale_id INTEGER,
+        paid_amount REAL NOT NULL DEFAULT 0,
+        unallocated_paid_amount REAL NOT NULL DEFAULT 0,
+        paid_cost REAL NOT NULL DEFAULT 0,
         opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         closed_at TIMESTAMP,
         FOREIGN KEY (table_id) REFERENCES restaurant_tables(id)
     );
     """)
+
+    cursor.execute("PRAGMA table_info(table_orders);")
+    to_cols = [col[1] for col in cursor.fetchall()]
+    for col_name, col_def in [
+        ("paid_amount", "REAL NOT NULL DEFAULT 0"),
+        ("unallocated_paid_amount", "REAL NOT NULL DEFAULT 0"),
+        ("paid_cost", "REAL NOT NULL DEFAULT 0"),
+    ]:
+        if col_name not in to_cols:
+            cursor.execute(f"ALTER TABLE table_orders ADD COLUMN {col_name} {col_def};")
 
     # 4. Table Order Items (Rondas & Estado de Cocina/Barra)
     cursor.execute("""
@@ -95,6 +108,7 @@ def init_database():
         prep_station TEXT NOT NULL DEFAULT 'Cocina',
         round_no INTEGER NOT NULL DEFAULT 1,
         quantity INTEGER NOT NULL,
+        paid_quantity INTEGER NOT NULL DEFAULT 0,
         unit_cost REAL NOT NULL,
         unit_price REAL NOT NULL,
         subtotal_sale REAL NOT NULL,
@@ -107,6 +121,11 @@ def init_database():
         FOREIGN KEY (product_id) REFERENCES products(id)
     );
     """)
+
+    cursor.execute("PRAGMA table_info(table_order_items);")
+    toi_cols = [col[1] for col in cursor.fetchall()]
+    if "paid_quantity" not in toi_cols:
+        cursor.execute("ALTER TABLE table_order_items ADD COLUMN paid_quantity INTEGER NOT NULL DEFAULT 0;")
 
     # 5. Sales table
     cursor.execute("""
@@ -144,7 +163,11 @@ def init_database():
         card_voucher TEXT DEFAULT '',
         card_brand TEXT DEFAULT '',
         card_last4 TEXT DEFAULT '',
-        dataphone_tx_ref TEXT DEFAULT ''
+        dataphone_tx_ref TEXT DEFAULT '',
+        table_order_id INTEGER,
+        payer_label TEXT DEFAULT '',
+        split_type TEXT DEFAULT 'full',
+        settled_items_json TEXT DEFAULT ''
     );
     """)
 
@@ -177,10 +200,15 @@ def init_database():
         ("card_brand", "TEXT DEFAULT ''"),
         ("card_last4", "TEXT DEFAULT ''"),
         ("dataphone_tx_ref", "TEXT DEFAULT ''"),
+        ("table_order_id", "INTEGER"),
+        ("payer_label", "TEXT DEFAULT ''"),
+        ("split_type", "TEXT DEFAULT 'full'"),
+        ("settled_items_json", "TEXT DEFAULT ''"),
     ]
     for col_name, col_def in alter_sales:
         if col_name not in s_cols:
             cursor.execute(f"ALTER TABLE sales ADD COLUMN {col_name} {col_def};")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sales_table_order ON sales(table_order_id);")
 
     # Backfill payment allocation columns for historical sales without explicit split values
     cursor.execute("""

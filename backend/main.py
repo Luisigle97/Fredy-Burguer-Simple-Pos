@@ -180,8 +180,17 @@ class TableCancelRequest(BaseModel):
     reason: Optional[str] = "Orden cancelada en mesa"
 
 
+class TableSplitItemSelection(BaseModel):
+    table_order_item_id: int
+    quantity: int
+
+
 class TableCheckoutRequest(BaseCheckoutPayload):
-    pass
+    split_mode: str = "full"  # full, items, equal, amount
+    split_items: Optional[List[TableSplitItemSelection]] = None
+    custom_subtotal: Optional[float] = None
+    split_parts: Optional[int] = None
+    payer_label: Optional[str] = ""
 
 
 class LoginRequest(BaseModel):
@@ -1390,23 +1399,78 @@ def adjust_stock(product_id: int, adj: StockAdjust, request: Request):
 
 
 # ----------------- ENDPOINTS: RESTAURANT TABLES & WAITER ORDERS -----------------
-def build_table_order_detail(cursor, table_order_row):
-    if not table_order_row:
-        return None
-    order = dict(table_order_row)
+def compute_order_financials(cursor, order_row):
+    """Compute item quantities, paid vs pending amounts, and partial payment ledger for a table order."""
+    order_id = order_row["id"]
     cursor.execute("""
         SELECT * FROM table_order_items
         WHERE table_order_id = ?
         ORDER BY round_no ASC, id ASC
-    """, (order["id"],))
+    """, (order_id,))
     items = [dict(r) for r in cursor.fetchall()]
 
-    active_items = [it for it in items if it["prep_status"] != "CANCELADO"]
-    subtotal = sum(it["subtotal_sale"] for it in active_items)
+    active_items = []
+    for it in items:
+        paid_qty = max(0, int(it.get("paid_quantity") or 0))
+        qty = int(it["quantity"])
+        rem_qty = max(0, qty - paid_qty)
+        it["paid_quantity"] = paid_qty
+        it["remaining_quantity"] = rem_qty
+        if it["prep_status"] != "CANCELADO":
+            active_items.append(it)
+
+    gross_subtotal = round(sum(float(it["subtotal_sale"]) for it in active_items), 2)
+    total_order_cost = round(sum(float(it["unit_cost"]) * int(it["quantity"]) for it in active_items), 2)
+    item_paid_subtotal = round(sum(float(it["unit_price"]) * int(it["paid_quantity"]) for it in active_items), 2)
+    unallocated_paid = max(0.0, round(float(order_row["unallocated_paid_amount"] or 0.0), 2))
+    paid_amount = round(item_paid_subtotal + unallocated_paid, 2)
+    unpaid_items_subtotal = round(sum(float(it["unit_price"]) * int(it["remaining_quantity"]) for it in active_items), 2)
+    remaining_subtotal = max(0.0, round(unpaid_items_subtotal - unallocated_paid, 2))
+    paid_cost = min(total_order_cost, max(0.0, round(float(order_row["paid_cost"] or 0.0), 2)))
+    remaining_cost = max(0.0, round(total_order_cost - paid_cost, 2))
+
+    cursor.execute("""
+        SELECT id, ticket_no, sale_date, payment_method, subtotal, discount_amount, tip_amount,
+               tax_iva, tax_impoconsumo, total_sale, payer_label, split_type,
+               card_voucher, card_brand, card_last4, seller_name, status
+        FROM sales
+        WHERE table_order_id = ? AND status = 'Completada'
+        ORDER BY id ASC
+    """, (order_id,))
+    payments = [dict(r) for r in cursor.fetchall()]
+
+    return {
+        "items": items,
+        "active_items": active_items,
+        "gross_subtotal": gross_subtotal,
+        "total_order_cost": total_order_cost,
+        "item_paid_subtotal": item_paid_subtotal,
+        "unallocated_paid_amount": unallocated_paid,
+        "paid_amount": paid_amount,
+        "remaining_subtotal": remaining_subtotal,
+        "paid_cost": paid_cost,
+        "remaining_cost": remaining_cost,
+        "payments": payments,
+    }
+
+
+def build_table_order_detail(cursor, table_order_row):
+    if not table_order_row:
+        return None
+    order = dict(table_order_row)
+    fin = compute_order_financials(cursor, table_order_row)
+    items = fin["items"]
+    active_items = fin["active_items"]
     order["items"] = items
     order["items_count"] = sum(it["quantity"] for it in active_items)
-    order["subtotal"] = subtotal
-    order["suggested_tip_10"] = round(subtotal * 0.10)
+    order["subtotal"] = fin["gross_subtotal"]
+    order["gross_subtotal"] = fin["gross_subtotal"]
+    order["paid_amount"] = fin["paid_amount"]
+    order["unallocated_paid_amount"] = fin["unallocated_paid_amount"]
+    order["remaining_subtotal"] = fin["remaining_subtotal"]
+    order["suggested_tip_10"] = round(fin["remaining_subtotal"] * 0.10)
+    order["payments"] = fin["payments"]
+    order["payments_count"] = len(fin["payments"])
     order["elapsed_minutes"] = calc_elapsed_minutes(order.get("opened_at"))
     order["pending_count"] = sum(1 for it in active_items if it["prep_status"] == "PENDIENTE")
     order["preparing_count"] = sum(1 for it in active_items if it["prep_status"] == "EN_PREPARACION")
@@ -1439,18 +1503,8 @@ def list_tables(request: Request, zone: Optional[str] = None):
         """, (t["id"],))
         ord_row = cursor.fetchone()
         if ord_row:
-            cursor.execute("""
-                SELECT
-                    COALESCE(SUM(CASE WHEN prep_status != 'CANCELADO' THEN subtotal_sale ELSE 0 END), 0) as current_total,
-                    COALESCE(SUM(CASE WHEN prep_status != 'CANCELADO' THEN quantity ELSE 0 END), 0) as items_count,
-                    COALESCE(SUM(CASE WHEN prep_status = 'PENDIENTE' THEN 1 ELSE 0 END), 0) as pending_count,
-                    COALESCE(SUM(CASE WHEN prep_status = 'EN_PREPARACION' THEN 1 ELSE 0 END), 0) as preparing_count,
-                    COALESCE(SUM(CASE WHEN prep_status = 'LISTO' THEN 1 ELSE 0 END), 0) as ready_count,
-                    COALESCE(SUM(CASE WHEN prep_status = 'ENTREGADO' THEN 1 ELSE 0 END), 0) as delivered_count
-                FROM table_order_items
-                WHERE table_order_id = ?
-            """, (ord_row["id"],))
-            stats = dict(cursor.fetchone())
+            fin = compute_order_financials(cursor, ord_row)
+            active_items = fin["active_items"]
             t["active_order"] = {
                 "id": ord_row["id"],
                 "order_no": ord_row["order_no"],
@@ -1461,7 +1515,15 @@ def list_tables(request: Request, zone: Optional[str] = None):
                 "notes": ord_row["notes"],
                 "opened_at": ord_row["opened_at"],
                 "elapsed_minutes": calc_elapsed_minutes(ord_row["opened_at"]),
-                **stats
+                "current_total": fin["remaining_subtotal"],
+                "gross_total": fin["gross_subtotal"],
+                "paid_amount": fin["paid_amount"],
+                "payments_count": len(fin["payments"]),
+                "items_count": sum(int(it["quantity"]) for it in active_items),
+                "pending_count": sum(1 for it in active_items if it["prep_status"] == "PENDIENTE"),
+                "preparing_count": sum(1 for it in active_items if it["prep_status"] == "EN_PREPARACION"),
+                "ready_count": sum(1 for it in active_items if it["prep_status"] == "LISTO"),
+                "delivered_count": sum(1 for it in active_items if it["prep_status"] == "ENTREGADO"),
             }
         else:
             t["active_order"] = None
@@ -1812,6 +1874,20 @@ def update_table_item_status(item_id: int, req: TableItemStatusUpdate, request: 
             # Waiter can cancel only while PENDIENTE; admin/cajero anytime before checkout
             if cur_user["role"] == "mesero" and item["prep_status"] != "PENDIENTE":
                 raise HTTPException(status_code=403, detail="El plato ya está en preparación. Solicita a Caja o Admin para anularlo.")
+            if int(item["paid_quantity"] or 0) > 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Este ítem ya tiene {item['paid_quantity']} unidad(es) cobrada(s). Anule primero el ticket de pago en Ventas & Facturas."
+                )
+            cursor.execute("SELECT * FROM table_orders WHERE id = ?", (item["table_order_id"],))
+            ord_row = cursor.fetchone()
+            if ord_row and float(ord_row["unallocated_paid_amount"] or 0.0) > 0.01:
+                fin = compute_order_financials(cursor, ord_row)
+                if fin["remaining_subtotal"] + 0.01 < float(item["subtotal_sale"]):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="No puede cancelar este plato porque existen abonos parciales que superan el saldo restante sin este ítem. Anule primero los abonos en Ventas."
+                    )
             if item["track_stock"] == 1:
                 cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (item["quantity"], item["product_id"]))
             log_audit("ITEM_CANCELADO", "Cocina & Barra", f"Anuló {item['quantity']}x {item['product_name']} de {item['table_name']}", user=cur_user, request=request)
@@ -1912,6 +1988,13 @@ def cancel_table_order(table_id: int, req: TableCancelRequest, request: Request)
         if not order:
             raise HTTPException(status_code=400, detail="No hay orden abierta en esta mesa.")
 
+        cursor.execute("SELECT COUNT(*) as cnt FROM sales WHERE table_order_id = ? AND status = 'Completada'", (order["id"],))
+        if (cursor.fetchone()["cnt"] or 0) > 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Esta mesa ya tiene pagos individuales completados. Anule primero esos tickets desde Ventas & Facturas antes de anular la orden completa."
+            )
+
         cursor.execute("""
             SELECT toi.*, p.track_stock
             FROM table_order_items toi
@@ -1938,6 +2021,83 @@ def cancel_table_order(table_id: int, req: TableCancelRequest, request: Request)
         conn.close()
 
 
+def _aggregate_table_sale_items(items_with_qty):
+    """Aggregate (item_row, qty_to_bill) pairs by product_id for sale_items persistence."""
+    agg = {}
+    for it, qty in items_with_qty:
+        if qty <= 0:
+            continue
+        pid = it["product_id"]
+        sub_s = round(float(it["unit_price"]) * qty, 2)
+        sub_c = round(float(it["unit_cost"]) * qty, 2)
+        if pid not in agg:
+            agg[pid] = {
+                "product_id": pid,
+                "product_name": it["product_name"],
+                "quantity": qty,
+                "unit_cost": float(it["unit_cost"]),
+                "unit_price": float(it["unit_price"]),
+                "subtotal_sale": sub_s,
+                "subtotal_cost": sub_c,
+                "subtotal_profit": round(sub_s - sub_c, 2),
+            }
+        else:
+            agg[pid]["quantity"] += qty
+            agg[pid]["subtotal_sale"] = round(agg[pid]["subtotal_sale"] + sub_s, 2)
+            agg[pid]["subtotal_cost"] = round(agg[pid]["subtotal_cost"] + sub_c, 2)
+            agg[pid]["subtotal_profit"] = round(agg[pid]["subtotal_profit"] + (sub_s - sub_c), 2)
+    return list(agg.values())
+
+
+@app.post("/api/tables/{table_id}/release-paid")
+def release_paid_table(table_id: int, request: Request):
+    """Release a table once all active consumption has been paid across partial tickets."""
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+        table = cursor.fetchone()
+        if not table:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+        cursor.execute("SELECT * FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA') ORDER BY id DESC LIMIT 1", (table_id,))
+        order = cursor.fetchone()
+        if not order:
+            raise HTTPException(status_code=400, detail="No hay orden abierta en esta mesa.")
+
+        fin = compute_order_financials(cursor, order)
+        if fin["remaining_subtotal"] > 0.01 or fin["paid_amount"] <= 0:
+            raise HTTPException(status_code=400, detail="La mesa aún tiene saldo pendiente por cobrar.")
+
+        cursor.execute("""
+            UPDATE table_order_items
+            SET prep_status = 'ENTREGADO', paid_quantity = quantity
+            WHERE table_order_id = ? AND prep_status != 'CANCELADO' AND prep_status IN ('PENDIENTE', 'EN_PREPARACION', 'LISTO')
+        """, (order["id"],))
+        cursor.execute("""
+            UPDATE table_order_items
+            SET paid_quantity = quantity
+            WHERE table_order_id = ? AND prep_status != 'CANCELADO'
+        """, (order["id"],))
+        last_sale_id = fin["payments"][-1]["id"] if fin["payments"] else order["sale_id"]
+        cursor.execute("""
+            UPDATE table_orders
+            SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', 'localtime')
+            WHERE id = ?
+        """, (last_sale_id, order["id"]))
+        cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
+        bump_sync_version(conn)
+        conn.commit()
+        log_audit("MESA_LIBERADA", "Mesas", f"Liberó {table['name']} ({order['order_no']}) tras saldar todos los pagos parciales", user=cur_user, request=request)
+        return {"success": True, "message": f"{table['name']} saldada y liberada."}
+    except HTTPException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 @app.post("/api/tables/{table_id}/checkout")
 def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
     cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
@@ -1955,48 +2115,115 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
         if not order:
             raise HTTPException(status_code=400, detail="Esta mesa no tiene ninguna orden activa para cobrar.")
 
-        cursor.execute("""
-            SELECT * FROM table_order_items
-            WHERE table_order_id = ? AND prep_status != 'CANCELADO'
-            ORDER BY id ASC
-        """, (order["id"],))
-        order_items = cursor.fetchall()
-        if not order_items:
+        fin = compute_order_financials(cursor, order)
+        active_items = fin["active_items"]
+        if not active_items:
             raise HTTPException(status_code=400, detail="La mesa no tiene ítems activos para cobrar (solo ítems cancelados o cuenta vacía).")
 
-        # Aggregate items by product_id for clean receipt & sale_items
-        agg = {}
+        remaining_subtotal = fin["remaining_subtotal"]
+        remaining_cost = fin["remaining_cost"]
+        unallocated_paid = fin["unallocated_paid_amount"]
+        if remaining_subtotal <= 0.01:
+            raise HTTPException(status_code=400, detail="El consumo de esta mesa ya está saldado ($0 pendiente). Pulsa Liberar Mesa.")
+
+        split_mode = (req.split_mode or "full").strip().lower()
+        if split_mode not in ("full", "items", "equal", "amount"):
+            raise HTTPException(status_code=400, detail="Modo de división inválido. Usa: full, items, equal o amount.")
+
+        payer_label = (req.payer_label or "").strip()[:64]
         subtotal_sale = 0.0
         total_cost = 0.0
-        for it in order_items:
-            pid = it["product_id"]
-            sub_s = float(it["subtotal_sale"])
-            sub_c = float(it["unit_cost"]) * int(it["quantity"])
-            subtotal_sale += sub_s
-            total_cost += sub_c
-            if pid not in agg:
-                agg[pid] = {
-                    "product_id": pid,
-                    "product_name": it["product_name"],
-                    "quantity": int(it["quantity"]),
-                    "unit_cost": float(it["unit_cost"]),
-                    "unit_price": float(it["unit_price"]),
-                    "subtotal_sale": sub_s,
-                    "subtotal_cost": sub_c,
-                    "subtotal_profit": sub_s - sub_c
-                }
-            else:
-                agg[pid]["quantity"] += int(it["quantity"])
-                agg[pid]["subtotal_sale"] += sub_s
-                agg[pid]["subtotal_cost"] += sub_c
-                agg[pid]["subtotal_profit"] += (sub_s - sub_c)
+        sale_items_data = []
+        settled_items_payload = []
+        updates_item_paid = []
+        add_unallocated_paid = 0.0
+        closes_table = False
+        split_type_final = split_mode
 
-        sale_items_data = list(agg.values())
+        if split_mode == "items":
+            if unallocated_paid > 0.01:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Esta mesa ya tiene abonos por monto o partes iguales. Finaliza los cobros por Monto o Cuenta Restante."
+                )
+            if not req.split_items:
+                raise HTTPException(status_code=400, detail="Selecciona al menos un plato o bebida para el cobro individual.")
+
+            by_item_id = {it["id"]: it for it in active_items}
+            merged_qty = {}
+            for sel in req.split_items:
+                if sel.quantity <= 0:
+                    continue
+                if sel.table_order_item_id not in by_item_id:
+                    raise HTTPException(status_code=400, detail=f"Ítem #{sel.table_order_item_id} no pertenece a esta orden activa.")
+                merged_qty[sel.table_order_item_id] = merged_qty.get(sel.table_order_item_id, 0) + int(sel.quantity)
+
+            if not merged_qty:
+                raise HTTPException(status_code=400, detail="Las cantidades seleccionadas deben ser mayores a 0.")
+
+            picked_pairs = []
+            for item_id, req_qty in merged_qty.items():
+                it = by_item_id[item_id]
+                avail_qty = int(it["remaining_quantity"])
+                if req_qty > avail_qty:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Cantidad solicitada ({req_qty}) supera pendiente ({avail_qty}) para '{it['product_name']}'."
+                    )
+                sub_s = round(float(it["unit_price"]) * req_qty, 2)
+                sub_c = round(float(it["unit_cost"]) * req_qty, 2)
+                subtotal_sale = round(subtotal_sale + sub_s, 2)
+                total_cost = round(total_cost + sub_c, 2)
+                updates_item_paid.append((item_id, req_qty))
+                settled_items_payload.append({
+                    "table_order_item_id": item_id,
+                    "product_id": it["product_id"],
+                    "product_name": it["product_name"],
+                    "quantity": req_qty,
+                    "subtotal": sub_s,
+                })
+                picked_pairs.append((it, req_qty))
+
+            sale_items_data = _aggregate_table_sale_items(picked_pairs)
+            closes_table = (round(remaining_subtotal - subtotal_sale, 2) <= 0.01)
+            if closes_table:
+                total_cost = remaining_cost
+
+        elif split_mode in ("equal", "amount"):
+            raw_amt = round(float(req.custom_subtotal or 0.0), 2)
+            if raw_amt <= 0:
+                raise HTTPException(status_code=400, detail="El monto de consumo para esta persona debe ser mayor a $0.")
+            if raw_amt > remaining_subtotal + 1.0:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"El monto (${raw_amt:,.0f}) supera el saldo pendiente de la mesa (${remaining_subtotal:,.0f})."
+                )
+            subtotal_sale = remaining_subtotal if abs(raw_amt - remaining_subtotal) <= 1.0 else raw_amt
+            closes_table = (round(remaining_subtotal - subtotal_sale, 2) <= 0.01)
+            if closes_table:
+                total_cost = remaining_cost
+                unpaid_pairs = [(it, int(it["remaining_quantity"])) for it in active_items if int(it["remaining_quantity"]) > 0]
+                sale_items_data = _aggregate_table_sale_items(unpaid_pairs)
+                split_type_final = "abono_final" if unallocated_paid > 0.01 else split_mode
+            else:
+                ratio = subtotal_sale / remaining_subtotal
+                total_cost = round(remaining_cost * ratio, 2)
+                add_unallocated_paid = subtotal_sale
+                sale_items_data = []
+
+        else:  # split_mode == "full"
+            subtotal_sale = remaining_subtotal
+            closes_table = True
+            total_cost = remaining_cost
+            unpaid_pairs = [(it, int(it["remaining_quantity"])) for it in active_items if int(it["remaining_quantity"]) > 0]
+            sale_items_data = _aggregate_table_sale_items(unpaid_pairs)
+            split_type_final = "abono_final" if unallocated_paid > 0.01 else "full"
+
         if (req.discount_amount or 0.0) < 0 or (req.tip_amount or 0.0) < 0 or req.iva_pct < 0 or req.impoconsumo_pct < 0:
             raise HTTPException(status_code=400, detail="Propinas, descuentos e impuestos no pueden ser negativos.")
         discount_amt = min(subtotal_sale, float(req.discount_amount or 0.0))
         net_subtotal = max(0.0, subtotal_sale - discount_amt)
-        total_profit = net_subtotal - total_cost
+        total_profit = round(net_subtotal - total_cost, 2)
 
         tax_iva = round(net_subtotal * (req.iva_pct / 100.0), 2) if req.apply_iva else 0.0
         tax_impoconsumo = round(net_subtotal * (req.impoconsumo_pct / 100.0), 2) if req.apply_impoconsumo else 0.0
@@ -2024,9 +2251,18 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
 
         seller_name = cur_user["full_name"]
         waiter_name = order["waiter_name"]
-        notes_final = (req.notes or "").strip()
+        notes_parts = []
         if order["customer_name"]:
-            notes_final = f"{order['customer_name']} | {notes_final}".strip(" |")
+            notes_parts.append(order["customer_name"])
+        if payer_label:
+            notes_parts.append(f"Pago: {payer_label}")
+        if split_type_final == "abono_final":
+            notes_parts.append(f"Cierre saldo mesa (Total ${fin['gross_subtotal']:,.0f} • Abonos previos ${fin['paid_amount']:,.0f})")
+        elif split_mode in ("equal", "amount") and not closes_table:
+            notes_parts.append(f"Pago parcial mesa (Total mesa ${fin['gross_subtotal']:,.0f})")
+        if (req.notes or "").strip():
+            notes_parts.append((req.notes or "").strip())
+        notes_final = " | ".join(notes_parts)
 
         cursor.execute("""
             INSERT INTO sales (
@@ -2035,9 +2271,10 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
                 tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
                 table_id, table_name, waiter_name, order_type, tip_amount, discount_amount,
                 cash_amount, card_amount, transfer_amount, payment_breakdown,
-                card_voucher, card_brand, card_last4, dataphone_tx_ref
+                card_voucher, card_brand, card_last4, dataphone_tx_ref,
+                table_order_id, payer_label, split_type, settled_items_json
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             ticket_no,
             pay_alloc["payment_method"],
@@ -2067,6 +2304,10 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             pay_alloc["card_brand"],
             pay_alloc["card_last4"],
             pay_alloc["dataphone_tx_ref"],
+            order["id"],
+            payer_label,
+            split_type_final,
+            json.dumps(settled_items_payload) if settled_items_payload else "",
         ))
         sale_id = cursor.lastrowid
 
@@ -2087,36 +2328,80 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
                 sit["subtotal_cost"], sit["subtotal_profit"]
             ))
 
-        # Mark remaining pending/ready items delivered when table closes & mark order COBRADA
-        cursor.execute("""
-            UPDATE table_order_items
-            SET prep_status = 'ENTREGADO'
-            WHERE table_order_id = ? AND prep_status IN ('PENDIENTE', 'EN_PREPARACION', 'LISTO')
-        """, (order["id"],))
-        cursor.execute("""
-            UPDATE table_orders
-            SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', 'localtime')
-            WHERE id = ?
-        """, (sale_id, order["id"]))
-        cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
+        for item_id, add_qty in updates_item_paid:
+            cursor.execute("""
+                UPDATE table_order_items
+                SET paid_quantity = paid_quantity + ?
+                WHERE id = ?
+            """, (add_qty, item_id))
+
+        new_paid_amount = round(fin["paid_amount"] + subtotal_sale, 2)
+        new_unallocated_paid = round(unallocated_paid + add_unallocated_paid, 2)
+        new_paid_cost = round(fin["paid_cost"] + total_cost, 2)
+        remaining_after = 0.0 if closes_table else max(0.0, round(remaining_subtotal - subtotal_sale, 2))
+
+        if closes_table:
+            cursor.execute("""
+                UPDATE table_order_items
+                SET paid_quantity = quantity,
+                    prep_status = CASE
+                        WHEN prep_status IN ('PENDIENTE', 'EN_PREPARACION', 'LISTO') THEN 'ENTREGADO'
+                        ELSE prep_status
+                    END
+                WHERE table_order_id = ? AND prep_status != 'CANCELADO'
+            """, (order["id"],))
+            cursor.execute("""
+                UPDATE table_orders
+                SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', 'localtime'),
+                    paid_amount = ?, unallocated_paid_amount = ?, paid_cost = ?
+                WHERE id = ?
+            """, (sale_id, new_paid_amount, new_unallocated_paid, new_paid_cost, order["id"]))
+            cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
+        else:
+            cursor.execute("""
+                UPDATE table_orders
+                SET paid_amount = ?, unallocated_paid_amount = ?, paid_cost = ?
+                WHERE id = ?
+            """, (new_paid_amount, new_unallocated_paid, new_paid_cost, order["id"]))
 
         bump_sync_version(conn)
         conn.commit()
 
+        updated_order = None
+        if not closes_table:
+            cursor.execute("SELECT * FROM table_orders WHERE id = ?", (order["id"],))
+            updated_order = build_table_order_detail(cursor, cursor.fetchone())
+
         voucher_note = f" • Voucher #{pay_alloc['card_voucher']}" if pay_alloc["card_voucher"] else ""
+        split_audit = f" [{payer_label or split_mode}]" if not closes_table or fin["payments"] else ""
         log_audit(
             "VENTA_REGISTRADA",
             "Ventas",
-            f"Cobró {table['name']} (#{ticket_no}) por ${total_final_sale:,.0f} COP ({pay_alloc['payment_method']}{voucher_note}) • Mesero: {waiter_name} • Cajero: {seller_name}",
+            f"Cobró {table['name']}{split_audit} (#{ticket_no}) por ${total_final_sale:,.0f} COP ({pay_alloc['payment_method']}{voucher_note}) • Mesero: {waiter_name} • Cajero: {seller_name}",
             user=cur_user,
             request=request
+        )
+
+        msg = (
+            f"¡{table['name']} cobrada y liberada! Ticket #{ticket_no}"
+            if closes_table
+            else f"Pago individual #{ticket_no} registrado. Saldo pendiente en {table['name']}: ${remaining_after:,.0f}"
         )
 
         return {
             "success": True,
             "sale_id": sale_id,
             "ticket_no": ticket_no,
+            "table_id": table["id"],
             "table_name": table["name"],
+            "table_order_id": order["id"],
+            "table_closed": closes_table,
+            "payer_label": payer_label,
+            "split_type": split_type_final,
+            "table_gross_subtotal": fin["gross_subtotal"],
+            "table_paid_before": fin["paid_amount"],
+            "table_remaining_after": remaining_after,
+            "updated_order": updated_order,
             "waiter_name": waiter_name,
             "order_type": "Mesa",
             "subtotal": subtotal_sale,
@@ -2131,6 +2416,7 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             "seller_name": seller_name,
             "items_count": len(sale_items_data),
             "items": sale_items_data,
+            "notes": notes_final,
             "sale_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "payment_method": pay_alloc["payment_method"],
             "cash_amount": pay_alloc["cash_amount"],
@@ -2143,7 +2429,7 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             "dataphone_tx_ref": pay_alloc["dataphone_tx_ref"],
             "customer_email": req.customer_email or "",
             "customer_phone": req.customer_phone or "",
-            "message": f"¡{table['name']} cobrada y liberada! Ticket #{ticket_no}"
+            "message": msg,
         }
     except HTTPException:
         conn.rollback()
@@ -2462,19 +2748,58 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
         if sale["status"] == "Devuelta":
             raise HTTPException(status_code=400, detail="Esta venta ya fue devuelta / anulada anteriormente")
 
-        cursor.execute("""
-            SELECT si.*, p.track_stock
-            FROM sale_items si
-            LEFT JOIN products p ON si.product_id = p.id
-            WHERE si.sale_id = ?
-        """, (sale_id,))
-        items = cursor.fetchall()
+        table_order_id = sale["table_order_id"] if "table_order_id" in sale.keys() else None
+        open_table_order = None
+        if table_order_id:
+            cursor.execute("SELECT * FROM table_orders WHERE id = ?", (table_order_id,))
+            ord_row = cursor.fetchone()
+            if ord_row and ord_row["status"] in ("ABIERTA", "CUENTA_SOLICITADA"):
+                open_table_order = ord_row
 
         restored_items = []
-        for it in items:
-            if it["track_stock"] == 1:
-                cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
-                restored_items.append(f"{it['product_name']} (+{it['quantity']})")
+        if open_table_order:
+            # Reverse partial payment on the STILL OPEN table order without adding phantom physical stock
+            split_t = (sale["split_type"] or "") if "split_type" in sale.keys() else ""
+            if split_t == "items" and sale["settled_items_json"]:
+                try:
+                    settled = json.loads(sale["settled_items_json"] or "[]")
+                except Exception:
+                    settled = []
+                for sit in settled:
+                    cursor.execute("""
+                        UPDATE table_order_items
+                        SET paid_quantity = MAX(0, paid_quantity - ?)
+                        WHERE id = ? AND table_order_id = ?
+                    """, (int(sit.get("quantity") or 0), int(sit.get("table_order_item_id") or 0), open_table_order["id"]))
+            else:
+                cursor.execute("""
+                    UPDATE table_orders
+                    SET unallocated_paid_amount = MAX(0, unallocated_paid_amount - ?)
+                    WHERE id = ?
+                """, (float(sale["subtotal"] or 0.0), open_table_order["id"]))
+
+            cursor.execute("""
+                UPDATE table_orders
+                SET paid_cost = MAX(0, paid_cost - ?)
+                WHERE id = ?
+            """, (float(sale["total_cost"] or 0.0), open_table_order["id"]))
+            cursor.execute("SELECT * FROM table_orders WHERE id = ?", (open_table_order["id"],))
+            refreshed_ord = cursor.fetchone()
+            fin_after = compute_order_financials(cursor, refreshed_ord)
+            cursor.execute("UPDATE table_orders SET paid_amount = ? WHERE id = ?", (fin_after["paid_amount"], open_table_order["id"]))
+        else:
+            cursor.execute("""
+                SELECT si.*, p.track_stock
+                FROM sale_items si
+                LEFT JOIN products p ON si.product_id = p.id
+                WHERE si.sale_id = ?
+            """, (sale_id,))
+            items = cursor.fetchall()
+
+            for it in items:
+                if it["track_stock"] == 1:
+                    cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
+                    restored_items.append(f"{it['product_name']} (+{it['quantity']})")
 
         cursor.execute("""
             UPDATE sales
@@ -2493,10 +2818,13 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
             request=request
         )
 
-        stock_msg = f" Stock restaurado: {', '.join(restored_items)}." if restored_items else ""
+        if open_table_order:
+            extra_msg = " El saldo volvió a quedar pendiente en la mesa abierta sin alterar inventario."
+        else:
+            extra_msg = f" Stock restaurado: {', '.join(restored_items)}." if restored_items else ""
         return {
             "success": True,
-            "message": f"Venta {sale['ticket_no']} anulada exitosamente.{stock_msg}",
+            "message": f"Venta {sale['ticket_no']} anulada exitosamente.{extra_msg}",
             "refunded_amount": sale["total_sale"],
             "ticket_no": sale["ticket_no"]
         }

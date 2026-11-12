@@ -934,11 +934,19 @@
           <div id="to-rounds-list" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3"></div>
 
           <!-- Account Footer & Actions -->
-          <div class="pp-subpanel border-t p-3.5 space-y-3 shrink-0 safe-pb">
+          <div class="pp-subpanel border-t p-3.5 space-y-2.5 shrink-0 safe-pb">
             <div class="space-y-1 text-xs">
               <div class="flex justify-between text-slate-400">
                 <span>Consumo acumulado</span>
                 <span id="to-account-subtotal" class="font-mono font-bold text-white-adaptive">$0</span>
+              </div>
+              <div id="to-account-paid-row" class="hidden flex justify-between text-emerald-400 font-bold">
+                <span id="to-account-paid-label">Ya abonado</span>
+                <span id="to-account-paid" class="font-mono">$0</span>
+              </div>
+              <div id="to-account-remaining-row" class="hidden flex justify-between text-orange-400 font-black">
+                <span>Saldo pendiente</span>
+                <span id="to-account-remaining" class="font-mono">$0</span>
               </div>
               <div class="flex justify-between text-slate-400">
                 <span>Propina sugerida (10%)</span>
@@ -961,9 +969,18 @@
               </button>
             </div>
 
-            <button id="btn-to-checkout" onclick="openTableCheckoutModal()" class="cash-only w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg touch-target">
-              <i data-lucide="credit-card" class="w-4 h-4"></i> Cobrar &amp; Liberar Mesa
+            <button id="btn-to-release-paid" onclick="releaseSettledTable()" class="cash-only hidden w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg touch-target">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Liberar Mesa (Cuenta Saldada)
             </button>
+
+            <div class="cash-only grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="btn-to-split-checkout" onclick="openTableCheckoutModal('items')" class="py-3 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-black text-xs flex items-center justify-center gap-1.5 touch-target">
+                <i data-lucide="users" class="w-4 h-4"></i> Pago Individual / Dividir
+              </button>
+              <button id="btn-to-checkout" onclick="openTableCheckoutModal('full')" class="py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg touch-target">
+                <i data-lucide="credit-card" class="w-4 h-4"></i> <span id="btn-to-checkout-text">Cobrar &amp; Liberar Mesa</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -997,8 +1014,8 @@
   </div>
 
   <!-- ================= MODAL: COBRO DE MESA ================= -->
-  <div id="modal-table-checkout" class="hidden fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="pp-panel border rounded-3xl w-full max-w-lg p-5 sm:p-6 space-y-4 shadow-2xl my-auto">
+  <div id="modal-table-checkout" class="hidden fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="pp-panel border rounded-3xl w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-3.5 shadow-2xl my-auto">
       <div class="flex items-center justify-between border-b border-slate-500/15 pb-3">
         <div>
           <h3 class="font-display font-black text-lg text-white-adaptive">Cobrar Mesa</h3>
@@ -1008,8 +1025,62 @@
       </div>
 
       <div class="space-y-3 text-xs">
+        <!-- Modo de Cobro: Completa vs Por Persona -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1.5">Tipo de Cobro en Mesa</label>
+          <div id="tc-split-tabs" class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setTableSplitMode('full')" data-split="full" class="tc-split-btn py-2 px-2 rounded-xl border border-cyan-500 bg-cyan-500/20 text-cyan-300 font-black text-[11px]">
+              🧾 Cuenta Completa
+            </button>
+            <button type="button" onclick="setTableSplitMode('items')" data-split="items" id="tc-split-tab-items" class="tc-split-btn py-2 px-2 rounded-xl border pp-subpanel font-bold text-[11px]">
+              🍽️ Por Ítems
+            </button>
+            <button type="button" onclick="setTableSplitMode('equal')" data-split="equal" class="tc-split-btn py-2 px-2 rounded-xl border pp-subpanel font-bold text-[11px]">
+              ⚖️ Partes / Monto
+            </button>
+          </div>
+          <p id="tc-split-paid-banner" class="hidden mt-2 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold"></p>
+        </div>
+
+        <!-- Panel: Por Ítems (Individual) -->
+        <div id="tc-split-items-box" class="hidden pp-subpanel border border-indigo-500/40 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black text-indigo-300">Selecciona qué paga esta persona:</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="toggleAllSplitItems(true)" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[10px] font-bold">Todos</button>
+              <button type="button" onclick="toggleAllSplitItems(false)" class="px-2 py-0.5 rounded-lg bg-slate-500/20 text-slate-300 text-[10px] font-bold">Limpiar</button>
+            </div>
+          </div>
+          <div id="tc-split-items-list" class="max-h-44 overflow-y-auto space-y-1.5 pr-0.5"></div>
+        </div>
+
+        <!-- Panel: Partes Iguales / Monto Libre -->
+        <div id="tc-split-equal-box" class="hidden pp-subpanel border border-amber-500/40 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] font-black text-amber-300">Dividir saldo pendiente:</span>
+            <div class="flex items-center gap-1 flex-wrap">
+              <button type="button" onclick="setTableEqualSplitParts(2)" class="tc-parts-btn px-2.5 py-1 rounded-lg pp-panel border font-mono text-[11px] font-black hover:border-amber-400">÷2</button>
+              <button type="button" onclick="setTableEqualSplitParts(3)" class="tc-parts-btn px-2.5 py-1 rounded-lg pp-panel border font-mono text-[11px] font-black hover:border-amber-400">÷3</button>
+              <button type="button" onclick="setTableEqualSplitParts(4)" class="tc-parts-btn px-2.5 py-1 rounded-lg pp-panel border font-mono text-[11px] font-black hover:border-amber-400">÷4</button>
+              <button type="button" onclick="setTableEqualSplitParts(5)" class="tc-parts-btn px-2.5 py-1 rounded-lg pp-panel border font-mono text-[11px] font-black hover:border-amber-400">÷5</button>
+              <input id="tc-split-parts" type="number" min="1" max="30" value="2" oninput="setTableEqualSplitParts(Number(this.value)||2)" title="Número de personas" class="pp-input w-12 px-1.5 py-1 rounded-lg border font-mono text-[11px] text-center" />
+              <button type="button" onclick="setTableEqualSplitParts(1)" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black">Resto</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[11px] font-bold text-slate-300">Consumo de esta persona:</label>
+            <input id="tc-custom-subtotal" type="number" min="0" value="0" oninput="recalcTableCheckout()" class="pp-input w-40 px-3 py-1.5 rounded-xl border font-mono text-sm font-black text-right" />
+          </div>
+          <div id="tc-equal-remaining-preview" class="text-[11px] text-slate-400 text-right font-semibold"></div>
+        </div>
+
+        <!-- Etiqueta / Nombre Comensal -->
+        <div id="tc-payer-label-wrap" class="hidden">
+          <input id="tc-payer-label" type="text" maxlength="48" placeholder="Nombre o etiqueta de quien paga (ej. Persona 1 - Carlos)" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+        </div>
+
         <div class="pp-subpanel border rounded-xl p-3 flex justify-between items-center">
-          <span class="font-bold text-slate-400">Consumo Mesa</span>
+          <span id="tc-subtotal-label" class="font-bold text-slate-400">Consumo Mesa</span>
           <span id="tc-subtotal" class="font-mono font-black text-base">$0</span>
         </div>
 
@@ -1019,7 +1090,7 @@
             <button type="button" onclick="setTableCheckoutTipPct(0)" class="py-1.5 rounded-lg pp-subpanel border font-bold">0%</button>
             <button type="button" onclick="setTableCheckoutTipPct(10)" class="py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">10%</button>
             <button type="button" onclick="setTableCheckoutTipPct(15)" class="py-1.5 rounded-lg pp-subpanel border font-bold">15%</button>
-            <input id="tc-tip" type="number" min="0" value="0" oninput="recalcTableCheckout()" class="pp-input px-2 py-1.5 rounded-lg border font-mono text-xs text-right" />
+            <input id="tc-tip" type="number" min="0" value="0" oninput="tcLastTipPct=null; recalcTableCheckout()" class="pp-input px-2 py-1.5 rounded-lg border font-mono text-xs text-right" />
           </div>
         </div>
 
@@ -1576,8 +1647,8 @@
             <p>Antes de iniciar servicio, entra a <b>Caja → + Abrir Turno de Caja</b> y digita la base inicial en efectivo. Durante el turno puedes registrar entradas o retiros manuales de dinero.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas, Datáfono y Pago Mixto</div>
-            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y presiona <b>Cobrar &amp; Liberar Mesa</b>. Elige propina, descuento, impuestos y método: <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (puedes anotar voucher opcional o pulsar <b>📡 Enviar al Datáfono</b>), o <b>🔀 Pago Mixto</b> (repartir entre Efectivo + Datáfono / Transferencia). Para barra o mostrador usa <b>POS Rápido</b>.</p>
+            <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas, Cuentas Separadas, Datáfono y Mixto</div>
+            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y elige <b>Cobrar &amp; Liberar Mesa</b> (cuenta completa) o <b>👥 Pago Individual / Dividir</b> para cobrar por separado (<b>Por Ítems</b> lo que consumió cada persona o <b>Partes Iguales / Monto</b>), emitiendo un ticket independiente por comensal hasta saldar la mesa. Elige método: <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (voucher opcional o <b>📡 Enviar al Datáfono</b>), o <b>🔀 Pago Mixto</b>. Para mostrador rápido usa <b>POS Rápido</b>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-amber-400 text-sm">3. Tickets 80mm, Cierre de Lote y Reporte Z</div>
@@ -1653,6 +1724,9 @@
 
     // Checkout, Datáfono & Receipt State
     let tcPaymentMethod = 'Efectivo';
+    let tcSplitMode = 'full'; // 'full' | 'items' | 'equal'
+    let tcSplitSelectedQty = {}; // { table_order_item_id: qty }
+    let tcSplitParts = 2;
     let lastReceiptData = null;
     let catChartInstance = null;
     let payChartInstance = null;
@@ -2099,10 +2173,11 @@
                   <span class="text-slate-400 truncate max-w-[110px]">🌴 ${escapeHtml(ord.waiter_name)}</span>
                   <span class="font-mono text-[11px] text-cyan-400 font-bold">⏱ ${ord.elapsed_minutes}m</span>
                 </div>
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-1">
+                <div class="flex items-center justify-between gap-1">
+                  <div class="flex items-center gap-1 flex-wrap">
                     ${readyCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">✅ ${readyCount}</span>` : ''}
                     ${prepCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[10px] font-black">🔥 ${prepCount}</span>` : ''}
+                    ${(ord.paid_amount > 0) ? `<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-black">👥 ${ord.payments_count || 1} pago(s)</span>` : ''}
                   </div>
                   <span class="font-mono font-black text-sm text-orange-400">${formatCOP(ord.current_total)}</span>
                 </div>
@@ -2399,20 +2474,56 @@
       const ordNoEl = document.getElementById('to-order-number');
       const mobileCountEl = document.getElementById('to-mobile-sent-count');
       const subEl = document.getElementById('to-account-subtotal');
+      const paidRow = document.getElementById('to-account-paid-row');
+      const paidLbl = document.getElementById('to-account-paid-label');
+      const paidVal = document.getElementById('to-account-paid');
+      const remRow = document.getElementById('to-account-remaining-row');
+      const remVal = document.getElementById('to-account-remaining');
       const tipEl = document.getElementById('to-account-tip10');
 
       const activeItems = (ord?.items || []).filter(it => it.prep_status !== 'CANCELADO');
       const hasOrder = activeItems.length > 0;
+      const grossSub = Number(ord?.gross_subtotal ?? ord?.subtotal ?? 0);
+      const paidAmt = Number(ord?.paid_amount || 0);
+      const remSub = Number(ord?.remaining_subtotal ?? grossSub);
+      const payments = ord?.payments || [];
+
       ordNoEl.textContent = ord ? `${ord.order_no} (${ord.elapsed_minutes}m)` : 'Sin orden';
       mobileCountEl.textContent = ord ? String(ord.items_count || 0) : '0';
-      subEl.textContent = formatCOP(ord ? ord.subtotal : 0);
+      subEl.textContent = formatCOP(grossSub);
       tipEl.textContent = formatCOP(ord ? ord.suggested_tip_10 : 0);
 
+      if (paidAmt > 0 && hasOrder) {
+        paidRow?.classList.remove('hidden');
+        remRow?.classList.remove('hidden');
+        if (paidLbl) paidLbl.textContent = `Ya abonado (${payments.length} pago${payments.length === 1 ? '' : 's'})`;
+        if (paidVal) paidVal.textContent = `-${formatCOP(paidAmt)}`;
+        if (remVal) remVal.textContent = formatCOP(remSub);
+      } else {
+        paidRow?.classList.add('hidden');
+        remRow?.classList.add('hidden');
+      }
+
+      const settledCanRelease = hasOrder && paidAmt > 0 && remSub <= 0.01;
+      const releaseBtn = document.getElementById('btn-to-release-paid');
+      const splitBtn = document.getElementById('btn-to-split-checkout');
+      const fullBtn = document.getElementById('btn-to-checkout');
+      const fullBtnTxt = document.getElementById('btn-to-checkout-text');
+
+      if (releaseBtn) releaseBtn.classList.toggle('hidden', !settledCanRelease);
+      if (splitBtn) splitBtn.disabled = !hasOrder || remSub <= 0.01;
+      if (fullBtn) {
+        fullBtn.disabled = !hasOrder || remSub <= 0.01;
+        if (fullBtnTxt) fullBtnTxt.textContent = paidAmt > 0 ? 'Cobrar Saldo & Liberar' : 'Cobrar & Liberar Mesa';
+      }
+
       // Enable/disable action buttons
-      ['btn-to-request-bill', 'btn-to-transfer', 'btn-to-prebill', 'btn-to-cancel', 'btn-to-checkout'].forEach(id => {
+      ['btn-to-request-bill', 'btn-to-transfer', 'btn-to-prebill'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.disabled = !hasOrder;
       });
+      const cancelBtn = document.getElementById('btn-to-cancel');
+      if (cancelBtn) cancelBtn.disabled = !hasOrder || payments.length > 0;
 
       if (!hasOrder) {
         roundsEl.innerHTML = `<div class="pp-subpanel border rounded-2xl p-6 text-center text-xs text-slate-400">Aún no se han enviado rondas en esta mesa.</div>`;
@@ -2435,19 +2546,25 @@
 
       const isAdminOrCashier = ['superadmin', 'vendedor'].includes(currentUser?.role);
 
-      roundsEl.innerHTML = Object.keys(byRound).sort((a, b) => Number(a) - Number(b)).map(rNo => `
+      const roundsHtml = Object.keys(byRound).sort((a, b) => Number(a) - Number(b)).map(rNo => `
         <div class="pp-subpanel border rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
             <span>🔔 Ronda #${rNo}</span>
             <span>Por: ${escapeHtml(byRound[rNo][0]?.added_by || '')}</span>
           </div>
-          ${byRound[rNo].map(it => `
-            <div class="pp-panel border rounded-xl p-2.5 flex items-center justify-between gap-2">
+          ${byRound[rNo].map(it => {
+            const pQty = Number(it.paid_quantity || 0);
+            const fullyPaid = pQty >= Number(it.quantity);
+            const partPaid = pQty > 0 && pQty < Number(it.quantity);
+            return `
+            <div class="pp-panel border ${fullyPaid ? 'opacity-65 border-emerald-500/30' : ''} rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono font-black text-orange-400 text-xs">${it.quantity}x</span>
                   <span class="font-bold text-xs text-white-adaptive">${escapeHtml(it.product_name)}</span>
                   <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${statusBadge[it.prep_status] || ''}">${it.prep_status.replace('_', ' ')}</span>
+                  ${fullyPaid ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black">✅ Pagado</span>` : ''}
+                  ${partPaid ? `<span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-black">💳 ${pQty}/${it.quantity} Pagado</span>` : ''}
                 </div>
                 ${it.item_notes ? `<p class="text-[11px] text-amber-400 font-semibold mt-0.5">📝 ${escapeHtml(it.item_notes)}</p>` : ''}
                 <p class="font-mono text-[11px] text-slate-400 mt-0.5">${formatCOP(it.subtotal_sale ?? it.subtotal ?? (it.unit_price * it.quantity))}</p>
@@ -2456,17 +2573,61 @@
                 ${it.prep_status === 'LISTO' ? `
                   <button type="button" onclick="updateTableItemStatus(${it.id}, 'ENTREGADO')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-[11px]">Entregar</button>
                 ` : ''}
-                ${(it.prep_status === 'PENDIENTE' || isAdminOrCashier) ? `
+                ${((it.prep_status === 'PENDIENTE' || isAdminOrCashier) && pQty === 0) ? `
                   <button type="button" onclick="cancelSingleTableItem(${it.id})" class="p-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25" title="Cancelar plato">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   </button>
                 ` : ''}
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `).join('');
+
+      const paymentsHtml = payments.length ? `
+        <div class="pp-subpanel border border-emerald-500/35 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-black text-emerald-300">
+            <span>👥 Pagos Individuales Registrados (${payments.length})</span>
+            <span class="font-mono">${formatCOP(paidAmt)}</span>
+          </div>
+          ${payments.map(p => `
+            <div class="pp-panel border rounded-xl p-2 flex items-center justify-between gap-2 text-[11px]">
+              <div class="min-w-0">
+                <div class="font-bold text-white-adaptive truncate">
+                  #${escapeHtml(p.ticket_no)} ${p.payer_label ? `• ${escapeHtml(p.payer_label)}` : ''}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">
+                  ${escapeHtml(p.payment_method)}${p.card_voucher ? ` • Voucher #${escapeHtml(p.card_voucher)}` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-mono font-black text-emerald-400">${formatCOP(p.total_sale)}</span>
+                ${isAdminOrCashier ? `<button type="button" onclick="openTablePaymentReceipt(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold text-[10px] hover:border-cyan-400">Ticket</button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      roundsEl.innerHTML = roundsHtml + paymentsHtml;
       lucide.createIcons();
+    }
+
+    async function openTablePaymentReceipt(saleId) {
+      try {
+        const s = await apiFetch(`/sales/${saleId}`);
+        openReceiptModal({ ...s, sale_id: s.id });
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function releaseSettledTable() {
+      if (!activeTableData) return;
+      try {
+        const res = await apiFetch(`/tables/${activeTableData.table.id}/release-paid`, { method: 'POST' });
+        showToast(res.message || 'Mesa liberada', 'success');
+        closeTableOrderModal();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function updateTableItemStatus(itemId, status) {
@@ -2540,6 +2701,22 @@
       if (!ord) return;
       const body = document.getElementById('prebill-content');
       const activePreItems = (ord.items || []).filter(i => i.prep_status !== 'CANCELADO');
+      const grossSub = Number(ord.gross_subtotal ?? ord.subtotal ?? 0);
+      const paidAmt = Number(ord.paid_amount || 0);
+      const remSub = Number(ord.remaining_subtotal ?? grossSub);
+      const totalWithTip = remSub + Number(ord.suggested_tip_10 || 0);
+      const initGuests = Math.max(1, Number(ord.guests || tableGuestsDraft || 2));
+
+      window._prebillGuests = initGuests;
+      window._prebillTotalWithTip = totalWithTip;
+      window.adjustPrebillDiv = (delta) => {
+        window._prebillGuests = Math.max(1, Math.min(30, (window._prebillGuests || 2) + delta));
+        const gEl = document.getElementById('prebill-div-guests');
+        const pEl = document.getElementById('prebill-div-each');
+        if (gEl) gEl.textContent = String(window._prebillGuests);
+        if (pEl) pEl.textContent = formatCOP(Math.round((window._prebillTotalWithTip || 0) / window._prebillGuests));
+      };
+
       body.innerHTML = `
         <div class="text-center border-b pb-2">
           <div class="font-black text-sm">PLAYA PAISA (@playa.paisa)</div>
@@ -2547,17 +2724,36 @@
           <div>Orden: ${escapeHtml(ord.order_no)}</div>
         </div>
         <div class="space-y-1 border-b pb-2">
-          ${activePreItems.map(i => `
-            <div class="flex justify-between">
-              <span>${i.quantity}x ${escapeHtml(i.product_name)}</span>
+          ${activePreItems.map(i => {
+            const pq = Number(i.paid_quantity || 0);
+            const tag = pq >= i.quantity ? ' ✓Pag.' : (pq > 0 ? ` (${pq}/${i.quantity} pag.)` : '');
+            return `
+            <div class="flex justify-between ${pq >= i.quantity ? 'text-slate-400 line-through' : ''}">
+              <span>${i.quantity}x ${escapeHtml(i.product_name)}${tag}</span>
               <span>${formatCOP(i.subtotal_sale ?? i.subtotal ?? (i.unit_price * i.quantity))}</span>
-            </div>
-          `).join('')}
+            </div>`;
+          }).join('')}
         </div>
-        <div class="flex justify-between font-bold"><span>Subtotal Consumo:</span><span>${formatCOP(ord.subtotal)}</span></div>
+        <div class="flex justify-between font-bold"><span>Consumo Total:</span><span>${formatCOP(grossSub)}</span></div>
+        ${paidAmt > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Ya Abonado:</span><span>-${formatCOP(paidAmt)}</span></div>` : ''}
+        <div class="flex justify-between font-bold"><span>${paidAmt > 0 ? 'Saldo Pendiente:' : 'Subtotal Consumo:'}</span><span>${formatCOP(remSub)}</span></div>
         <div class="flex justify-between text-slate-600"><span>Servicio Voluntario (10%):</span><span>${formatCOP(ord.suggested_tip_10)}</span></div>
-        <div class="flex justify-between font-black text-sm pt-1 border-t"><span>Total c/ Servicio 10%:</span><span>${formatCOP(ord.subtotal + ord.suggested_tip_10)}</span></div>
-        <p class="text-[10px] text-center text-slate-500 pt-2">Documento informativo previo al pago. Gracias por visitarnos.</p>
+        <div class="flex justify-between font-black text-sm pt-1 border-t"><span>Total Pend. c/ 10%:</span><span>${formatCOP(totalWithTip)}</span></div>
+        <div class="bg-slate-100 rounded-xl p-2 mt-2 space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-700">
+            <span>⚖️ Calcular entre personas:</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="adjustPrebillDiv(-1)" class="w-6 h-6 rounded bg-white border font-black">-</button>
+              <span id="prebill-div-guests" class="w-5 text-center font-black">${initGuests}</span>
+              <button type="button" onclick="adjustPrebillDiv(1)" class="w-6 h-6 rounded bg-white border font-black">+</button>
+            </div>
+          </div>
+          <div class="flex justify-between text-xs font-black text-slate-900">
+            <span>Aprox. c/u (con 10%):</span>
+            <span id="prebill-div-each">${formatCOP(Math.round(totalWithTip / initGuests))}</span>
+          </div>
+        </div>
+        <p class="text-[10px] text-center text-slate-500 pt-1">Documento informativo previo al pago. Gracias por visitarnos.</p>
       `;
       document.getElementById('modal-prebill').classList.remove('hidden');
       lucide.createIcons();
@@ -2579,6 +2775,26 @@
     }
 
     // ---------------- SHARED PAYMENT SPLIT & DATÁFONO HELPERS ----------------
+    function getTableCheckoutSubtotal() {
+      const ord = activeTableData?.order;
+      if (!ord) return 0;
+      const remSub = Number(ord.remaining_subtotal ?? ord.subtotal ?? 0);
+      if (tcSplitMode === 'items') {
+        const activeItems = (ord.items || []).filter(it => it.prep_status !== 'CANCELADO');
+        let sum = 0;
+        activeItems.forEach(it => {
+          const maxQty = Math.max(0, Number(it.remaining_quantity ?? (it.quantity - (it.paid_quantity || 0))));
+          const sel = Math.min(maxQty, Math.max(0, Number(tcSplitSelectedQty[it.id] || 0)));
+          sum += Number(it.unit_price || 0) * sel;
+        });
+        return Math.round(sum);
+      }
+      if (tcSplitMode === 'equal') {
+        return Math.max(0, Number(document.getElementById('tc-custom-subtotal')?.value) || 0);
+      }
+      return remSub;
+    }
+
     function getCheckoutTotal(mode) {
       if (mode === 'pos') {
         const sub = posCart.reduce((acc, it) => acc + it.sale_price * it.quantity, 0);
@@ -2589,7 +2805,7 @@
         const impo = document.getElementById('pos-apply-impo')?.checked ? Math.round(base * 0.08) : 0;
         return base + iva + impo + tip;
       }
-      const sub = Number(activeTableData?.order?.subtotal || 0);
+      const sub = getTableCheckoutSubtotal();
       const disc = Math.max(0, Number(document.getElementById('tc-discount')?.value) || 0);
       const tip = Math.max(0, Number(document.getElementById('tc-tip')?.value) || 0);
       const base = Math.max(0, sub - disc);
@@ -2914,22 +3130,174 @@
     }
 
     // ---------------- MODAL: COBRAR MESA ----------------
-    function openTableCheckoutModal() {
+    let tcLastTipPct = 10;
+
+    function openTableCheckoutModal(initialMode = 'full') {
       if (!activeTableData?.order) return;
       const { table, order } = activeTableData;
+      const remSub = Number(order.remaining_subtotal ?? order.subtotal ?? 0);
+      if (remSub <= 0.01) {
+        showToast('La cuenta de esta mesa ya está saldada ($0 pendiente).', 'info');
+        return;
+      }
+      const unallocPaid = Number(order.unallocated_paid_amount || 0);
+      const paidAmt = Number(order.paid_amount || 0);
+
       document.getElementById('tc-subtitle').textContent = `${table.name} (${order.order_no}) • Mesero: ${order.waiter_name}`;
-      document.getElementById('tc-subtotal').textContent = formatCOP(order.subtotal);
-      document.getElementById('tc-tip').value = String(order.suggested_tip_10 || 0);
       document.getElementById('tc-discount').value = '0';
       document.getElementById('tc-iva').checked = false;
       document.getElementById('tc-impo').checked = false;
       document.getElementById('tc-phone').value = '';
       document.getElementById('tc-email').value = '';
+      const pLabel = document.getElementById('tc-payer-label');
+      if (pLabel) pLabel.value = paidAmt > 0 ? `Persona ${(order.payments_count || 0) + 1}` : '';
+
+      const bannerEl = document.getElementById('tc-split-paid-banner');
+      if (bannerEl) {
+        if (paidAmt > 0) {
+          bannerEl.textContent = `Consumo mesa: ${formatCOP(order.gross_subtotal ?? order.subtotal)} • Ya abonado: ${formatCOP(paidAmt)} • Pendiente: ${formatCOP(remSub)}`;
+          bannerEl.classList.remove('hidden');
+        } else {
+          bannerEl.classList.add('hidden');
+        }
+      }
+
+      const itemsTab = document.getElementById('tc-split-tab-items');
+      if (itemsTab) {
+        itemsTab.disabled = unallocPaid > 0.01;
+        itemsTab.classList.toggle('opacity-40', unallocPaid > 0.01);
+        itemsTab.title = unallocPaid > 0.01 ? 'Ya existen abonos generales por monto; finaliza por Partes/Monto o Cuenta Completa' : '';
+      }
+
+      tcSplitSelectedQty = {};
+      tcLastTipPct = 10;
       resetCheckoutPaymentFields('tc');
       selectTableCheckoutPM('Efectivo');
-      recalcTableCheckout();
+
+      let modeToOpen = initialMode;
+      if (modeToOpen === 'items' && unallocPaid > 0.01) {
+        modeToOpen = 'equal';
+      }
+      setTableSplitMode(modeToOpen);
+
       document.getElementById('modal-table-checkout').classList.remove('hidden');
       lucide.createIcons();
+    }
+
+    function setTableSplitMode(mode) {
+      const ord = activeTableData?.order;
+      const unallocPaid = Number(ord?.unallocated_paid_amount || 0);
+      if (mode === 'items' && unallocPaid > 0.01) {
+        showToast('Ya hay un abono por monto en esta mesa; finaliza por Partes/Monto o Resto.', 'warning');
+        return;
+      }
+      tcSplitMode = mode;
+
+      document.querySelectorAll('.tc-split-btn').forEach(b => {
+        const active = b.getAttribute('data-split') === mode;
+        b.className = active
+          ? 'tc-split-btn py-2 px-2 rounded-xl border border-cyan-500 bg-cyan-500/20 text-cyan-300 font-black text-[11px]'
+          : 'tc-split-btn py-2 px-2 rounded-xl border pp-subpanel font-bold text-[11px]';
+      });
+
+      document.getElementById('tc-split-items-box')?.classList.toggle('hidden', mode !== 'items');
+      document.getElementById('tc-split-equal-box')?.classList.toggle('hidden', mode !== 'equal');
+      const showLabel = mode !== 'full' || Number(ord?.paid_amount || 0) > 0;
+      document.getElementById('tc-payer-label-wrap')?.classList.toggle('hidden', !showLabel);
+
+      if (mode === 'items') {
+        renderTableSplitItemsSelector();
+      } else if (mode === 'equal') {
+        const initP = Math.max(2, Number(ord?.guests || 2));
+        setTableEqualSplitParts(initP);
+      }
+
+      if (tcLastTipPct !== null) {
+        const sub = getTableCheckoutSubtotal();
+        document.getElementById('tc-tip').value = String(Math.round(sub * tcLastTipPct / 100));
+      }
+      recalcTableCheckout();
+    }
+
+    function renderTableSplitItemsSelector() {
+      const ord = activeTableData?.order;
+      const listEl = document.getElementById('tc-split-items-list');
+      if (!ord || !listEl) return;
+      const unpaidItems = (ord.items || []).filter(it => {
+        if (it.prep_status === 'CANCELADO') return false;
+        const remQ = Number(it.remaining_quantity ?? (it.quantity - (it.paid_quantity || 0)));
+        return remQ > 0;
+      });
+      if (!unpaidItems.length) {
+        listEl.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">No hay ítems pendientes.</p>`;
+        return;
+      }
+      listEl.innerHTML = unpaidItems.map(it => {
+        const maxQty = Number(it.remaining_quantity ?? (it.quantity - (it.paid_quantity || 0)));
+        const selQty = Math.min(maxQty, Math.max(0, Number(tcSplitSelectedQty[it.id] || 0)));
+        return `
+          <div class="pp-panel border ${selQty > 0 ? 'border-indigo-400/60 bg-indigo-500/10' : ''} rounded-xl p-2 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-xs text-white-adaptive truncate">${escapeHtml(it.product_name)}</div>
+              <div class="text-[10px] text-slate-400 font-mono">${formatCOP(it.unit_price)} c/u • Quedan ${maxQty}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="adjustSplitItemQty(${it.id}, -1)" class="w-7 h-7 rounded-lg pp-subpanel border font-black text-xs">-</button>
+              <span class="font-mono font-black text-xs w-6 text-center ${selQty > 0 ? 'text-indigo-300' : 'text-slate-400'}">${selQty}</span>
+              <button type="button" onclick="adjustSplitItemQty(${it.id}, 1)" class="w-7 h-7 rounded-lg pp-subpanel border font-black text-xs">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustSplitItemQty(itemId, delta) {
+      const ord = activeTableData?.order;
+      const it = (ord?.items || []).find(x => x.id === itemId);
+      if (!it) return;
+      const maxQty = Math.max(0, Number(it.remaining_quantity ?? (it.quantity - (it.paid_quantity || 0))));
+      const cur = Number(tcSplitSelectedQty[itemId] || 0);
+      tcSplitSelectedQty[itemId] = Math.min(maxQty, Math.max(0, cur + delta));
+      renderTableSplitItemsSelector();
+      if (tcLastTipPct !== null) {
+        document.getElementById('tc-tip').value = String(Math.round(getTableCheckoutSubtotal() * tcLastTipPct / 100));
+      }
+      recalcTableCheckout();
+    }
+
+    function toggleAllSplitItems(selectAll) {
+      const ord = activeTableData?.order;
+      (ord?.items || []).forEach(it => {
+        if (it.prep_status === 'CANCELADO') return;
+        const maxQty = Math.max(0, Number(it.remaining_quantity ?? (it.quantity - (it.paid_quantity || 0))));
+        tcSplitSelectedQty[it.id] = selectAll ? maxQty : 0;
+      });
+      renderTableSplitItemsSelector();
+      if (tcLastTipPct !== null) {
+        document.getElementById('tc-tip').value = String(Math.round(getTableCheckoutSubtotal() * tcLastTipPct / 100));
+      }
+      recalcTableCheckout();
+    }
+
+    function setTableEqualSplitParts(parts) {
+      const ord = activeTableData?.order;
+      if (!ord) return;
+      const remSub = Number(ord.remaining_subtotal ?? ord.subtotal ?? 0);
+      tcSplitParts = Math.max(1, Math.min(30, Number(parts) || 2));
+      const partsInp = document.getElementById('tc-split-parts');
+      if (partsInp) partsInp.value = String(tcSplitParts);
+      const share = tcSplitParts === 1 ? remSub : Math.round(remSub / tcSplitParts);
+      const custInp = document.getElementById('tc-custom-subtotal');
+      if (custInp) custInp.value = String(share);
+      const pLabel = document.getElementById('tc-payer-label');
+      if (pLabel && tcSplitParts > 1) {
+        const payNum = (ord.payments_count || 0) + 1;
+        pLabel.value = `Parte ${payNum}/${Math.max(tcSplitParts, payNum)}`;
+      }
+      if (tcLastTipPct !== null) {
+        document.getElementById('tc-tip').value = String(Math.round(share * tcLastTipPct / 100));
+      }
+      recalcTableCheckout();
     }
 
     function closeTableCheckoutModal() {
@@ -2937,7 +3305,8 @@
     }
 
     function setTableCheckoutTipPct(pct) {
-      const sub = Number(activeTableData?.order?.subtotal || 0);
+      tcLastTipPct = pct;
+      const sub = getTableCheckoutSubtotal();
       document.getElementById('tc-tip').value = String(Math.round(sub * pct / 100));
       recalcTableCheckout();
     }
@@ -2955,6 +3324,42 @@
     }
 
     function recalcTableCheckout() {
+      const ord = activeTableData?.order;
+      const remTable = Number(ord?.remaining_subtotal ?? ord?.subtotal ?? 0);
+      const sub = getTableCheckoutSubtotal();
+      const subLbl = document.getElementById('tc-subtotal-label');
+      const subEl = document.getElementById('tc-subtotal');
+      if (subLbl) subLbl.textContent = tcSplitMode === 'full' ? (ord?.paid_amount > 0 ? 'Saldo Restante Mesa' : 'Consumo Mesa') : 'Consumo de esta Persona';
+      if (subEl) subEl.textContent = formatCOP(sub);
+
+      if (tcSplitMode === 'equal') {
+        const prevEl = document.getElementById('tc-equal-remaining-preview');
+        if (prevEl) {
+          const left = Math.round(remTable - sub);
+          if (sub <= 0) {
+            prevEl.textContent = 'Ingresa un monto mayor a $0.';
+            prevEl.className = 'text-[11px] text-amber-400 text-right font-bold';
+          } else if (left < -1) {
+            prevEl.textContent = `Supera el saldo pendiente (${formatCOP(remTable)}) en ${formatCOP(Math.abs(left))}.`;
+            prevEl.className = 'text-[11px] text-rose-400 text-right font-bold';
+          } else if (Math.abs(left) <= 1) {
+            prevEl.textContent = 'Salda el 100% restante y libera la mesa.';
+            prevEl.className = 'text-[11px] text-emerald-400 text-right font-bold';
+          } else {
+            prevEl.textContent = `Quedará pendiente en mesa: ${formatCOP(left)}`;
+            prevEl.className = 'text-[11px] text-cyan-400 text-right font-bold';
+          }
+        }
+      }
+
+      const willClose = sub > 0 && Math.abs(remTable - sub) <= 1;
+      const confirmBtn = document.getElementById('btn-confirm-table-checkout');
+      if (confirmBtn) {
+        confirmBtn.textContent = willClose
+          ? 'Confirmar Cobro & Imprimir Ticket'
+          : 'Registrar Pago Individual (Mesa sigue abierta)';
+      }
+
       const total = getCheckoutTotal('tc');
       document.getElementById('tc-total').textContent = formatCOP(total);
       updateCheckoutPaymentUI('tc', total);
@@ -2963,15 +3368,43 @@
 
     async function submitTableCheckout() {
       if (!activeTableData) return;
+      const sub = getTableCheckoutSubtotal();
+      const remTable = Number(activeTableData.order?.remaining_subtotal ?? activeTableData.order?.subtotal ?? 0);
+      if (tcSplitMode === 'items' && sub <= 0) {
+        showToast('Selecciona al menos un producto para cobrar a esta persona.', 'warning');
+        return;
+      }
+      if (tcSplitMode === 'equal') {
+        if (sub <= 0) {
+          showToast('El monto de esta persona debe ser mayor a $0.', 'warning');
+          return;
+        }
+        if (sub > remTable + 1) {
+          showToast(`El monto (${formatCOP(sub)}) supera el saldo pendiente de la mesa (${formatCOP(remTable)}).`, 'error');
+          return;
+        }
+      }
+
       const btn = document.getElementById('btn-confirm-table-checkout');
       btn.disabled = true;
       try {
         const total = getCheckoutTotal('tc');
         const payPayload = buildPaymentPayload('tc', total);
+        const splitItemsPayload = tcSplitMode === 'items'
+          ? Object.entries(tcSplitSelectedQty)
+              .filter(([, q]) => Number(q) > 0)
+              .map(([id, q]) => ({ table_order_item_id: Number(id), quantity: Number(q) }))
+          : null;
+
         const res = await apiFetch(`/tables/${activeTableData.table.id}/checkout`, {
           method: 'POST',
           body: JSON.stringify({
             ...payPayload,
+            split_mode: tcSplitMode,
+            split_items: splitItemsPayload,
+            custom_subtotal: tcSplitMode === 'equal' ? sub : null,
+            split_parts: tcSplitMode === 'equal' ? tcSplitParts : null,
+            payer_label: (document.getElementById('tc-payer-label')?.value || '').trim(),
             tip_amount: Math.max(0, Number(document.getElementById('tc-tip').value) || 0),
             discount_amount: Math.max(0, Number(document.getElementById('tc-discount').value) || 0),
             apply_iva: document.getElementById('tc-iva').checked,
@@ -2984,7 +3417,14 @@
         });
         resetCheckoutPaymentFields('tc');
         closeTableCheckoutModal();
-        closeTableOrderModal();
+        if (res.table_closed === false && res.updated_order) {
+          activeTableData = { table: activeTableData.table, order: res.updated_order };
+          renderTableOrderModalHeader();
+          renderTableRoundsAccount();
+          setTableModalMobileTab('account');
+        } else {
+          closeTableOrderModal();
+        }
         showToast(res.message || 'Mesa cobrada con éxito', 'success');
         openReceiptModal(res);
         await Promise.all([loadTables(false), refreshCashStatusPill()]);
@@ -3357,12 +3797,35 @@
     function openReceiptModal(sale) {
       lastReceiptData = sale;
       const body = document.getElementById('receipt-printable-body');
-      const itemsHtml = (sale.items || []).map(i => `
+      const isEqualAbono = sale.split_type === 'equal' || sale.split_type === 'amount';
+      const isClosingAbono = sale.split_type === 'abono_final';
+      let itemsHtml = (sale.items || []).map(i => `
         <div class="flex justify-between gap-2">
           <span>${i.quantity}x ${escapeHtml(i.product_name)}</span>
           <span class="shrink-0">${formatCOP(i.subtotal_sale ?? (i.unit_price * i.quantity))}</span>
         </div>
       `).join('');
+
+      if (isEqualAbono) {
+        itemsHtml = `
+          <div class="flex justify-between gap-2 font-bold">
+            <span>Pago Individual (${escapeHtml(sale.payer_label || 'División de cuenta')})</span>
+            <span class="shrink-0">${formatCOP(sale.subtotal)}</span>
+          </div>
+          ${sale.notes ? `<div class="text-[10px] text-slate-500">${escapeHtml(sale.notes)}</div>` : ''}
+        `;
+      } else if (isClosingAbono) {
+        itemsHtml = `
+          <div class="text-[10px] text-slate-600 font-semibold border-b border-dashed pb-1 mb-1">
+            Cierre Saldo Restante${sale.payer_label ? ` (${escapeHtml(sale.payer_label)})` : ''}
+          </div>
+          ${sale.notes ? `<div class="text-[10px] text-slate-600 mb-1">${escapeHtml(sale.notes)}</div>` : ''}
+          <div class="flex justify-between gap-2 font-bold">
+            <span>Saldo consumo cubierto en este ticket</span>
+            <span class="shrink-0">${formatCOP(sale.subtotal)}</span>
+          </div>
+        `;
+      }
 
       let breakdownList = sale.payment_breakdown;
       if (typeof breakdownList === 'string') {
@@ -3385,6 +3848,7 @@
           <div>Instagram: @playa.paisa</div>
           <div>Ticket: #${escapeHtml(sale.ticket_no)} • ${escapeHtml(sale.sale_date)}</div>
           ${sale.table_name ? `<div class="font-bold">Mesa: ${escapeHtml(sale.table_name)}</div>` : `<div>Canal: ${escapeHtml(sale.order_type || 'Mostrador')}</div>`}
+          ${sale.payer_label ? `<div class="font-bold">Cliente / Parte: ${escapeHtml(sale.payer_label)}</div>` : ''}
           ${sale.waiter_name ? `<div>Mesero: ${escapeHtml(sale.waiter_name)}</div>` : ''}
           <div>Cajero: ${escapeHtml(sale.seller_name)}</div>
         </div>
@@ -3401,6 +3865,7 @@
           <div class="flex justify-between text-[11px] font-bold"><span>Método:</span><span>${escapeHtml(sale.payment_method)}</span></div>
           ${breakdownHtml}
           ${cardDetails ? `<div class="text-[10px] bg-slate-100 rounded p-1.5 mt-1 font-semibold">💳 Datáfono: ${cardDetails}</div>` : ''}
+          ${(sale.table_remaining_after > 0) ? `<div class="text-[10px] bg-amber-100 text-amber-900 rounded p-1.5 mt-1 font-bold text-center">Saldo pendiente en mesa tras este pago: ${formatCOP(sale.table_remaining_after)}</div>` : ''}
         </div>
         <p class="text-center text-[10px] pt-2 text-slate-600">¡Gracias por disfrutar en Playa Paisa! 🌴</p>
       `;
@@ -3411,13 +3876,19 @@
     function shareReceiptWhatsApp() {
       if (!lastReceiptData) return;
       const cardRef = lastReceiptData.card_voucher ? ` • Voucher #${lastReceiptData.card_voucher}` : '';
+      const isAbono = lastReceiptData.split_type === 'equal' || lastReceiptData.split_type === 'amount' || lastReceiptData.split_type === 'abono_final';
+      const itemLines = isAbono
+        ? [`• ${lastReceiptData.payer_label || 'Pago individual de cuenta'}: ${formatCOP(lastReceiptData.subtotal)}`]
+        : (lastReceiptData.items || []).map(i => `• ${i.quantity}x ${i.product_name}: ${formatCOP(i.subtotal_sale ?? i.unit_price * i.quantity)}`);
       const lines = [
         `*PLAYA PAISA RESTAURANTE & BAR* (@playa.paisa)`,
         `Ticket: #${lastReceiptData.ticket_no}`,
         lastReceiptData.table_name ? `Mesa: ${lastReceiptData.table_name}` : `Canal: ${lastReceiptData.order_type || 'Mostrador'}`,
-        ...(lastReceiptData.items || []).map(i => `• ${i.quantity}x ${i.product_name}: ${formatCOP(i.subtotal_sale ?? i.unit_price * i.quantity)}`),
+        lastReceiptData.payer_label ? `Cliente / Parte: ${lastReceiptData.payer_label}` : '',
+        ...itemLines,
         lastReceiptData.tip_amount > 0 ? `Propina: ${formatCOP(lastReceiptData.tip_amount)}` : '',
         `*TOTAL: ${formatCOP(lastReceiptData.total_sale)} COP* (${lastReceiptData.payment_method}${cardRef})`,
+        lastReceiptData.table_remaining_after > 0 ? `Saldo pendiente en mesa: ${formatCOP(lastReceiptData.table_remaining_after)}` : '',
         `¡Gracias por su visita! 🌴`
       ].filter(Boolean).join('\n');
       const phone = (lastReceiptData.customer_phone || '').replace(/\D/g, '');
@@ -3464,7 +3935,7 @@
       const isAdmin = currentUser?.role === 'superadmin';
       const rows = allSales.filter(s => {
         if (!q) return true;
-        return `${s.ticket_no} ${s.table_name || ''} ${s.waiter_name || ''} ${s.seller_name || ''} ${s.payment_method} ${s.card_voucher || ''} ${s.dataphone_tx_ref || ''}`.toLowerCase().includes(q);
+        return `${s.ticket_no} ${s.table_name || ''} ${s.payer_label || ''} ${s.waiter_name || ''} ${s.seller_name || ''} ${s.payment_method} ${s.card_voucher || ''} ${s.dataphone_tx_ref || ''}`.toLowerCase().includes(q);
       });
 
       document.getElementById('sales-table-body').innerHTML = rows.map(s => {
@@ -3476,7 +3947,10 @@
         <tr class="hover:bg-slate-500/5">
           <td class="p-3 font-mono font-bold text-cyan-400">#${escapeHtml(s.ticket_no)}</td>
           <td class="p-3 text-slate-400">${escapeHtml(s.sale_date)}</td>
-          <td class="p-3 font-semibold">${s.table_name ? `🪑 ${escapeHtml(s.table_name)}` : escapeHtml(s.order_type || 'Mostrador')}</td>
+          <td class="p-3 font-semibold">
+            <div>${s.table_name ? `🪑 ${escapeHtml(s.table_name)}` : escapeHtml(s.order_type || 'Mostrador')}</div>
+            ${s.payer_label ? `<div class="text-[10px] text-indigo-400 font-bold">👥 ${escapeHtml(s.payer_label)}</div>` : ''}
+          </td>
           <td class="p-3">${escapeHtml(s.waiter_name || s.seller_name)}</td>
           <td class="p-3">
             <div>${escapeHtml(s.payment_method)}</div>
