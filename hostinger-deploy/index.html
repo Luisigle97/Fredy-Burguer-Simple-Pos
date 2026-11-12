@@ -1109,7 +1109,7 @@
             <div class="flex gap-2">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input id="to-menu-search" type="text" oninput="renderTableMenuGrid()" placeholder="Buscar bandeja, mojito, cerveza..."
+                <input id="to-menu-search" type="text" onfocus="handleTableMenuSearch(false)" onclick="handleTableMenuSearch(false)" oninput="handleTableMenuSearch(true)" placeholder="Buscar bandeja, mojito, cerveza..."
                   class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
             </div>
@@ -2859,6 +2859,18 @@
       activeTableCategory = cat;
       renderTableMenuCategories();
       renderTableMenuGrid();
+    }
+
+    function handleTableMenuSearch(shouldRenderGrid = true) {
+      let categoryChanged = false;
+      if (window.innerWidth < 1024 && activeTableCategory !== 'Todos') {
+        activeTableCategory = 'Todos';
+        renderTableMenuCategories();
+        categoryChanged = true;
+      }
+      if (shouldRenderGrid || categoryChanged) {
+        renderTableMenuGrid();
+      }
     }
 
     document.addEventListener('keydown', (e) => {
