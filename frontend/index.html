@@ -890,7 +890,27 @@
                   class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
             </div>
-            <div id="to-menu-categories" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            <!-- Mobile Category Dropdown Trigger (visible on phone < md) -->
+            <button id="to-menu-cat-trigger" type="button" onclick="openTableCategoryModal()"
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-table-categories"
+              class="md:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">Categoría</div>
+                  <div id="to-mobile-cat-label" class="text-xs font-black text-white-adaptive truncate">Todos</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="to-mobile-cat-count" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-orange-500/15 text-orange-400">0</span>
+                <span class="text-[11px] font-bold text-orange-400">Cambiar</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-orange-400"></i>
+              </div>
+            </button>
+            <!-- Desktop / Tablet Horizontal Pills -->
+            <div id="to-menu-categories" class="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
 
           <!-- Menu Grid -->
@@ -1010,6 +1030,30 @@
         <button onclick="closeItemNoteModal()" class="px-4 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
         <button onclick="saveItemNoteModal()" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-black">Guardar Nota</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: SELECCIONAR CATEGORÍA EN MESA (MÓVIL) ================= -->
+  <div id="modal-table-categories" onclick="if (event.target === this) closeTableCategoryModal()"
+    role="dialog" aria-modal="true" aria-labelledby="to-cat-modal-title"
+    class="hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-500/15 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="to-cat-modal-title" class="font-display font-black text-base text-white-adaptive leading-tight">Seleccionar Categoría</h3>
+            <p class="text-[11px] text-slate-400 truncate">Elige una categoría para filtrar el menú</p>
+          </div>
+        </div>
+        <button id="to-cat-close-btn" type="button" onclick="closeTableCategoryModal()" aria-label="Cerrar selector de categorías"
+          class="p-2 rounded-xl pp-subpanel border hover:border-rose-500/50 text-slate-400 hover:text-rose-400 touch-target shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="to-cat-modal-grid" class="p-4 overflow-y-auto grid grid-cols-2 gap-2.5 safe-pb"></div>
     </div>
   </div>
 
@@ -2226,6 +2270,7 @@
     }
 
     function closeTableOrderModal() {
+      closeTableCategoryModal();
       document.getElementById('modal-table-order').classList.add('hidden');
       activeTableData = null;
       tableDraftItems = [];
@@ -2278,14 +2323,96 @@
       document.getElementById('to-guests-val').textContent = String(tableGuestsDraft);
     }
 
-    function renderTableMenuCategories() {
-      const cats = ['Todos', ...new Set(allProducts.map(p => p.category))];
-      const el = document.getElementById('to-menu-categories');
-      el.innerHTML = cats.map(c => {
+    let renderedTableCategories = ['Todos'];
+
+    function getTableCategoryEmoji(cat) {
+      const lc = (cat || '').toLowerCase();
+      if (lc === 'todos') return '🍽️';
+      if (lc.includes('bandeja') || lc.includes('fuerte') || lc.includes('plato')) return '🍲';
+      if (lc.includes('mar') || lc.includes('ceviche') || lc.includes('pescad')) return '🐟';
+      if (lc.includes('entrada') || lc.includes('plátan') || lc.includes('platan') || lc.includes('picada')) return '🍌';
+      if (lc.includes('cóctel') || lc.includes('coctel') || lc.includes('michelada') || lc.includes('trago')) return '🍹';
+      if (lc.includes('cerveza')) return '🍺';
+      if (lc.includes('bebida') || lc.includes('jugo') || lc.includes('refresco') || lc.includes('café') || lc.includes('cafe')) return '🥤';
+      if (lc.includes('postre') || lc.includes('dulce')) return '🍨';
+      if (lc.includes('adicion') || lc.includes('extra') || lc.includes('acompañ')) return '➕';
+      return '🏷️';
+    }
+
+    function getTableCategoryCounts() {
+      const counts = { Todos: allProducts.length };
+      for (const p of allProducts) {
+        counts[p.category] = (counts[p.category] || 0) + 1;
+      }
+      return counts;
+    }
+
+    function renderTableCategoryModalGrid(counts) {
+      const modalGrid = document.getElementById('to-cat-modal-grid');
+      if (!modalGrid) return;
+      modalGrid.innerHTML = renderedTableCategories.map((c, idx) => {
         const active = c === activeTableCategory;
-        return `<button type="button" onclick="setTableMenuCat('${escapeHtml(c)}')"
+        const cnt = counts[c] || 0;
+        const isAll = idx === 0;
+        return `<button type="button" onclick="setTableMenuCatByIdx(${idx}, true)"
+          aria-pressed="${active ? 'true' : 'false'}"
+          class="${isAll ? 'col-span-2' : ''} flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target ${active ? 'border-2 border-orange-500 bg-orange-500/15 shadow-sm shadow-orange-500/15' : 'pp-subpanel border-slate-500/20 hover:border-orange-500/50'}">
+          <span class="w-8 h-8 rounded-xl ${active ? 'bg-orange-500/20' : 'bg-slate-500/10'} flex items-center justify-center text-base shrink-0">${getTableCategoryEmoji(c)}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-extrabold text-white-adaptive leading-snug">${escapeHtml(isAll ? 'Todas las categorías' : c)}</div>
+            <div class="flex items-center justify-between gap-1.5 mt-0.5">
+              <span class="text-[11px] ${active ? 'text-orange-400 font-bold' : 'text-slate-400'}">${cnt} ${cnt === 1 ? 'ítem' : 'ítems'}</span>
+              ${active ? '<span class="px-1.5 py-0.5 rounded-md bg-orange-600 text-white text-[9px] font-black uppercase tracking-wide shrink-0">Activa</span>' : ''}
+            </div>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    function renderTableMenuCategories() {
+      renderedTableCategories = ['Todos', ...new Set(allProducts.map(p => p.category))];
+      const counts = getTableCategoryCounts();
+
+      const el = document.getElementById('to-menu-categories');
+      el.innerHTML = renderedTableCategories.map((c, idx) => {
+        const active = c === activeTableCategory;
+        return `<button type="button" onclick="setTableMenuCatByIdx(${idx}, false)"
           class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${active ? 'bg-orange-500 text-white' : 'pp-subpanel border text-slate-400'}">${escapeHtml(c)}</button>`;
       }).join('');
+
+      const mobLabel = document.getElementById('to-mobile-cat-label');
+      const mobCount = document.getElementById('to-mobile-cat-count');
+      if (mobLabel) mobLabel.textContent = `${getTableCategoryEmoji(activeTableCategory)} ${activeTableCategory}`;
+      if (mobCount) mobCount.textContent = String(counts[activeTableCategory] || 0);
+
+      renderTableCategoryModalGrid(counts);
+    }
+
+    function openTableCategoryModal() {
+      const modal = document.getElementById('modal-table-categories');
+      const trigger = document.getElementById('to-menu-cat-trigger');
+      if (!modal) return;
+      renderTableCategoryModalGrid(getTableCategoryCounts());
+      modal.classList.remove('hidden');
+      if (trigger) trigger.setAttribute('aria-expanded', 'true');
+      lucide.createIcons();
+      const closeBtn = document.getElementById('to-cat-close-btn');
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    }
+
+    function closeTableCategoryModal() {
+      const modal = document.getElementById('modal-table-categories');
+      const trigger = document.getElementById('to-menu-cat-trigger');
+      if (modal) modal.classList.add('hidden');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function setTableMenuCatByIdx(idx, closeModal = false) {
+      const cat = renderedTableCategories[idx] || 'Todos';
+      setTableMenuCat(cat);
+      if (closeModal) {
+        closeTableCategoryModal();
+      }
     }
 
     function setTableMenuCat(cat) {
@@ -2293,6 +2420,17 @@
       renderTableMenuCategories();
       renderTableMenuGrid();
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const catModal = document.getElementById('modal-table-categories');
+        if (catModal && !catModal.classList.contains('hidden')) {
+          closeTableCategoryModal();
+          const trigger = document.getElementById('to-menu-cat-trigger');
+          if (trigger && trigger.offsetParent !== null) trigger.focus();
+        }
+      }
+    });
 
     function renderTableMenuGrid() {
       const q = (document.getElementById('to-menu-search').value || '').trim().toLowerCase();

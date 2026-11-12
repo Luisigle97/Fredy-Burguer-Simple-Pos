@@ -592,12 +592,14 @@ def compute_cash_register_metrics(cursor, reg_row, settings: dict) -> dict:
             ELSE 0 END), 0) as cash_refunds
         FROM sales
         WHERE status = 'Devuelta'
-          AND refund_date >= ?
-          AND NOT (
-              cash_register_id = ?
-              OR (cash_register_id IS NULL AND sale_date >= ?)
+          AND (
+              (refund_cash_register_id = ? AND COALESCE(cash_register_id, -1) != ?)
+              OR (refund_cash_register_id IS NULL AND refund_date >= ? AND NOT (
+                  cash_register_id = ?
+                  OR (cash_register_id IS NULL AND sale_date >= ?)
+              ))
           )
-    """, (opened_at, reg_id, opened_at))
+    """, (reg_id, reg_id, opened_at, reg_id, opened_at))
     refunds_row = cursor.fetchone()
     cash_refunds = float(refunds_row["cash_refunds"] or 0.0) if refunds_row else 0.0
 
@@ -2801,11 +2803,15 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
                     cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
                     restored_items.append(f"{it['product_name']} (+{it['quantity']})")
 
+        cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+        active_reg = cursor.fetchone()
+        refund_reg_id = active_reg["id"] if active_reg else None
+
         cursor.execute("""
             UPDATE sales
-            SET status = 'Devuelta', refund_date = datetime('now', 'localtime'), refund_reason = ?
+            SET status = 'Devuelta', refund_date = datetime('now', 'localtime'), refund_reason = ?, refund_cash_register_id = ?
             WHERE id = ?
-        """, (refund.reason or "Devolución de venta a solicitud del cliente", sale_id))
+        """, (refund.reason or "Devolución de venta a solicitud del cliente", refund_reg_id, sale_id))
 
         bump_sync_version(conn)
         conn.commit()

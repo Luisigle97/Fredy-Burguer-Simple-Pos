@@ -167,7 +167,8 @@ def init_database():
         table_order_id INTEGER,
         payer_label TEXT DEFAULT '',
         split_type TEXT DEFAULT 'full',
-        settled_items_json TEXT DEFAULT ''
+        settled_items_json TEXT DEFAULT '',
+        refund_cash_register_id INTEGER
     );
     """)
 
@@ -204,6 +205,7 @@ def init_database():
         ("payer_label", "TEXT DEFAULT ''"),
         ("split_type", "TEXT DEFAULT 'full'"),
         ("settled_items_json", "TEXT DEFAULT ''"),
+        ("refund_cash_register_id", "INTEGER"),
     ]
     for col_name, col_def in alter_sales:
         if col_name not in s_cols:
