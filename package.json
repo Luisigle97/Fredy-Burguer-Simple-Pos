@@ -1,23 +1,23 @@
 {
-  "name": "control-cervezas-licores",
-  "version": "1.0.0",
-  "description": "> **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com/)   > **Centro de Soporte:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)   > **Plataforma en Vivo (Hostinger):** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)   > **Repositorio Oficial:** [https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)",
+  "name": "playa-paisa-pos-restaurante",
+  "version": "2.0.0",
+  "description": "Sistema POS Restaurante, Control de Mesas, Comanda Móvil para Meseros y Cocina/Barra KDS para Playa Paisa (@playa.paisa)",
   "main": "index.js",
   "scripts": {
-    "build:css": "tailwindcss -i ./src/input.css -o ./hostinger-deploy/assets/css/app.css --minify && copy hostinger-deploy\\assets\\css\\app.css frontend\\assets\\css\\app.css",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:css": "tailwindcss -i ./src/input.css -o ./hostinger-deploy/assets/css/app.css --minify && copy /Y hostinger-deploy\\assets\\css\\app.css frontend\\assets\\css\\app.css",
+    "test": "py backend/test_integration.py"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Luisigle97/Modulo-Simple-POS.git"
+    "url": "git+https://github.com/Luisigle97/Simple-Pos-Restaurante.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["pos", "restaurante", "mesas", "comandas", "playa-paisa", "fastapi"],
+  "author": "Playa Paisa / Luisigle97",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/Luisigle97/Modulo-Simple-POS/issues"
+    "url": "https://github.com/Luisigle97/Simple-Pos-Restaurante/issues"
   },
-  "homepage": "https://github.com/Luisigle97/Modulo-Simple-POS#readme",
+  "homepage": "https://github.com/Luisigle97/Simple-Pos-Restaurante#readme",
   "devDependencies": {
     "tailwindcss": "^3.4.17"
   }

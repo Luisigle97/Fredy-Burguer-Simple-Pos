@@ -1,12 +1,13 @@
 @echo off
-title Sistema Licores & Cervezas POS (COP) - Servidor Local
+title Playa Paisa POS Restaurante - Servidor Local (COP)
 echo =====================================================================
-echo    INICIANDO SERVIDOR LOCAL: SISTEMA DE LICORES Y CERVEZAS (COP)
+echo    PLAYA PAISA - RESTAURANTE & BAR POS + CONTROL DE MESAS (COP)
 echo =====================================================================
 echo.
-echo * Acceso desde esta PC: http://127.0.0.1:8000
-echo * Acceso desde Celulares y Tablets (Misma red Wi-Fi):
-echo   Verifica tu IP con el comando 'ipconfig' (ejemplo: http://192.168.1.X:8000)
+echo * Acceso desde esta PC (Caja / Cocina): http://127.0.0.1:8000
+echo * Acceso desde Celulares y Tablets de Meseros (Misma red Wi-Fi):
+echo   Inicia sesion en la PC y haz clic en "Red Wi-Fi / Celular" arriba
+echo   o ejecuta 'ipconfig' (ejemplo: http://192.168.1.X:8000)
 echo.
 cd /d "%~dp0backend"
 start http://127.0.0.1:8000

@@ -2,21 +2,21 @@ import os
 import sqlite3
 import io
 import uuid
+import socket
 from datetime import datetime
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, Query, Response, UploadFile, File, Request, Header
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.styles import Font, PatternFill
 
 from init_db import DB_PATH, init_database, hash_password
 
-app = FastAPI(title="Licores & Cervezas POS - Sistema de Gestión")
+app = FastAPI(title="Playa Paisa Restaurante - POS, Control de Mesas & Comandas")
 
-# Enable CORS for local usage
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -25,18 +25,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Uploads directory
 UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "uploads")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
+
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
-# Make sure database is initialized and migrated
+
+def bump_sync_version(conn=None):
+    own_conn = conn is None
+    if own_conn:
+        conn = get_db()
+    try:
+        conn.execute(
+            "UPDATE sync_meta SET version = version + 1, updated_at = datetime('now', 'localtime') WHERE key = 'global'"
+        )
+        if own_conn:
+            conn.commit()
+    finally:
+        if own_conn:
+            conn.close()
+
+
 init_database()
+
 
 # ----------------- PYDANTIC SCHEMAS -----------------
 class ProductCreate(BaseModel):
@@ -44,29 +61,41 @@ class ProductCreate(BaseModel):
     name: str
     category: str
     presentation: str
-    stock_current: int
+    prep_station: str = "Cocina"
+    track_stock: int = 1
+    is_available: int = 1
+    description: Optional[str] = ""
+    stock_current: int = 0
     stock_min: int = 6
     cost_price: float
     sale_price: float
     image_url: Optional[str] = None
 
+
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
     category: Optional[str] = None
     presentation: Optional[str] = None
+    prep_station: Optional[str] = None
+    track_stock: Optional[int] = None
+    is_available: Optional[int] = None
+    description: Optional[str] = None
     stock_current: Optional[int] = None
     stock_min: Optional[int] = None
     cost_price: Optional[float] = None
     sale_price: Optional[float] = None
     image_url: Optional[str] = None
 
+
 class StockAdjust(BaseModel):
     quantity: int
     reason: str
 
+
 class CartItem(BaseModel):
     product_id: int
     quantity: int
+
 
 class SaleCreate(BaseModel):
     items: List[CartItem]
@@ -78,31 +107,100 @@ class SaleCreate(BaseModel):
     iva_pct: float = 19.0
     apply_impoconsumo: bool = False
     impoconsumo_pct: float = 8.0
+    tip_amount: float = 0.0
+    discount_amount: float = 0.0
+    order_type: Optional[str] = "Mostrador"
     seller_name: Optional[str] = None
+
+
+class TableCreate(BaseModel):
+    code: str
+    name: str
+    zone: str = "Zona Playa"
+    capacity: int = 4
+
+
+class TableUpdate(BaseModel):
+    name: Optional[str] = None
+    zone: Optional[str] = None
+    capacity: Optional[int] = None
+    status: Optional[str] = None
+    reservation_note: Optional[str] = None
+
+
+class TableOpenRequest(BaseModel):
+    guests: int = 2
+    customer_name: Optional[str] = ""
+    notes: Optional[str] = ""
+
+
+class TableOrderItemInput(BaseModel):
+    product_id: int
+    quantity: int = 1
+    item_notes: Optional[str] = ""
+
+
+class TableAddItemsRequest(BaseModel):
+    items: List[TableOrderItemInput]
+    guests: Optional[int] = None
+    customer_name: Optional[str] = None
+    order_notes: Optional[str] = None
+
+
+class TableItemStatusUpdate(BaseModel):
+    prep_status: str  # PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO
+
+
+class TableTransferRequest(BaseModel):
+    target_table_id: int
+
+
+class TableCancelRequest(BaseModel):
+    reason: Optional[str] = "Orden cancelada en mesa"
+
+
+class TableCheckoutRequest(BaseModel):
+    payment_method: str
+    notes: Optional[str] = None
+    customer_email: Optional[str] = None
+    customer_phone: Optional[str] = None
+    apply_iva: bool = False
+    iva_pct: float = 19.0
+    apply_impoconsumo: bool = False
+    impoconsumo_pct: float = 8.0
+    tip_amount: float = 0.0
+    discount_amount: float = 0.0
+
 
 class LoginRequest(BaseModel):
     username: str
     password: str
 
+
 class UserCreate(BaseModel):
     username: str
     password: str
     full_name: str
-    role: str = "vendedor"
+    role: str = "mesero"
+
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     role: Optional[str] = None
     is_active: Optional[bool] = None
 
+
 class ChangePasswordRequest(BaseModel):
     new_password: str
+
 
 class SaleRefund(BaseModel):
     reason: Optional[str] = "Devolución de venta a solicitud del cliente"
 
+
 class EmailInvoiceRequest(BaseModel):
     email: str
+
 
 class PurchaseCreate(BaseModel):
     invoice_no: Optional[str] = None
@@ -113,6 +211,7 @@ class PurchaseCreate(BaseModel):
     payment_method: Optional[str] = "Transferencia"
     payment_status: Optional[str] = "Pagado"
 
+
 class ExpenseCreate(BaseModel):
     category: str
     concept: str
@@ -120,24 +219,28 @@ class ExpenseCreate(BaseModel):
     payment_method: str
     recipient: Optional[str] = None
 
+
 class CashRegisterOpen(BaseModel):
     initial_cash: float = 0.0
     notes: Optional[str] = None
     opened_by: Optional[str] = None
 
+
 class CashMovementCreate(BaseModel):
-    movement_type: str  # 'INGRESO' or 'RETIRO'
+    movement_type: str
     amount: float
     concept: str
     user_name: Optional[str] = None
+
 
 class CashRegisterClose(BaseModel):
     counted_cash: float = 0.0
     notes: Optional[str] = None
     closed_by: Optional[str] = None
 
+
 # ----------------- AUTHENTICATION HELPERS -----------------
-def get_current_user(request: Request, required_role: Optional[str] = None):
+def get_current_user(request: Request, required_role: Optional[str] = None, allowed_roles: Optional[List[str]] = None):
     auth_header = request.headers.get("Authorization")
     token = None
     if auth_header and auth_header.startswith("Bearer "):
@@ -146,10 +249,10 @@ def get_current_user(request: Request, required_role: Optional[str] = None):
         token = request.headers.get("x-auth-token").strip()
     elif "token" in request.query_params:
         token = request.query_params.get("token").strip()
-        
+
     if not token:
         raise HTTPException(status_code=401, detail="No autorizado. Inicie sesión para continuar.")
-        
+
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
@@ -160,15 +263,18 @@ def get_current_user(request: Request, required_role: Optional[str] = None):
     """, (token,))
     user = cursor.fetchone()
     conn.close()
-    
+
     if not user or not user["is_active"]:
         raise HTTPException(status_code=401, detail="Sesión expirada o usuario inactivo. Por favor inicie sesión.")
-        
+
     u_dict = dict(user)
     if required_role == "superadmin" and u_dict["role"] != "superadmin":
         raise HTTPException(status_code=403, detail="Acceso denegado: Esta acción es exclusiva para Super Admin.")
-        
+    if allowed_roles and u_dict["role"] not in allowed_roles:
+        raise HTTPException(status_code=403, detail="Acceso denegado para su rol actual.")
+
     return u_dict
+
 
 def get_optional_user(request: Request):
     try:
@@ -176,23 +282,37 @@ def get_optional_user(request: Request):
     except HTTPException:
         return None
 
+
+def calc_elapsed_minutes(ts_str: Optional[str]) -> int:
+    if not ts_str:
+        return 0
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            dt = datetime.strptime(ts_str[:19], fmt)
+            diff = (datetime.now() - dt).total_seconds() / 60.0
+            return max(0, int(diff))
+        except Exception:
+            continue
+    return 0
+
+
 # ----------------- AUDIT LOGGING HELPER -----------------
 def log_audit(action: str, module: str, details: str, user: Optional[dict] = None, request: Optional[Request] = None, status: str = "EXITOSO"):
     try:
         conn = get_db()
         cursor = conn.cursor()
-        
+
         user_id = user.get("id") if user else None
         username = user.get("username", "sistema") if user else "sistema"
         user_fullname = user.get("full_name", "Sistema") if user else "Sistema"
         user_role = user.get("role", "sistema") if user else "sistema"
-        
+
         ip = "127.0.0.1"
         if request:
             client_host = request.client.host if request.client else "127.0.0.1"
             forwarded = request.headers.get("x-forwarded-for")
             ip = forwarded.split(",")[0].strip() if forwarded else client_host
-            
+
         cursor.execute("""
             INSERT INTO audit_logs (timestamp, user_id, username, user_fullname, user_role, action, module, details, ip_address, status)
             VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -202,6 +322,45 @@ def log_audit(action: str, module: str, details: str, user: Optional[dict] = Non
     except Exception as e:
         print(f"[AUDIT LOG ERROR] {e}")
 
+
+# ----------------- SYNC VERSION ENDPOINT -----------------
+@app.get("/api/sync/version")
+def get_sync_version(request: Request):
+    get_current_user(request)
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT version, updated_at FROM sync_meta WHERE key = 'global'")
+    meta = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(CASE WHEN toi.prep_station = 'Cocina' AND toi.prep_status IN ('PENDIENTE', 'EN_PREPARACION') THEN 1 ELSE 0 END), 0) as pending_kitchen,
+            COALESCE(SUM(CASE WHEN toi.prep_station = 'Barra' AND toi.prep_status IN ('PENDIENTE', 'EN_PREPARACION') THEN 1 ELSE 0 END), 0) as pending_bar,
+            COALESCE(SUM(CASE WHEN toi.prep_status = 'LISTO' THEN 1 ELSE 0 END), 0) as ready_items
+        FROM table_order_items toi
+        JOIN table_orders to2 ON toi.table_order_id = to2.id
+        WHERE to2.status IN ('ABIERTA', 'CUENTA_SOLICITADA')
+    """)
+    k_stats = dict(cursor.fetchone())
+
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(CASE WHEN status = 'OCUPADA' THEN 1 ELSE 0 END), 0) as tables_occupied,
+            COALESCE(SUM(CASE WHEN status = 'CUENTA' THEN 1 ELSE 0 END), 0) as tables_bill
+        FROM restaurant_tables
+        WHERE is_active = 1
+    """)
+    t_stats = dict(cursor.fetchone())
+    conn.close()
+
+    return {
+        "version": meta["version"] if meta else 1,
+        "updated_at": meta["updated_at"] if meta else "",
+        **k_stats,
+        **t_stats
+    }
+
+
 # ----------------- AUTH ENDPOINTS -----------------
 @app.post("/api/auth/login")
 def login(req: LoginRequest, request: Request):
@@ -209,25 +368,25 @@ def login(req: LoginRequest, request: Request):
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM users WHERE username = ?", (req.username.strip(),))
     user = cursor.fetchone()
-    
+
     if not user or user["password_hash"] != hash_password(req.password.strip()):
         conn.close()
         log_audit("LOGIN_FALLIDO", "Seguridad", f"Intento fallido de inicio de sesión para el usuario '{req.username.strip()}'", status="FALLIDO", request=request)
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
-        
+
     if not user["is_active"]:
         conn.close()
         log_audit("LOGIN_BLOQUEADO", "Seguridad", f"Intento de acceso bloqueado para cuenta desactivada '{req.username.strip()}'", status="BLOQUEADO", request=request)
         raise HTTPException(status_code=403, detail="El usuario se encuentra inactivo")
-        
+
     token = uuid.uuid4().hex
     cursor.execute("INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user["id"]))
     conn.commit()
     conn.close()
-    
+
     u_dict = dict(user)
     log_audit("LOGIN_EXITOSO", "Seguridad", f"Inicio de sesión exitoso ({user['role']})", user=u_dict, request=request)
-    
+
     return {
         "success": True,
         "token": token,
@@ -239,10 +398,12 @@ def login(req: LoginRequest, request: Request):
         }
     }
 
+
 @app.get("/api/auth/me")
 def get_me(request: Request):
     user = get_current_user(request)
     return {"success": True, "user": user}
+
 
 @app.post("/api/auth/logout")
 def logout(request: Request):
@@ -253,16 +414,16 @@ def logout(request: Request):
         token = auth_header.split(" ")[1].strip()
     elif "x-auth-token" in request.headers:
         token = request.headers.get("x-auth-token").strip()
-        
+
     if token:
         conn = get_db()
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
         conn.commit()
         conn.close()
     if cur_user:
         log_audit("LOGOUT", "Seguridad", f"Cierre de sesión del usuario @{cur_user['username']}", user=cur_user, request=request)
     return {"success": True, "message": "Sesión cerrada"}
+
 
 @app.get("/api/users")
 def list_users(request: Request):
@@ -273,6 +434,7 @@ def list_users(request: Request):
     users = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return users
+
 
 @app.post("/api/users")
 def create_user(req: UserCreate, request: Request):
@@ -288,8 +450,8 @@ def create_user(req: UserCreate, request: Request):
         raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 4 caracteres.")
     if not full_name:
         raise HTTPException(status_code=400, detail="El nombre completo es obligatorio.")
-    if role not in ["superadmin", "vendedor"]:
-        raise HTTPException(status_code=400, detail="Rol inválido. Debe ser 'superadmin' o 'vendedor'.")
+    if role not in ["superadmin", "vendedor", "mesero"]:
+        raise HTTPException(status_code=400, detail="Rol inválido. Debe ser 'superadmin', 'vendedor' (Cajero) o 'mesero'.")
 
     conn = get_db()
     cursor = conn.cursor()
@@ -307,19 +469,14 @@ def create_user(req: UserCreate, request: Request):
     conn.commit()
     conn.close()
 
-    log_audit("USUARIO_CREADO", "Usuarios", f"Super Admin creó nuevo usuario '@{username}' con rol '{role}' ({full_name})", user=cur_user, request=request)
+    log_audit("USUARIO_CREADO", "Usuarios", f"Super Admin creó usuario '@{username}' con rol '{role}' ({full_name})", user=cur_user, request=request)
 
     return {
         "success": True,
         "message": f"Usuario '{username}' creado exitosamente.",
-        "user": {
-            "id": user_id,
-            "username": username,
-            "full_name": full_name,
-            "role": role,
-            "is_active": 1
-        }
+        "user": {"id": user_id, "username": username, "full_name": full_name, "role": role, "is_active": 1}
     }
+
 
 @app.put("/api/users/{user_id}")
 def update_user(user_id: int, req: UserUpdate, request: Request):
@@ -332,12 +489,10 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
         conn.close()
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
 
-    # Validation: cannot deactivate self
     if req.is_active is False and cur_user["id"] == user_id:
         conn.close()
         raise HTTPException(status_code=400, detail="No puedes desactivar tu propia cuenta en sesión.")
 
-    # Validation: cannot demote self if only superadmin
     if req.role and req.role != "superadmin" and cur_user["id"] == user_id:
         cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'superadmin' AND is_active = 1")
         if cursor.fetchone()["count"] <= 1:
@@ -348,36 +503,28 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
     new_role = req.role.strip().lower() if req.role is not None else target_user["role"]
     new_is_active = int(req.is_active) if req.is_active is not None else target_user["is_active"]
 
-    if new_role not in ["superadmin", "vendedor"]:
+    if new_role not in ["superadmin", "vendedor", "mesero"]:
         conn.close()
-        raise HTTPException(status_code=400, detail="Rol inválido. Debe ser 'superadmin' o 'vendedor'.")
+        raise HTTPException(status_code=400, detail="Rol inválido.")
 
     cursor.execute("""
-        UPDATE users 
-        SET full_name = ?, role = ?, is_active = ?
-        WHERE id = ?
+        UPDATE users SET full_name = ?, role = ?, is_active = ? WHERE id = ?
     """, (new_full_name, new_role, new_is_active, user_id))
 
-    # If user was deactivated, kill their sessions
     if new_is_active == 0:
         cursor.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
     conn.commit()
     conn.close()
 
-    log_audit("USUARIO_MODIFICADO", "Usuarios", f"Super Admin actualizó usuario '@{target_user['username']}': Rol={new_role}, Activo={new_is_active}, Nombre='{new_full_name}'", user=cur_user, request=request)
+    log_audit("USUARIO_MODIFICADO", "Usuarios", f"Super Admin actualizó '@{target_user['username']}': Rol={new_role}, Activo={new_is_active}", user=cur_user, request=request)
 
     return {
         "success": True,
         "message": f"Usuario '{target_user['username']}' actualizado correctamente.",
-        "user": {
-            "id": user_id,
-            "username": target_user["username"],
-            "full_name": new_full_name,
-            "role": new_role,
-            "is_active": new_is_active
-        }
+        "user": {"id": user_id, "username": target_user["username"], "full_name": new_full_name, "role": new_role, "is_active": new_is_active}
     }
+
 
 @app.put("/api/users/{user_id}/password")
 def change_user_password(user_id: int, req: ChangePasswordRequest, request: Request):
@@ -396,17 +543,15 @@ def change_user_password(user_id: int, req: ChangePasswordRequest, request: Requ
 
     pw_hash = hash_password(new_password)
     cursor.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, user_id))
-    
-    # If resetting someone else's password, kill their sessions so they re-login
     if cur_user["id"] != user_id:
         cursor.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
     conn.commit()
     conn.close()
 
-    log_audit("PASSWORD_CAMBIADA", "Usuarios", f"Super Admin cambió la contraseña para el usuario '@{target_user['username']}'", user=cur_user, request=request)
+    log_audit("PASSWORD_CAMBIADA", "Usuarios", f"Super Admin cambió la contraseña para '@{target_user['username']}'", user=cur_user, request=request)
+    return {"success": True, "message": f"Contraseña actualizada con éxito para '{target_user['username']}'."}
 
-    return {"success": True, "message": f"Contraseña actualizada con éxito para el usuario '{target_user['username']}'."}
 
 @app.delete("/api/users/{user_id}")
 def delete_user(user_id: int, request: Request):
@@ -433,61 +578,64 @@ def delete_user(user_id: int, request: Request):
     conn.commit()
     conn.close()
 
-    log_audit("USUARIO_ELIMINADO", "Usuarios", f"Super Admin eliminó permanentemente al usuario '@{target_user['username']}' ({target_user['full_name']})", user=cur_user, request=request)
-
+    log_audit("USUARIO_ELIMINADO", "Usuarios", f"Super Admin eliminó a '@{target_user['username']}' ({target_user['full_name']})", user=cur_user, request=request)
     return {"success": True, "message": f"Usuario '{target_user['username']}' eliminado exitosamente."}
+
 
 # ----------------- AUDIT LOGS ENDPOINT -----------------
 @app.get("/api/audit-logs")
-def list_audit_logs(
-    request: Request,
-    limit: int = 150,
-    module: Optional[str] = None,
-    action: Optional[str] = None,
-    search: Optional[str] = None
-):
+def list_audit_logs(request: Request, limit: int = 150, module: Optional[str] = None, action: Optional[str] = None, search: Optional[str] = None):
     get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    
+
     query = "SELECT * FROM audit_logs WHERE 1=1"
     params = []
-    
+
     if module and module != "todos":
         query += " AND module = ?"
         params.append(module)
-        
     if action and action != "todos":
         query += " AND action = ?"
         params.append(action)
-        
     if search:
         search_like = f"%{search.strip().lower()}%"
         query += " AND (LOWER(username) LIKE ? OR LOWER(user_fullname) LIKE ? OR LOWER(details) LIKE ? OR LOWER(action) LIKE ?)"
         params.extend([search_like, search_like, search_like, search_like])
-        
+
     query += " ORDER BY id DESC LIMIT ?"
     params.append(limit)
-    
+
     cursor.execute(query, tuple(params))
     logs = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return logs
 
+
 # ----------------- IMAGE UPLOAD ENDPOINT -----------------
 @app.post("/api/upload-image")
-async def upload_image(file: UploadFile = File(...)):
-    ext = os.path.splitext(file.filename)[1].lower()
+async def upload_image(request: Request, file: UploadFile = File(...)):
+    cur_user = get_current_user(request, required_role="superadmin")
+    filename = (file.filename or "").strip()
+    ext = os.path.splitext(filename)[1].lower()
     if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
-        raise HTTPException(status_code=400, detail="Formato no admitido. Usa JPG, PNG o WEBP.")
-    
+        raise HTTPException(status_code=400, detail="Formato no admitido. Usa JPG, PNG, WEBP o GIF.")
+
+    content = await file.read()
+    max_bytes = 5 * 1024 * 1024
+    if not content:
+        raise HTTPException(status_code=400, detail="El archivo de imagen está vacío.")
+    if len(content) > max_bytes:
+        raise HTTPException(status_code=400, detail="La imagen supera el tamaño máximo permitido de 5 MB.")
+
     unique_name = f"{uuid.uuid4().hex[:12]}{ext}"
     save_path = os.path.join(UPLOADS_DIR, unique_name)
-    content = await file.read()
     with open(save_path, "wb") as buffer:
         buffer.write(content)
-        
+
+    log_audit("IMAGEN_SUBIDA", "Carta & Stock", f"Subió imagen '{unique_name}' ({len(content)} bytes)", user=cur_user, request=request)
     return {"url": f"/uploads/{unique_name}", "filename": unique_name}
+
 
 # ----------------- ENDPOINTS: DASHBOARD -----------------
 @app.get("/api/dashboard")
@@ -495,53 +643,45 @@ def get_dashboard(request: Request):
     get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    
-    # 1. Total Sales & Profits (ONLY active / non-refunded sales)
+
     cursor.execute("""
-        SELECT 
+        SELECT
             COALESCE(SUM(total_sale), 0) as total_sales,
             COALESCE(SUM(total_cost), 0) as total_cogs,
             COALESCE(SUM(total_profit), 0) as gross_profit,
             COALESCE(SUM(tax_iva), 0) as total_tax_iva,
             COALESCE(SUM(tax_impoconsumo), 0) as total_tax_impoconsumo,
+            COALESCE(SUM(tip_amount), 0) as total_tips,
             COUNT(*) as total_orders
         FROM sales
         WHERE status != 'Devuelta' OR status IS NULL
     """)
     sales_kpi = dict(cursor.fetchone())
 
-    # Count refunded sales
     cursor.execute("""
-        SELECT 
-            COALESCE(SUM(total_sale), 0) as total_refunded_amount,
-            COUNT(*) as total_refunded_count
-        FROM sales
-        WHERE status = 'Devuelta'
+        SELECT COALESCE(SUM(total_sale), 0) as total_refunded_amount, COUNT(*) as total_refunded_count
+        FROM sales WHERE status = 'Devuelta'
     """)
     refund_kpi = dict(cursor.fetchone())
-    
-    # 2. Total Expenses
+
     cursor.execute("SELECT COALESCE(SUM(amount), 0) as total_expenses FROM expenses")
     total_expenses = cursor.fetchone()["total_expenses"]
-    
-    # 3. Net Profit = Gross Profit - Expenses
+
     net_profit = sales_kpi["gross_profit"] - total_expenses
     gross_margin = (sales_kpi["gross_profit"] / sales_kpi["total_sales"] * 100) if sales_kpi["total_sales"] > 0 else 0
-    
-    # 4. Inventory Valuation
+
     cursor.execute("""
-        SELECT 
-            COALESCE(SUM(stock_current * cost_price), 0) as inventory_cost,
-            COALESCE(SUM(stock_current * sale_price), 0) as inventory_projected,
-            COUNT(CASE WHEN stock_current <= 0 THEN 1 END) as out_of_stock,
-            COUNT(CASE WHEN stock_current > 0 AND stock_current <= stock_min THEN 1 END) as low_stock,
+        SELECT
+            COALESCE(SUM(CASE WHEN track_stock = 1 THEN stock_current * cost_price ELSE 0 END), 0) as inventory_cost,
+            COALESCE(SUM(CASE WHEN track_stock = 1 THEN stock_current * sale_price ELSE 0 END), 0) as inventory_projected,
+            COUNT(CASE WHEN (track_stock = 1 AND stock_current <= 0) OR is_available = 0 THEN 1 END) as out_of_stock,
+            COUNT(CASE WHEN track_stock = 1 AND stock_current > 0 AND stock_current <= stock_min THEN 1 END) as low_stock,
             COUNT(*) as total_products,
-            COALESCE(SUM(stock_current), 0) as total_units
+            COALESCE(SUM(CASE WHEN track_stock = 1 THEN stock_current ELSE 0 END), 0) as total_units
         FROM products
     """)
     inv_kpi = dict(cursor.fetchone())
-    
-    # 5. Sales by Category (Only active sales)
+
     cursor.execute("""
         SELECT p.category, COALESCE(SUM(si.subtotal_sale), 0) as total_sales
         FROM sale_items si
@@ -552,8 +692,7 @@ def get_dashboard(request: Request):
         ORDER BY total_sales DESC
     """)
     sales_by_category = [dict(row) for row in cursor.fetchall()]
-    
-    # 6. Sales by Payment Method (Only active sales)
+
     cursor.execute("""
         SELECT payment_method, COALESCE(SUM(total_sale), 0) as total_amount, COUNT(*) as count
         FROM sales
@@ -562,8 +701,7 @@ def get_dashboard(request: Request):
         ORDER BY total_amount DESC
     """)
     sales_by_payment = [dict(row) for row in cursor.fetchall()]
-    
-    # 7. Top Selling Products (Only active sales)
+
     cursor.execute("""
         SELECT p.name, p.category, SUM(si.quantity) as units_sold, SUM(si.subtotal_sale) as revenue
         FROM sale_items si
@@ -575,20 +713,18 @@ def get_dashboard(request: Request):
         LIMIT 6
     """)
     top_products = [dict(row) for row in cursor.fetchall()]
-    
-    # 8. Recent Sales (with items)
+
     cursor.execute("SELECT * FROM sales ORDER BY id DESC LIMIT 10")
     recent_sales = [dict(row) for row in cursor.fetchall()]
     for s in recent_sales:
         cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (s["id"],))
         s["items"] = [dict(it) for it in cursor.fetchall()]
-    
-    # 9. Recent Expenses
+
     cursor.execute("SELECT * FROM expenses ORDER BY id DESC LIMIT 5")
     recent_expenses = [dict(row) for row in cursor.fetchall()]
-    
+
     conn.close()
-    
+
     return {
         "kpis": {
             "total_sales": sales_kpi["total_sales"],
@@ -598,6 +734,7 @@ def get_dashboard(request: Request):
             "net_profit": net_profit,
             "gross_margin": round(gross_margin, 1),
             "total_orders": sales_kpi["total_orders"],
+            "total_tips": sales_kpi["total_tips"],
             "inventory_cost": inv_kpi["inventory_cost"],
             "inventory_projected": inv_kpi["inventory_projected"],
             "out_of_stock": inv_kpi["out_of_stock"],
@@ -614,67 +751,69 @@ def get_dashboard(request: Request):
         "recent_expenses": recent_expenses
     }
 
-# ----------------- ENDPOINTS: PRODUCTS -----------------
+
+# ----------------- ENDPOINTS: PRODUCTS / MENU -----------------
 @app.get("/api/products")
-def list_products(
-    request: Request,
-    category: Optional[str] = None,
-    search: Optional[str] = None,
-    alert_only: bool = False
-):
+def list_products(request: Request, category: Optional[str] = None, search: Optional[str] = None, alert_only: bool = False):
     user = get_optional_user(request)
     is_admin = bool(user and user.get("role") == "superadmin")
 
     conn = get_db()
     cursor = conn.cursor()
-    
+
     query = "SELECT * FROM products WHERE 1=1"
     params = []
-    
+
     if category and category != "Todos":
         query += " AND category = ?"
         params.append(category)
-        
     if search:
-        query += " AND (code LIKE ? OR name LIKE ?)"
-        term = f"%{search}%"
-        params.extend([term, term])
-        
+        query += " AND (LOWER(code) LIKE ? OR LOWER(name) LIKE ? OR LOWER(description) LIKE ?)"
+        term = f"%{search.strip().lower()}%"
+        params.extend([term, term, term])
     if alert_only:
-        query += " AND stock_current <= stock_min"
-        
+        query += " AND ((track_stock = 1 AND stock_current <= stock_min) OR is_available = 0)"
+
     query += " ORDER BY category ASC, name ASC"
-    
+
     cursor.execute(query, params)
     rows = cursor.fetchall()
-    
+
     products = []
     for r in rows:
         p = dict(r)
         if is_admin:
             p["profit_unit"] = p["sale_price"] - p["cost_price"]
             p["margin_pct"] = round((p["profit_unit"] / p["sale_price"] * 100) if p["sale_price"] > 0 else 0, 1)
-            p["total_stock_value"] = p["stock_current"] * p["cost_price"]
+            p["total_stock_value"] = p["stock_current"] * p["cost_price"] if p["track_stock"] else 0.0
         else:
             p["cost_price"] = 0.0
             p["profit_unit"] = 0.0
             p["margin_pct"] = 0.0
             p["total_stock_value"] = 0.0
-        
-        if p["stock_current"] <= 0:
+
+        if not p.get("is_available", 1):
             p["status"] = "AGOTADO"
-        elif p["stock_current"] <= p["stock_min"]:
-            p["status"] = "REORDENAR"
+        elif p.get("track_stock", 1) == 1:
+            if p["stock_current"] <= 0:
+                p["status"] = "AGOTADO"
+            elif p["stock_current"] <= p["stock_min"]:
+                p["status"] = "REORDENAR"
+            else:
+                p["status"] = "DISPONIBLE"
         else:
-            p["status"] = "DISPONIBLE"
-            
+            p["status"] = "PREPARACION"
+
         products.append(p)
-        
+
     conn.close()
     return products
 
+
 @app.get("/api/products/{product_id}")
-def get_product(product_id: int):
+def get_product(product_id: int, request: Request):
+    user = get_optional_user(request)
+    is_admin = bool(user and user.get("role") == "superadmin")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM products WHERE id = ?", (product_id,))
@@ -683,24 +822,42 @@ def get_product(product_id: int):
     if not row:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
     p = dict(row)
-    p["profit_unit"] = p["sale_price"] - p["cost_price"]
-    p["margin_pct"] = round((p["profit_unit"] / p["sale_price"] * 100) if p["sale_price"] > 0 else 0, 1)
+    if is_admin:
+        p["profit_unit"] = p["sale_price"] - p["cost_price"]
+        p["margin_pct"] = round((p["profit_unit"] / p["sale_price"] * 100) if p["sale_price"] > 0 else 0, 1)
+    else:
+        p["cost_price"] = 0.0
+        p["profit_unit"] = 0.0
+        p["margin_pct"] = 0.0
     return p
+
 
 @app.post("/api/products")
 def create_product(product: ProductCreate, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
+    if not product.code.strip() or not product.name.strip():
+        raise HTTPException(status_code=400, detail="Código y nombre del producto son obligatorios.")
+    if product.sale_price < 0 or product.cost_price < 0 or product.stock_current < 0 or product.stock_min < 0:
+        raise HTTPException(status_code=400, detail="Precios y existencias no pueden ser negativos.")
     conn = get_db()
     cursor = conn.cursor()
     try:
         cursor.execute("""
-            INSERT INTO products (code, name, category, presentation, stock_initial, stock_current, stock_min, cost_price, sale_price, image_url)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO products (
+                code, name, category, presentation, prep_station, track_stock,
+                is_available, description, stock_initial, stock_current, stock_min,
+                cost_price, sale_price, image_url
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             product.code.strip().upper(),
             product.name.strip(),
             product.category,
             product.presentation,
+            product.prep_station or "Cocina",
+            int(product.track_stock),
+            int(product.is_available),
+            (product.description or "").strip(),
             product.stock_current,
             product.stock_current,
             product.stock_min,
@@ -708,135 +865,985 @@ def create_product(product: ProductCreate, request: Request):
             product.sale_price,
             product.image_url or ""
         ))
-        conn.commit()
         new_id = cursor.lastrowid
+        bump_sync_version(conn)
+        conn.commit()
         conn.close()
-        return {"success": True, "id": new_id, "message": "Producto agregado con éxito"}
+        log_audit("PRODUCTO_CREADO", "Carta & Stock", f"Creó plato/producto '{product.name}' ({product.code.upper()})", user=cur_user, request=request)
+        return {"success": True, "id": new_id, "message": "Plato / producto agregado a la carta"}
     except sqlite3.IntegrityError:
         conn.close()
         raise HTTPException(status_code=400, detail="El código de producto ya existe.")
 
+
 @app.put("/api/products/{product_id}")
 def update_product(product_id: int, product: ProductUpdate, request: Request):
     get_current_user(request, required_role="superadmin")
+    if (
+        (product.sale_price is not None and product.sale_price < 0)
+        or (product.cost_price is not None and product.cost_price < 0)
+        or (product.stock_current is not None and product.stock_current < 0)
+        or (product.stock_min is not None and product.stock_min < 0)
+    ):
+        raise HTTPException(status_code=400, detail="Precios y existencias no pueden ser negativos.")
     conn = get_db()
     cursor = conn.cursor()
-    
+
     cursor.execute("SELECT * FROM products WHERE id = ?", (product_id,))
     existing = cursor.fetchone()
     if not existing:
         conn.close()
         raise HTTPException(status_code=404, detail="Producto no encontrado")
-        
+
     updates = []
     params = []
-    
-    if product.name is not None:
-        updates.append("name = ?")
-        params.append(product.name.strip())
-    if product.category is not None:
-        updates.append("category = ?")
-        params.append(product.category)
-    if product.presentation is not None:
-        updates.append("presentation = ?")
-        params.append(product.presentation)
-    if product.stock_current is not None:
-        updates.append("stock_current = ?")
-        params.append(product.stock_current)
-    if product.stock_min is not None:
-        updates.append("stock_min = ?")
-        params.append(product.stock_min)
-    if product.cost_price is not None:
-        updates.append("cost_price = ?")
-        params.append(product.cost_price)
-    if product.sale_price is not None:
-        updates.append("sale_price = ?")
-        params.append(product.sale_price)
-    if product.image_url is not None:
-        updates.append("image_url = ?")
-        params.append(product.image_url)
-        
+    fields = {
+        "name": product.name.strip() if product.name is not None else None,
+        "category": product.category,
+        "presentation": product.presentation,
+        "prep_station": product.prep_station,
+        "track_stock": product.track_stock,
+        "is_available": product.is_available,
+        "description": product.description,
+        "stock_current": product.stock_current,
+        "stock_min": product.stock_min,
+        "cost_price": product.cost_price,
+        "sale_price": product.sale_price,
+        "image_url": product.image_url,
+    }
+    for k, v in fields.items():
+        if v is not None:
+            updates.append(f"{k} = ?")
+            params.append(v)
+
     if updates:
         params.append(product_id)
-        sql = f"UPDATE products SET {', '.join(updates)} WHERE id = ?"
-        cursor.execute(sql, params)
+        cursor.execute(f"UPDATE products SET {', '.join(updates)} WHERE id = ?", params)
+        bump_sync_version(conn)
         conn.commit()
-        
+
     conn.close()
     return {"success": True, "message": "Producto actualizado"}
 
-@app.delete("/api/products/{product_id}")
-def delete_product(product_id: int, request: Request):
-    get_current_user(request, required_role="superadmin")
+
+@app.post("/api/products/{product_id}/toggle-availability")
+def toggle_product_availability(product_id: int, request: Request):
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM products WHERE id = ?", (product_id,))
+    cursor.execute("SELECT id, name, is_available FROM products WHERE id = ?", (product_id,))
+    prod = cursor.fetchone()
+    if not prod:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+
+    new_val = 0 if prod["is_available"] else 1
+    cursor.execute("UPDATE products SET is_available = ? WHERE id = ?", (new_val, product_id))
+    bump_sync_version(conn)
     conn.commit()
     conn.close()
+    state_label = "Disponible" if new_val == 1 else "Agotado / Suspendido"
+    log_audit("DISPONIBILIDAD_CARTA", "Carta & Stock", f"Marcó '{prod['name']}' como {state_label}", user=cur_user, request=request)
+    return {"success": True, "is_available": new_val, "message": f"'{prod['name']}' marcado como {state_label}"}
+
+
+@app.delete("/api/products/{product_id}")
+def delete_product(product_id: int, request: Request):
+    cur_user = get_current_user(request, required_role="superadmin")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, name FROM products WHERE id = ?", (product_id,))
+    prod = cursor.fetchone()
+    if not prod:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+
+    try:
+        cursor.execute("DELETE FROM products WHERE id = ?", (product_id,))
+        bump_sync_version(conn)
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail="Este producto ya tiene historial en ventas, comandas o compras. Usa 'Pausar' para desactivarlo sin afectar reportes."
+        )
+    conn.close()
+    log_audit("PRODUCTO_ELIMINADO", "Carta & Stock", f"Eliminó producto '{prod['name']}'", user=cur_user, request=request)
     return {"success": True, "message": "Producto eliminado"}
+
 
 @app.post("/api/products/{product_id}/adjust")
 def adjust_stock(product_id: int, adj: StockAdjust, request: Request):
     cur_user = get_current_user(request, required_role="superadmin")
+    if adj.quantity == 0:
+        raise HTTPException(status_code=400, detail="La cantidad de ajuste debe ser distinta de 0.")
     conn = get_db()
     cursor = conn.cursor()
-    
+
     cursor.execute("SELECT name, stock_current FROM products WHERE id = ?", (product_id,))
     row = cursor.fetchone()
     if not row:
         conn.close()
         raise HTTPException(status_code=404, detail="Producto no encontrado")
-        
+
     new_stock = row["stock_current"] + adj.quantity
     if new_stock < 0:
         conn.close()
         raise HTTPException(status_code=400, detail="El inventario no puede quedar en negativo")
-        
+
     cursor.execute("UPDATE products SET stock_current = ? WHERE id = ?", (new_stock, product_id))
+    bump_sync_version(conn)
     conn.commit()
     conn.close()
 
-    log_audit("STOCK_AJUSTADO", "Inventario", f"Ajuste en '{row['name']}': cambio={adj.quantity:+d}, nuevo stock={new_stock} (Motivo: {adj.reason})", user=cur_user, request=request)
+    log_audit("STOCK_AJUSTADO", "Carta & Stock", f"Ajuste en '{row['name']}': cambio={adj.quantity:+d}, nuevo stock={new_stock} (Motivo: {adj.reason})", user=cur_user, request=request)
+    return {
+        "success": True,
+        "new_stock": new_stock,
+        "message": f"Stock actualizado para '{row['name']}': {new_stock} uds."
+    }
 
-    return {"success": True, "new_stock": new_stock}
 
-# ----------------- ENDPOINTS: SALES (POS) -----------------
-@app.post("/api/sales")
-def create_sale(sale: SaleCreate, request: Request):
-    if not sale.items:
-        raise HTTPException(status_code=400, detail="El carrito no tiene productos")
-        
+# ----------------- ENDPOINTS: RESTAURANT TABLES & WAITER ORDERS -----------------
+def build_table_order_detail(cursor, table_order_row):
+    if not table_order_row:
+        return None
+    order = dict(table_order_row)
+    cursor.execute("""
+        SELECT * FROM table_order_items
+        WHERE table_order_id = ?
+        ORDER BY round_no ASC, id ASC
+    """, (order["id"],))
+    items = [dict(r) for r in cursor.fetchall()]
+
+    active_items = [it for it in items if it["prep_status"] != "CANCELADO"]
+    subtotal = sum(it["subtotal_sale"] for it in active_items)
+    order["items"] = items
+    order["items_count"] = sum(it["quantity"] for it in active_items)
+    order["subtotal"] = subtotal
+    order["suggested_tip_10"] = round(subtotal * 0.10)
+    order["elapsed_minutes"] = calc_elapsed_minutes(order.get("opened_at"))
+    order["pending_count"] = sum(1 for it in active_items if it["prep_status"] == "PENDIENTE")
+    order["preparing_count"] = sum(1 for it in active_items if it["prep_status"] == "EN_PREPARACION")
+    order["ready_count"] = sum(1 for it in active_items if it["prep_status"] == "LISTO")
+    order["delivered_count"] = sum(1 for it in active_items if it["prep_status"] == "ENTREGADO")
+    return order
+
+
+@app.get("/api/tables")
+def list_tables(request: Request, zone: Optional[str] = None):
+    get_current_user(request)
     conn = get_db()
     cursor = conn.cursor()
-    
+
+    q = "SELECT * FROM restaurant_tables WHERE is_active = 1"
+    params = []
+    if zone and zone != "Todas":
+        q += " AND zone = ?"
+        params.append(zone)
+    q += " ORDER BY sort_order ASC, id ASC"
+
+    cursor.execute(q, params)
+    tables = [dict(r) for r in cursor.fetchall()]
+
+    for t in tables:
+        cursor.execute("""
+            SELECT * FROM table_orders
+            WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')
+            ORDER BY id DESC LIMIT 1
+        """, (t["id"],))
+        ord_row = cursor.fetchone()
+        if ord_row:
+            cursor.execute("""
+                SELECT
+                    COALESCE(SUM(CASE WHEN prep_status != 'CANCELADO' THEN subtotal_sale ELSE 0 END), 0) as current_total,
+                    COALESCE(SUM(CASE WHEN prep_status != 'CANCELADO' THEN quantity ELSE 0 END), 0) as items_count,
+                    COALESCE(SUM(CASE WHEN prep_status = 'PENDIENTE' THEN 1 ELSE 0 END), 0) as pending_count,
+                    COALESCE(SUM(CASE WHEN prep_status = 'EN_PREPARACION' THEN 1 ELSE 0 END), 0) as preparing_count,
+                    COALESCE(SUM(CASE WHEN prep_status = 'LISTO' THEN 1 ELSE 0 END), 0) as ready_count,
+                    COALESCE(SUM(CASE WHEN prep_status = 'ENTREGADO' THEN 1 ELSE 0 END), 0) as delivered_count
+                FROM table_order_items
+                WHERE table_order_id = ?
+            """, (ord_row["id"],))
+            stats = dict(cursor.fetchone())
+            t["active_order"] = {
+                "id": ord_row["id"],
+                "order_no": ord_row["order_no"],
+                "waiter_name": ord_row["waiter_name"],
+                "customer_name": ord_row["customer_name"],
+                "guests": ord_row["guests"],
+                "status": ord_row["status"],
+                "notes": ord_row["notes"],
+                "opened_at": ord_row["opened_at"],
+                "elapsed_minutes": calc_elapsed_minutes(ord_row["opened_at"]),
+                **stats
+            }
+        else:
+            t["active_order"] = None
+
+    conn.close()
+    return tables
+
+
+@app.post("/api/tables")
+def create_table(req: TableCreate, request: Request):
+    cur_user = get_current_user(request, required_role="superadmin")
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM restaurant_tables")
+        next_sort = cursor.fetchone()[0]
+        cursor.execute("""
+            INSERT INTO restaurant_tables (code, name, zone, capacity, status, sort_order, is_active)
+            VALUES (?, ?, ?, ?, 'LIBRE', ?, 1)
+        """, (req.code.strip().upper(), req.name.strip(), req.zone.strip(), max(1, req.capacity), next_sort))
+        table_id = cursor.lastrowid
+        bump_sync_version(conn)
+        conn.commit()
+        conn.close()
+        log_audit("MESA_CREADA", "Mesas", f"Creó mesa {req.name} ({req.code.upper()}) en {req.zone}", user=cur_user, request=request)
+        return {"success": True, "id": table_id, "message": f"Mesa '{req.name}' creada correctamente."}
+    except sqlite3.IntegrityError:
+        conn.close()
+        raise HTTPException(status_code=400, detail=f"Ya existe una mesa con el código '{req.code.upper()}'.")
+
+
+@app.put("/api/tables/{table_id}")
+def update_table(table_id: int, req: TableUpdate, request: Request):
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor", "mesero"])
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+    table = cursor.fetchone()
+    if not table:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+    updates = []
+    params = []
+    if req.name is not None:
+        if cur_user["role"] != "superadmin":
+            conn.close()
+            raise HTTPException(status_code=403, detail="Solo Super Admin puede renombrar mesas.")
+        updates.append("name = ?")
+        params.append(req.name.strip())
+    if req.zone is not None:
+        if cur_user["role"] != "superadmin":
+            conn.close()
+            raise HTTPException(status_code=403, detail="Solo Super Admin puede cambiar zona.")
+        updates.append("zone = ?")
+        params.append(req.zone.strip())
+    if req.capacity is not None:
+        updates.append("capacity = ?")
+        params.append(max(1, req.capacity))
+    if req.reservation_note is not None:
+        updates.append("reservation_note = ?")
+        params.append(req.reservation_note.strip())
+    if req.status is not None:
+        if req.status not in ["LIBRE", "RESERVADA", "OCUPADA", "CUENTA"]:
+            conn.close()
+            raise HTTPException(status_code=400, detail="Estado de mesa inválido.")
+        # Prevent setting LIBRE if there is an active unpaid order
+        if req.status in ["LIBRE", "RESERVADA"]:
+            cursor.execute("SELECT id FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')", (table_id,))
+            if cursor.fetchone():
+                conn.close()
+                raise HTTPException(status_code=400, detail="La mesa tiene una cuenta abierta. Cóbrala o cancélala antes de liberarla.")
+        updates.append("status = ?")
+        params.append(req.status)
+
+    if updates:
+        params.append(table_id)
+        cursor.execute(f"UPDATE restaurant_tables SET {', '.join(updates)} WHERE id = ?", params)
+        bump_sync_version(conn)
+        conn.commit()
+    conn.close()
+    return {"success": True, "message": "Mesa actualizada"}
+
+
+@app.delete("/api/tables/{table_id}")
+def delete_table(table_id: int, request: Request):
+    get_current_user(request, required_role="superadmin")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM restaurant_tables WHERE id = ?", (table_id,))
+    table = cursor.fetchone()
+    if not table:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Mesa no encontrada")
+    cursor.execute("SELECT id FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')", (table_id,))
+    if cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="No puedes eliminar una mesa con cuenta abierta.")
+
+    cursor.execute("UPDATE restaurant_tables SET is_active = 0 WHERE id = ?", (table_id,))
+    bump_sync_version(conn)
+    conn.commit()
+    conn.close()
+    return {"success": True, "message": "Mesa desactivada"}
+
+
+@app.get("/api/tables/{table_id}/order")
+def get_table_order(table_id: int, request: Request):
+    get_current_user(request)
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+    table = cursor.fetchone()
+    if not table:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+    cursor.execute("""
+        SELECT * FROM table_orders
+        WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')
+        ORDER BY id DESC LIMIT 1
+    """, (table_id,))
+    ord_row = cursor.fetchone()
+    order_detail = build_table_order_detail(cursor, ord_row)
+    conn.close()
+    return {"table": dict(table), "order": order_detail}
+
+
+@app.post("/api/tables/{table_id}/open")
+def open_table(table_id: int, req: TableOpenRequest, request: Request):
+    cur_user = get_current_user(request)
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+    table = cursor.fetchone()
+    if not table:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+    cursor.execute("""
+        SELECT * FROM table_orders
+        WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')
+        ORDER BY id DESC LIMIT 1
+    """, (table_id,))
+    existing = cursor.fetchone()
+    if existing:
+        order_detail = build_table_order_detail(cursor, existing)
+        conn.close()
+        return {"success": True, "table": dict(table), "order": order_detail}
+
+    cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM table_orders")
+    next_id = cursor.fetchone()[0]
+    order_no = f"ORD-{1000 + next_id}"
+
+    cursor.execute("""
+        INSERT INTO table_orders (order_no, table_id, waiter_id, waiter_name, customer_name, guests, status, notes, opened_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'ABIERTA', ?, datetime('now', 'localtime'))
+    """, (
+        order_no,
+        table_id,
+        cur_user["id"],
+        cur_user["full_name"],
+        (req.customer_name or "").strip(),
+        max(1, req.guests),
+        (req.notes or "").strip()
+    ))
+    new_order_id = cursor.lastrowid
+    cursor.execute("UPDATE restaurant_tables SET status = 'OCUPADA', reservation_note = '' WHERE id = ?", (table_id,))
+    bump_sync_version(conn)
+    conn.commit()
+
+    cursor.execute("SELECT * FROM table_orders WHERE id = ?", (new_order_id,))
+    order_detail = build_table_order_detail(cursor, cursor.fetchone())
+    cursor.execute("SELECT * FROM restaurant_tables WHERE id = ?", (table_id,))
+    updated_table = dict(cursor.fetchone())
+    conn.close()
+
+    log_audit("MESA_ABIERTA", "Mesas", f"Abrió {updated_table['name']} ({order_no}) para {req.guests} personas", user=cur_user, request=request)
+    return {"success": True, "table": updated_table, "order": order_detail}
+
+
+@app.post("/api/tables/{table_id}/items")
+def add_items_to_table(table_id: int, req: TableAddItemsRequest, request: Request):
+    cur_user = get_current_user(request)
+    if not req.items:
+        raise HTTPException(status_code=400, detail="Debe incluir al menos un plato o bebida.")
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+        table = cursor.fetchone()
+        if not table:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+        cursor.execute("""
+            SELECT * FROM table_orders
+            WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')
+            ORDER BY id DESC LIMIT 1
+        """, (table_id,))
+        order = cursor.fetchone()
+
+        if not order:
+            cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM table_orders")
+            next_id = cursor.fetchone()[0]
+            order_no = f"ORD-{1000 + next_id}"
+            cursor.execute("""
+                INSERT INTO table_orders (order_no, table_id, waiter_id, waiter_name, customer_name, guests, status, notes, opened_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'ABIERTA', ?, datetime('now', 'localtime'))
+            """, (
+                order_no,
+                table_id,
+                cur_user["id"],
+                cur_user["full_name"],
+                (req.customer_name or "").strip(),
+                max(1, req.guests or 2),
+                (req.order_notes or "").strip()
+            ))
+            order_id = cursor.lastrowid
+        else:
+            order_id = order["id"]
+            order_no = order["order_no"]
+            # Update metadata if provided
+            upd_fields = []
+            upd_params = []
+            if req.guests is not None:
+                upd_fields.append("guests = ?")
+                upd_params.append(max(1, req.guests))
+            if req.customer_name is not None and req.customer_name.strip():
+                upd_fields.append("customer_name = ?")
+                upd_params.append(req.customer_name.strip())
+            if order["status"] == "CUENTA_SOLICITADA":
+                upd_fields.append("status = 'ABIERTA'")
+            if upd_fields:
+                upd_params.append(order_id)
+                cursor.execute(f"UPDATE table_orders SET {', '.join(upd_fields)} WHERE id = ?", upd_params)
+
+        cursor.execute("UPDATE restaurant_tables SET status = 'OCUPADA', reservation_note = '' WHERE id = ?", (table_id,))
+
+        cursor.execute("SELECT COALESCE(MAX(round_no), 0) + 1 FROM table_order_items WHERE table_order_id = ?", (order_id,))
+        round_no = cursor.fetchone()[0]
+
+        added_summary = []
+        for it in req.items:
+            if it.quantity <= 0:
+                raise HTTPException(status_code=400, detail="La cantidad de cada ítem debe ser mayor a 0.")
+            cursor.execute("SELECT * FROM products WHERE id = ?", (it.product_id,))
+            prod = cursor.fetchone()
+            if not prod:
+                raise HTTPException(status_code=404, detail=f"Producto ID {it.product_id} no existe")
+            if not prod["is_available"]:
+                raise HTTPException(status_code=400, detail=f"'{prod['name']}' está marcado como agotado/suspendido en la carta.")
+            if prod["track_stock"] == 1:
+                if prod["stock_current"] < it.quantity:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Stock insuficiente para '{prod['name']}'. Disponible: {prod['stock_current']}, solicitado: {it.quantity}"
+                    )
+                cursor.execute("UPDATE products SET stock_current = stock_current - ? WHERE id = ?", (it.quantity, prod["id"]))
+
+            sub_sale = prod["sale_price"] * it.quantity
+            cursor.execute("""
+                INSERT INTO table_order_items (
+                    table_order_id, product_id, product_name, prep_station, round_no,
+                    quantity, unit_cost, unit_price, subtotal_sale, item_notes,
+                    prep_status, added_by, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, datetime('now', 'localtime'))
+            """, (
+                order_id,
+                prod["id"],
+                prod["name"],
+                prod["prep_station"] or "Cocina",
+                round_no,
+                it.quantity,
+                prod["cost_price"],
+                prod["sale_price"],
+                sub_sale,
+                (it.item_notes or "").strip(),
+                cur_user["full_name"]
+            ))
+            added_summary.append(f"{it.quantity}x {prod['name']}")
+
+        if not added_summary:
+            raise HTTPException(status_code=400, detail="No hay cantidades válidas para agregar.")
+
+        bump_sync_version(conn)
+        conn.commit()
+
+        cursor.execute("SELECT * FROM table_orders WHERE id = ?", (order_id,))
+        order_detail = build_table_order_detail(cursor, cursor.fetchone())
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ?", (table_id,))
+        updated_table = dict(cursor.fetchone())
+
+        log_audit(
+            "COMANDA_ENVIADA",
+            "Mesas",
+            f"Ronda #{round_no} en {updated_table['name']} ({order_no}): {', '.join(added_summary)}",
+            user=cur_user,
+            request=request
+        )
+
+        return {
+            "success": True,
+            "round_no": round_no,
+            "table": updated_table,
+            "order": order_detail,
+            "message": f"Pedido Ronda #{round_no} enviado a Cocina/Barra para {updated_table['name']}"
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+
+@app.put("/api/table-items/{item_id}/status")
+def update_table_item_status(item_id: int, req: TableItemStatusUpdate, request: Request):
+    cur_user = get_current_user(request)
+    new_status = req.prep_status.strip().upper()
+    if new_status not in ["PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO", "CANCELADO"]:
+        raise HTTPException(status_code=400, detail="Estado de preparación inválido.")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            SELECT toi.*, p.track_stock, t.name as table_name
+            FROM table_order_items toi
+            JOIN products p ON toi.product_id = p.id
+            JOIN table_orders to2 ON toi.table_order_id = to2.id
+            JOIN restaurant_tables t ON to2.table_id = t.id
+            WHERE toi.id = ?
+        """, (item_id,))
+        item = cursor.fetchone()
+        if not item:
+            raise HTTPException(status_code=404, detail="Ítem de comanda no encontrado")
+
+        if item["prep_status"] == "CANCELADO":
+            raise HTTPException(status_code=400, detail="Este ítem ya fue cancelado anteriormente.")
+
+        if new_status == "CANCELADO":
+            # Waiter can cancel only while PENDIENTE; admin/cajero anytime before checkout
+            if cur_user["role"] == "mesero" and item["prep_status"] != "PENDIENTE":
+                raise HTTPException(status_code=403, detail="El plato ya está en preparación. Solicita a Caja o Admin para anularlo.")
+            if item["track_stock"] == 1:
+                cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (item["quantity"], item["product_id"]))
+            log_audit("ITEM_CANCELADO", "Cocina & Barra", f"Anuló {item['quantity']}x {item['product_name']} de {item['table_name']}", user=cur_user, request=request)
+
+        ready_clause = ", ready_at = datetime('now', 'localtime')" if new_status == "LISTO" else ""
+        cursor.execute(f"UPDATE table_order_items SET prep_status = ?{ready_clause} WHERE id = ?", (new_status, item_id))
+        bump_sync_version(conn)
+        conn.commit()
+        return {"success": True, "item_id": item_id, "prep_status": new_status}
+    except HTTPException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@app.post("/api/tables/{table_id}/request-bill")
+def request_table_bill(table_id: int, request: Request):
+    cur_user = get_current_user(request)
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+    table = cursor.fetchone()
+    if not table:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+    cursor.execute("SELECT * FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA') ORDER BY id DESC LIMIT 1", (table_id,))
+    order = cursor.fetchone()
+    if not order:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Esta mesa no tiene una cuenta abierta.")
+
+    cursor.execute("UPDATE restaurant_tables SET status = 'CUENTA' WHERE id = ?", (table_id,))
+    cursor.execute("UPDATE table_orders SET status = 'CUENTA_SOLICITADA' WHERE id = ?", (order["id"],))
+    bump_sync_version(conn)
+    conn.commit()
+    conn.close()
+
+    log_audit("CUENTA_SOLICITADA", "Mesas", f"Mesero solicitó la cuenta para {table['name']} ({order['order_no']})", user=cur_user, request=request)
+    return {"success": True, "message": f"Cuenta solicitada para {table['name']}. Caja fue notificada."}
+
+
+@app.post("/api/tables/{table_id}/transfer")
+def transfer_table(table_id: int, req: TableTransferRequest, request: Request):
+    cur_user = get_current_user(request)
+    if table_id == req.target_table_id:
+        raise HTTPException(status_code=400, detail="Selecciona una mesa destino diferente.")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+        src_table = cursor.fetchone()
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (req.target_table_id,))
+        dst_table = cursor.fetchone()
+        if not src_table or not dst_table:
+            raise HTTPException(status_code=404, detail="Mesa origen o destino no encontrada")
+
+        cursor.execute("SELECT * FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA') ORDER BY id DESC LIMIT 1", (table_id,))
+        src_order = cursor.fetchone()
+        if not src_order:
+            raise HTTPException(status_code=400, detail="La mesa origen no tiene cuenta abierta.")
+
+        cursor.execute("SELECT id FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA')", (req.target_table_id,))
+        if cursor.fetchone():
+            raise HTTPException(status_code=400, detail=f"La mesa destino ({dst_table['name']}) ya está ocupada.")
+
+        new_table_status = "CUENTA" if src_order["status"] == "CUENTA_SOLICITADA" else "OCUPADA"
+        cursor.execute("UPDATE table_orders SET table_id = ? WHERE id = ?", (req.target_table_id, src_order["id"]))
+        cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
+        cursor.execute("UPDATE restaurant_tables SET status = ?, reservation_note = '' WHERE id = ?", (new_table_status, req.target_table_id))
+        bump_sync_version(conn)
+        conn.commit()
+
+        log_audit("MESA_TRASLADADA", "Mesas", f"Trasladó cuenta {src_order['order_no']} de {src_table['name']} a {dst_table['name']}", user=cur_user, request=request)
+        return {"success": True, "message": f"Cuenta trasladada de {src_table['name']} a {dst_table['name']}"}
+    except HTTPException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@app.post("/api/tables/{table_id}/cancel-order")
+def cancel_table_order(table_id: int, req: TableCancelRequest, request: Request):
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+        table = cursor.fetchone()
+        if not table:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+        cursor.execute("SELECT * FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA') ORDER BY id DESC LIMIT 1", (table_id,))
+        order = cursor.fetchone()
+        if not order:
+            raise HTTPException(status_code=400, detail="No hay orden abierta en esta mesa.")
+
+        cursor.execute("""
+            SELECT toi.*, p.track_stock
+            FROM table_order_items toi
+            JOIN products p ON toi.product_id = p.id
+            WHERE toi.table_order_id = ? AND toi.prep_status != 'CANCELADO'
+        """, (order["id"],))
+        items = cursor.fetchall()
+        for it in items:
+            if it["track_stock"] == 1:
+                cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
+
+        cursor.execute("UPDATE table_order_items SET prep_status = 'CANCELADO' WHERE table_order_id = ? AND prep_status != 'CANCELADO'", (order["id"],))
+        cursor.execute("UPDATE table_orders SET status = 'CANCELADA', closed_at = datetime('now', 'localtime'), notes = ? WHERE id = ?", (req.reason or "Cancelada", order["id"]))
+        cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
+        bump_sync_version(conn)
+        conn.commit()
+
+        log_audit("MESA_CANCELADA", "Mesas", f"Anuló cuenta abierta {order['order_no']} de {table['name']}. Motivo: {req.reason}", user=cur_user, request=request)
+        return {"success": True, "message": f"Cuenta de {table['name']} anulada y mesa liberada."}
+    except HTTPException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@app.post("/api/tables/{table_id}/checkout")
+def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))
+        table = cursor.fetchone()
+        if not table:
+            raise HTTPException(status_code=404, detail="Mesa no encontrada")
+
+        cursor.execute("SELECT * FROM table_orders WHERE table_id = ? AND status IN ('ABIERTA', 'CUENTA_SOLICITADA') ORDER BY id DESC LIMIT 1", (table_id,))
+        order = cursor.fetchone()
+        if not order:
+            raise HTTPException(status_code=400, detail="Esta mesa no tiene ninguna orden activa para cobrar.")
+
+        cursor.execute("""
+            SELECT * FROM table_order_items
+            WHERE table_order_id = ? AND prep_status != 'CANCELADO'
+            ORDER BY id ASC
+        """, (order["id"],))
+        order_items = cursor.fetchall()
+        if not order_items:
+            raise HTTPException(status_code=400, detail="La mesa no tiene ítems activos para cobrar (solo ítems cancelados o cuenta vacía).")
+
+        # Aggregate items by product_id for clean receipt & sale_items
+        agg = {}
+        subtotal_sale = 0.0
+        total_cost = 0.0
+        for it in order_items:
+            pid = it["product_id"]
+            sub_s = float(it["subtotal_sale"])
+            sub_c = float(it["unit_cost"]) * int(it["quantity"])
+            subtotal_sale += sub_s
+            total_cost += sub_c
+            if pid not in agg:
+                agg[pid] = {
+                    "product_id": pid,
+                    "product_name": it["product_name"],
+                    "quantity": int(it["quantity"]),
+                    "unit_cost": float(it["unit_cost"]),
+                    "unit_price": float(it["unit_price"]),
+                    "subtotal_sale": sub_s,
+                    "subtotal_cost": sub_c,
+                    "subtotal_profit": sub_s - sub_c
+                }
+            else:
+                agg[pid]["quantity"] += int(it["quantity"])
+                agg[pid]["subtotal_sale"] += sub_s
+                agg[pid]["subtotal_cost"] += sub_c
+                agg[pid]["subtotal_profit"] += (sub_s - sub_c)
+
+        sale_items_data = list(agg.values())
+        if (req.discount_amount or 0.0) < 0 or (req.tip_amount or 0.0) < 0 or req.iva_pct < 0 or req.impoconsumo_pct < 0:
+            raise HTTPException(status_code=400, detail="Propinas, descuentos e impuestos no pueden ser negativos.")
+        discount_amt = min(subtotal_sale, float(req.discount_amount or 0.0))
+        net_subtotal = max(0.0, subtotal_sale - discount_amt)
+        total_profit = net_subtotal - total_cost
+
+        tax_iva = round(net_subtotal * (req.iva_pct / 100.0), 2) if req.apply_iva else 0.0
+        tax_impoconsumo = round(net_subtotal * (req.impoconsumo_pct / 100.0), 2) if req.apply_impoconsumo else 0.0
+        tip_amt = float(req.tip_amount or 0.0)
+        total_final_sale = net_subtotal + tax_iva + tax_impoconsumo + tip_amt
+
+        cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM sales")
+        next_sale_id = cursor.fetchone()[0]
+        ticket_no = f"PP-{1000 + next_sale_id}"
+
+        cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+        active_cr = cursor.fetchone()
+        active_cr_id = active_cr["id"] if active_cr else None
+
+        seller_name = cur_user["full_name"]
+        waiter_name = order["waiter_name"]
+        notes_final = (req.notes or "").strip()
+        if order["customer_name"]:
+            notes_final = f"{order['customer_name']} | {notes_final}".strip(" |")
+
+        cursor.execute("""
+            INSERT INTO sales (
+                ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit,
+                notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct,
+                tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
+                table_id, table_name, waiter_name, order_type, tip_amount, discount_amount
+            )
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?)
+        """, (
+            ticket_no,
+            req.payment_method,
+            total_final_sale,
+            total_cost,
+            total_profit,
+            notes_final,
+            req.customer_email or "",
+            req.customer_phone or "",
+            subtotal_sale,
+            tax_iva,
+            req.iva_pct if req.apply_iva else 0.0,
+            tax_impoconsumo,
+            req.impoconsumo_pct if req.apply_impoconsumo else 0.0,
+            seller_name,
+            active_cr_id,
+            table["id"],
+            table["name"],
+            waiter_name,
+            tip_amt,
+            discount_amt
+        ))
+        sale_id = cursor.lastrowid
+
+        for sit in sale_items_data:
+            cursor.execute("""
+                INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_cost, unit_price, subtotal_sale, subtotal_cost, subtotal_profit)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                sale_id, sit["product_id"], sit["product_name"], sit["quantity"],
+                sit["unit_cost"], sit["unit_price"], sit["subtotal_sale"],
+                sit["subtotal_cost"], sit["subtotal_profit"]
+            ))
+
+        # Mark remaining pending/ready items delivered when table closes & mark order COBRADA
+        cursor.execute("""
+            UPDATE table_order_items
+            SET prep_status = 'ENTREGADO'
+            WHERE table_order_id = ? AND prep_status IN ('PENDIENTE', 'EN_PREPARACION', 'LISTO')
+        """, (order["id"],))
+        cursor.execute("""
+            UPDATE table_orders
+            SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', 'localtime')
+            WHERE id = ?
+        """, (sale_id, order["id"]))
+        cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
+
+        bump_sync_version(conn)
+        conn.commit()
+
+        log_audit(
+            "VENTA_REGISTRADA",
+            "Ventas",
+            f"Cobró {table['name']} (#{ticket_no}) por ${total_final_sale:,.0f} COP ({req.payment_method}) • Mesero: {waiter_name} • Cajero: {seller_name}",
+            user=cur_user,
+            request=request
+        )
+
+        return {
+            "success": True,
+            "sale_id": sale_id,
+            "ticket_no": ticket_no,
+            "table_name": table["name"],
+            "waiter_name": waiter_name,
+            "order_type": "Mesa",
+            "subtotal": subtotal_sale,
+            "discount_amount": discount_amt,
+            "tip_amount": tip_amt,
+            "tax_iva": tax_iva,
+            "tax_iva_pct": req.iva_pct if req.apply_iva else 0.0,
+            "tax_impoconsumo": tax_impoconsumo,
+            "tax_impoconsumo_pct": req.impoconsumo_pct if req.apply_impoconsumo else 0.0,
+            "total_sale": total_final_sale,
+            "total_profit": total_profit,
+            "seller_name": seller_name,
+            "items_count": len(sale_items_data),
+            "items": sale_items_data,
+            "sale_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "payment_method": req.payment_method,
+            "customer_email": req.customer_email or "",
+            "customer_phone": req.customer_phone or "",
+            "message": f"¡{table['name']} cobrada y liberada! Ticket #{ticket_no}"
+        }
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+
+# ----------------- ENDPOINTS: KITCHEN & BAR DISPLAY (KDS) -----------------
+@app.get("/api/kitchen/orders")
+def get_kitchen_orders(request: Request, station: str = "Todos", include_ready: bool = True):
+    get_current_user(request)
+    conn = get_db()
+    cursor = conn.cursor()
+
+    statuses = "('PENDIENTE', 'EN_PREPARACION', 'LISTO')" if include_ready else "('PENDIENTE', 'EN_PREPARACION')"
+    q = f"""
+        SELECT
+            toi.*,
+            to2.order_no, to2.table_id, to2.waiter_name, to2.customer_name, to2.guests,
+            t.name as table_name, t.code as table_code, t.zone as table_zone
+        FROM table_order_items toi
+        JOIN table_orders to2 ON toi.table_order_id = to2.id
+        JOIN restaurant_tables t ON to2.table_id = t.id
+        WHERE to2.status IN ('ABIERTA', 'CUENTA_SOLICITADA')
+          AND toi.prep_status IN {statuses}
+    """
+    params = []
+    if station and station != "Todos":
+        q += " AND toi.prep_station = ?"
+        params.append(station)
+    q += " ORDER BY toi.created_at ASC, toi.id ASC"
+
+    cursor.execute(q, params)
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+
+    # Group by (table_order_id, round_no) so each round becomes a clear kitchen/bar ticket
+    tickets_map = {}
+    for r in rows:
+        key = f"{r['table_order_id']}_R{r['round_no']}"
+        if key not in tickets_map:
+            tickets_map[key] = {
+                "ticket_key": key,
+                "table_order_id": r["table_order_id"],
+                "order_no": r["order_no"],
+                "round_no": r["round_no"],
+                "table_id": r["table_id"],
+                "table_name": r["table_name"],
+                "table_code": r["table_code"],
+                "table_zone": r["table_zone"],
+                "waiter_name": r["waiter_name"],
+                "customer_name": r["customer_name"],
+                "guests": r["guests"],
+                "created_at": r["created_at"],
+                "elapsed_minutes": calc_elapsed_minutes(r["created_at"]),
+                "items": []
+            }
+        tickets_map[key]["items"].append({
+            "id": r["id"],
+            "product_id": r["product_id"],
+            "product_name": r["product_name"],
+            "prep_station": r["prep_station"],
+            "quantity": r["quantity"],
+            "item_notes": r["item_notes"],
+            "prep_status": r["prep_status"],
+            "added_by": r["added_by"],
+            "created_at": r["created_at"]
+        })
+
+    return list(tickets_map.values())
+
+
+# ----------------- ENDPOINTS: DIRECT POS SALES (MOSTRADOR / PARA LLEVAR) -----------------
+@app.post("/api/sales")
+def create_sale(sale: SaleCreate, request: Request):
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    if not sale.items:
+        raise HTTPException(status_code=400, detail="El carrito no tiene productos")
+
+    conn = get_db()
+    cursor = conn.cursor()
+
     try:
         cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM sales")
         next_id = cursor.fetchone()[0]
-        ticket_no = f"T-{1000 + next_id}"
-        
+        ticket_no = f"PP-{1000 + next_id}"
+
         subtotal_sale = 0.0
         total_cost = 0.0
         sale_items_data = []
-        
+
         for item in sale.items:
+            if item.quantity <= 0:
+                raise HTTPException(status_code=400, detail="La cantidad de cada producto debe ser mayor a 0.")
             cursor.execute("SELECT * FROM products WHERE id = ?", (item.product_id,))
             prod = cursor.fetchone()
             if not prod:
                 raise HTTPException(status_code=404, detail=f"Producto con ID {item.product_id} no existe")
-                
-            if prod["stock_current"] < item.quantity:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Stock insuficiente para '{prod['name']}'. Disponible: {prod['stock_current']}, solicitado: {item.quantity}"
-                )
-                
+            if not prod["is_available"]:
+                raise HTTPException(status_code=400, detail=f"'{prod['name']}' está marcado como no disponible hoy.")
+
+            if prod["track_stock"] == 1:
+                if prod["stock_current"] < item.quantity:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Stock insuficiente para '{prod['name']}'. Disponible: {prod['stock_current']}, solicitado: {item.quantity}"
+                    )
+                cursor.execute("UPDATE products SET stock_current = stock_current - ? WHERE id = ?", (item.quantity, prod["id"]))
+
             sub_sale = prod["sale_price"] * item.quantity
             sub_cost = prod["cost_price"] * item.quantity
             sub_profit = sub_sale - sub_cost
-            
+
             subtotal_sale += sub_sale
             total_cost += sub_cost
-            
+
             sale_items_data.append({
                 "product_id": prod["id"],
                 "product_name": prod["name"],
@@ -847,36 +1854,33 @@ def create_sale(sale: SaleCreate, request: Request):
                 "subtotal_cost": sub_cost,
                 "subtotal_profit": sub_profit
             })
-            
-            # Decrement stock
-            cursor.execute(
-                "UPDATE products SET stock_current = stock_current - ? WHERE id = ?",
-                (item.quantity, prod["id"])
-            )
-            
-        total_profit = subtotal_sale - total_cost
 
-        # Calculate optional taxes (Colombia IVA & Impoconsumo)
-        tax_iva = round(subtotal_sale * (sale.iva_pct / 100.0), 2) if sale.apply_iva else 0.0
-        tax_impoconsumo = round(subtotal_sale * (sale.impoconsumo_pct / 100.0), 2) if sale.apply_impoconsumo else 0.0
-        total_final_sale = subtotal_sale + tax_iva + tax_impoconsumo
+        if (sale.discount_amount or 0.0) < 0 or (sale.tip_amount or 0.0) < 0 or sale.iva_pct < 0 or sale.impoconsumo_pct < 0:
+            raise HTTPException(status_code=400, detail="Propinas, descuentos e impuestos no pueden ser negativos.")
+        discount_amt = min(subtotal_sale, float(sale.discount_amount or 0.0))
+        net_subtotal = max(0.0, subtotal_sale - discount_amt)
+        total_profit = net_subtotal - total_cost
 
-        user = get_optional_user(request)
-        seller = user["full_name"] if user else (sale.seller_name or "Vendedor")
-        
-        # Get active cash register if open
+        tax_iva = round(net_subtotal * (sale.iva_pct / 100.0), 2) if sale.apply_iva else 0.0
+        tax_impoconsumo = round(net_subtotal * (sale.impoconsumo_pct / 100.0), 2) if sale.apply_impoconsumo else 0.0
+        tip_amt = float(sale.tip_amount or 0.0)
+        total_final_sale = net_subtotal + tax_iva + tax_impoconsumo + tip_amt
+
+        seller = cur_user["full_name"] if cur_user else (sale.seller_name or "Cajero")
+        order_type = (sale.order_type or "Mostrador").strip()
+
         cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
         active_cr = cursor.fetchone()
         active_cr_id = active_cr["id"] if active_cr else None
 
-        # Insert Sale record
         cursor.execute("""
             INSERT INTO sales (
-                ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, 
-                notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct, 
-                tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id
+                ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit,
+                notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct,
+                tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
+                table_name, waiter_name, order_type, tip_amount, discount_amount
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?)
         """, (
             ticket_no,
             sale.payment_method,
@@ -892,44 +1896,44 @@ def create_sale(sale: SaleCreate, request: Request):
             tax_impoconsumo,
             sale.impoconsumo_pct if sale.apply_impoconsumo else 0.0,
             seller,
-            active_cr_id
+            active_cr_id,
+            order_type,
+            tip_amt,
+            discount_amt
         ))
         sale_id = cursor.lastrowid
-        
-        # Insert Sale Items
+
         for sit in sale_items_data:
             cursor.execute("""
                 INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_cost, unit_price, subtotal_sale, subtotal_cost, subtotal_profit)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                sale_id,
-                sit["product_id"],
-                sit["product_name"],
-                sit["quantity"],
-                sit["unit_cost"],
-                sit["unit_price"],
-                sit["subtotal_sale"],
-                sit["subtotal_cost"],
-                sit["subtotal_profit"]
+                sale_id, sit["product_id"], sit["product_name"], sit["quantity"],
+                sit["unit_cost"], sit["unit_price"], sit["subtotal_sale"],
+                sit["subtotal_cost"], sit["subtotal_profit"]
             ))
-            
+
+        bump_sync_version(conn)
         conn.commit()
 
-        # Registrar auditoría de la venta
-        sale_user = get_optional_user(request)
         log_audit(
             "VENTA_REGISTRADA",
             "Ventas",
-            f"Venta #{ticket_no} cobrada por ${total_final_sale:,.0f} COP ({sale.payment_method}) con {len(sale_items_data)} ítem(s) - Atendido por {seller}",
-            user=sale_user,
+            f"Venta #{ticket_no} ({order_type}) cobrada por ${total_final_sale:,.0f} COP ({sale.payment_method}) - Atendido por {seller}",
+            user=cur_user,
             request=request
         )
-        
+
         return {
             "success": True,
             "sale_id": sale_id,
             "ticket_no": ticket_no,
+            "table_name": "",
+            "waiter_name": "",
+            "order_type": order_type,
             "subtotal": subtotal_sale,
+            "discount_amount": discount_amt,
+            "tip_amount": tip_amt,
             "tax_iva": tax_iva,
             "tax_iva_pct": sale.iva_pct if sale.apply_iva else 0.0,
             "tax_impoconsumo": tax_impoconsumo,
@@ -947,18 +1951,18 @@ def create_sale(sale: SaleCreate, request: Request):
         }
     except HTTPException:
         conn.rollback()
-        conn.close()
         raise
     except Exception as e:
         conn.rollback()
-        conn.close()
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         conn.close()
 
-# Obtener detalle completo de una venta
+
 @app.get("/api/sales/{sale_id}")
-def get_sale(sale_id: int):
+def get_sale(sale_id: int, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    is_admin = user.get("role") == "superadmin"
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM sales WHERE id = ?", (sale_id,))
@@ -966,118 +1970,119 @@ def get_sale(sale_id: int):
     if not sale:
         conn.close()
         raise HTTPException(status_code=404, detail="Venta no encontrada")
-    
+
     sale_data = dict(sale)
     cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (sale_id,))
     sale_data["items"] = [dict(r) for r in cursor.fetchall()]
+    if not is_admin:
+        sale_data["total_cost"] = 0.0
+        sale_data["total_profit"] = 0.0
+        for it in sale_data["items"]:
+            it["unit_cost"] = 0.0
+            it["subtotal_cost"] = 0.0
+            it["subtotal_profit"] = 0.0
     if not sale_data.get("subtotal") or sale_data["subtotal"] == 0:
         sale_data["subtotal"] = sale_data["total_sale"]
     conn.close()
     return sale_data
 
-# DEVOLUCIÓN / ANULACIÓN DE VENTA COBRADA
+
 @app.post("/api/sales/{sale_id}/refund")
 def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    
+
     try:
         cursor.execute("SELECT * FROM sales WHERE id = ?", (sale_id,))
         sale = cursor.fetchone()
         if not sale:
             raise HTTPException(status_code=404, detail="La venta no existe")
-            
         if sale["status"] == "Devuelta":
             raise HTTPException(status_code=400, detail="Esta venta ya fue devuelta / anulada anteriormente")
-            
-        cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (sale_id,))
+
+        cursor.execute("""
+            SELECT si.*, p.track_stock
+            FROM sale_items si
+            LEFT JOIN products p ON si.product_id = p.id
+            WHERE si.sale_id = ?
+        """, (sale_id,))
         items = cursor.fetchall()
-        
+
         restored_items = []
         for it in items:
-            cursor.execute("""
-                UPDATE products 
-                SET stock_current = stock_current + ? 
-                WHERE id = ?
-            """, (it["quantity"], it["product_id"]))
-            restored_items.append(f"{it['product_name']} (+{it['quantity']})")
-            
+            if it["track_stock"] == 1:
+                cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
+                restored_items.append(f"{it['product_name']} (+{it['quantity']})")
+
         cursor.execute("""
-            UPDATE sales 
-            SET status = 'Devuelta', 
-                refund_date = datetime('now', 'localtime'),
-                refund_reason = ?
+            UPDATE sales
+            SET status = 'Devuelta', refund_date = datetime('now', 'localtime'), refund_reason = ?
             WHERE id = ?
         """, (refund.reason or "Devolución de venta a solicitud del cliente", sale_id))
-        
+
+        bump_sync_version(conn)
         conn.commit()
 
-        # Registrar auditoría de la devolución
-        cur_user = get_current_user(request, required_role="superadmin")
         log_audit(
             "VENTA_DEVUELTA",
             "Ventas",
-            f"Super Admin autorizó devolución de venta #{sale['ticket_no']} por ${sale['total_sale']:,.0f} COP. Motivo: {refund.reason or 'Devolución de venta a solicitud del cliente'}",
+            f"Super Admin autorizó devolución de venta #{sale['ticket_no']} por ${sale['total_sale']:,.0f} COP. Motivo: {refund.reason}",
             user=cur_user,
             request=request
         )
-        
+
+        stock_msg = f" Stock restaurado: {', '.join(restored_items)}." if restored_items else ""
         return {
             "success": True,
-            "message": f"Venta {sale['ticket_no']} devuelta exitosamente. Se reincorporaron al stock: {', '.join(restored_items)}.",
+            "message": f"Venta {sale['ticket_no']} anulada exitosamente.{stock_msg}",
             "refunded_amount": sale["total_sale"],
             "ticket_no": sale["ticket_no"]
         }
     except HTTPException:
         conn.rollback()
-        conn.close()
         raise
     except Exception as e:
         conn.rollback()
-        conn.close()
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         conn.close()
 
-# ENVÍO DE FACTURA ELECTRÓNICA POR CORREO
+
 @app.post("/api/sales/{sale_id}/send-email")
-def send_sale_email(sale_id: int, req: EmailInvoiceRequest):
+def send_sale_email(sale_id: int, req: EmailInvoiceRequest, request: Request):
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     conn = get_db()
     cursor = conn.cursor()
-    
     cursor.execute("SELECT * FROM sales WHERE id = ?", (sale_id,))
     sale = cursor.fetchone()
     if not sale:
         conn.close()
         raise HTTPException(status_code=404, detail="Venta no encontrada")
-        
+
     email = req.email.strip()
     if not email or "@" not in email:
         conn.close()
         raise HTTPException(status_code=400, detail="Dirección de correo electrónico inválida")
-        
+
     cursor.execute("UPDATE sales SET customer_email = ? WHERE id = ?", (email, sale_id))
     conn.commit()
     conn.close()
-    
-    # En entorno de producción local genera el comprobante digital y lo despacha
-    return {
-        "success": True,
-        "email": email,
-        "message": f"Comprobante digital y factura #{sale['ticket_no']} enviada exitosamente a: {email}"
-    }
+
+    log_audit("FACTURA_CORREO", "Ventas", f"Registró correo '{email}' en ticket #{sale['ticket_no']}", user=cur_user, request=request)
+    return {"success": True, "email": email, "message": f"Comprobante digital y factura #{sale['ticket_no']} enviada a: {email}"}
+
 
 @app.get("/api/sales")
 def list_sales(request: Request, limit: int = 100):
-    user = get_optional_user(request)
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     is_admin = bool(user and user.get("role") == "superadmin")
 
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM sales ORDER BY id DESC LIMIT ?", (limit,))
     sales = [dict(r) for r in cursor.fetchall()]
-    
+
     for s in sales:
         cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (s["id"],))
         s["items"] = [dict(it) for it in cursor.fetchall()]
@@ -1088,25 +2093,27 @@ def list_sales(request: Request, limit: int = 100):
                 it["unit_cost"] = 0.0
                 it["subtotal_cost"] = 0.0
                 it["subtotal_profit"] = 0.0
-        
+
     conn.close()
     return sales
+
 
 # ----------------- ENDPOINTS: PURCHASES -----------------
 @app.post("/api/purchases")
 def create_purchase(pur: PurchaseCreate, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
+    if pur.quantity <= 0 or pur.unit_cost < 0 or not pur.supplier.strip():
+        raise HTTPException(status_code=400, detail="Proveedor válido, cantidad > 0 y costo >= 0 son obligatorios.")
     conn = get_db()
     cursor = conn.cursor()
-    
+
     cursor.execute("SELECT * FROM products WHERE id = ?", (pur.product_id,))
     prod = cursor.fetchone()
     if not prod:
         conn.close()
         raise HTTPException(status_code=404, detail="Producto no encontrado")
-        
+
     total_cost = pur.quantity * pur.unit_cost
-    
     cursor.execute("""
         INSERT INTO purchases (invoice_no, purchase_date, supplier, product_id, product_name, quantity, unit_cost, total_cost, payment_method, payment_status)
         VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1121,19 +2128,17 @@ def create_purchase(pur: PurchaseCreate, request: Request):
         pur.payment_method,
         pur.payment_status
     ))
-    
-    cursor.execute("""
-        UPDATE products 
-        SET stock_current = stock_current + ?, cost_price = ?
-        WHERE id = ?
-    """, (pur.quantity, pur.unit_cost, pur.product_id))
-    
+
+    cursor.execute("UPDATE products SET stock_current = stock_current + ?, cost_price = ? WHERE id = ?", (pur.quantity, pur.unit_cost, pur.product_id))
+    bump_sync_version(conn)
     conn.commit()
     conn.close()
     return {"success": True, "message": f"Compra registrada. Se sumaron {pur.quantity} unidades a '{prod['name']}'."}
 
+
 @app.get("/api/purchases")
-def list_purchases(limit: int = 50):
+def list_purchases(request: Request, limit: int = 50):
+    get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM purchases ORDER BY id DESC LIMIT ?", (limit,))
@@ -1141,9 +2146,11 @@ def list_purchases(limit: int = 50):
     conn.close()
     return purchases
 
+
 # ----------------- ENDPOINTS: EXPENSES -----------------
 @app.get("/api/expenses")
-def list_expenses(limit: int = 50):
+def list_expenses(request: Request, limit: int = 50):
+    get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM expenses ORDER BY id DESC LIMIT ?", (limit,))
@@ -1151,19 +2158,24 @@ def list_expenses(limit: int = 50):
     conn.close()
     return expenses
 
+
 @app.post("/api/expenses")
 def create_expense(exp: ExpenseCreate, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
+    if exp.amount <= 0 or not exp.concept.strip():
+        raise HTTPException(status_code=400, detail="Concepto obligatorio y monto mayor a 0.")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
         INSERT INTO expenses (expense_date, category, concept, amount, payment_method, recipient)
         VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?)
-    """, (exp.category, exp.concept, exp.amount, exp.payment_method, exp.recipient or ""))
+    """, (exp.category, exp.concept.strip(), exp.amount, exp.payment_method, exp.recipient or ""))
     conn.commit()
     new_id = cursor.lastrowid
     conn.close()
+    log_audit("GASTO_REGISTRADO", "Gastos", f"{exp.category}: {exp.concept.strip()} por ${exp.amount:,.0f} COP", user=cur_user, request=request)
     return {"success": True, "id": new_id, "message": "Gasto operativo registrado"}
+
 
 @app.delete("/api/expenses/{expense_id}")
 def delete_expense(expense_id: int, request: Request):
@@ -1175,70 +2187,67 @@ def delete_expense(expense_id: int, request: Request):
     conn.close()
     return {"success": True, "message": "Gasto eliminado"}
 
+
 # ----------------- EXPORT TO EXCEL -----------------
 @app.get("/api/export/excel")
 def export_excel(request: Request):
     get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    
+
     wb = openpyxl.Workbook()
     f_header = Font(name="Segoe UI", size=11, bold=True, color="FFFFFF")
-    fill_header = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
-    
-    # 1. Sheet Inventario
+    fill_header = PatternFill(start_color="0F293A", end_color="0F293A", fill_type="solid")
+
+    # 1. Sheet Carta & Inventario
     ws1 = wb.active
-    ws1.title = "Inventario COP"
-    headers1 = ["Código", "Producto", "Categoría", "Presentación", "Stock Actual", "Stock Mínimo", "Costo (COP)", "Precio Venta (COP)", "Margen Unitario (COP)", "Margen %", "Valor Total Stock (COP)"]
+    ws1.title = "Carta e Inventario COP"
+    headers1 = ["Código", "Plato / Producto", "Categoría", "Estación", "Control Stock", "Stock Actual", "Costo (COP)", "Precio Venta (COP)", "Margen Unitario (COP)", "Margen %"]
     ws1.append(headers1)
     for col_num in range(1, len(headers1) + 1):
         cell = ws1.cell(row=1, column=col_num)
         cell.font = f_header
         cell.fill = fill_header
-        
+
     cursor.execute("SELECT * FROM products ORDER BY category, name")
     for r in cursor.fetchall():
         profit = r["sale_price"] - r["cost_price"]
         margin_pct = (profit / r["sale_price"]) if r["sale_price"] > 0 else 0
-        stock_val = r["stock_current"] * r["cost_price"]
         ws1.append([
-            r["code"], r["name"], r["category"], r["presentation"],
-            r["stock_current"], r["stock_min"], r["cost_price"], r["sale_price"],
-            profit, margin_pct, stock_val
+            r["code"], r["name"], r["category"], r["prep_station"] or "Cocina",
+            "Sí (Unidad)" if r["track_stock"] else "Al momento",
+            r["stock_current"] if r["track_stock"] else "-",
+            r["cost_price"], r["sale_price"], profit, margin_pct
         ])
-        
+
     for row in range(2, ws1.max_row + 1):
         ws1.cell(row=row, column=7).number_format = '"$"#,##0'
         ws1.cell(row=row, column=8).number_format = '"$"#,##0'
         ws1.cell(row=row, column=9).number_format = '"$"#,##0'
         ws1.cell(row=row, column=10).number_format = '0.0%'
-        ws1.cell(row=row, column=11).number_format = '"$"#,##0'
-        
+
     # 2. Sheet Ventas
-    ws2 = wb.create_sheet(title="Ventas COP")
-    headers2 = ["Ticket", "Fecha", "Método de Pago", "Subtotal (COP)", "IVA 19% (COP)", "Impoconsumo 8% (COP)", "Total Venta (COP)", "Costo (COP)", "Ganancia Bruta (COP)", "Estado", "Vendedor", "Motivo Devolución", "Correo Cliente", "Notas"]
+    ws2 = wb.create_sheet(title="Ventas y Mesas COP")
+    headers2 = ["Ticket", "Fecha", "Tipo", "Mesa", "Mesero", "Cajero", "Método de Pago", "Subtotal (COP)", "Descuento (COP)", "IVA (COP)", "INC (COP)", "Propina (COP)", "Total Cobrado (COP)", "Costo (COP)", "Ganancia Bruta (COP)", "Estado", "Notas"]
     ws2.append(headers2)
     for col_num in range(1, len(headers2) + 1):
         cell = ws2.cell(row=1, column=col_num)
         cell.font = f_header
         cell.fill = fill_header
-        
+
     cursor.execute("SELECT * FROM sales ORDER BY id DESC")
     for r in cursor.fetchall():
         ws2.append([
-            r["ticket_no"], r["sale_date"], r["payment_method"],
-            r["subtotal"] or r["total_sale"], r["tax_iva"] or 0, r["tax_impoconsumo"] or 0,
+            r["ticket_no"], r["sale_date"], r["order_type"] or "Mostrador",
+            r["table_name"] or "-", r["waiter_name"] or "-", r["seller_name"] or "Cajero",
+            r["payment_method"], r["subtotal"] or r["total_sale"], r["discount_amount"] or 0,
+            r["tax_iva"] or 0, r["tax_impoconsumo"] or 0, r["tip_amount"] or 0,
             r["total_sale"], r["total_cost"], r["total_profit"],
-            r["status"] or "Completada", r["seller_name"] or "Vendedor",
-            r["refund_reason"] or "", r["customer_email"] or "", r["notes"] or ""
+            r["status"] or "Completada", r["notes"] or ""
         ])
     for row in range(2, ws2.max_row + 1):
-        ws2.cell(row=row, column=4).number_format = '"$"#,##0'
-        ws2.cell(row=row, column=5).number_format = '"$"#,##0'
-        ws2.cell(row=row, column=6).number_format = '"$"#,##0'
-        ws2.cell(row=row, column=7).number_format = '"$"#,##0'
-        ws2.cell(row=row, column=8).number_format = '"$"#,##0'
-        ws2.cell(row=row, column=9).number_format = '"$"#,##0'
+        for col_idx in [8, 9, 10, 11, 12, 13, 14, 15]:
+            ws2.cell(row=row, column=col_idx).number_format = '"$"#,##0'
 
     # 3. Sheet Gastos
     ws3 = wb.create_sheet(title="Gastos Operativos COP")
@@ -1248,38 +2257,37 @@ def export_excel(request: Request):
         cell = ws3.cell(row=1, column=col_num)
         cell.font = f_header
         cell.fill = fill_header
-        
+
     cursor.execute("SELECT * FROM expenses ORDER BY id DESC")
     for r in cursor.fetchall():
-        ws3.append([
-            r["expense_date"], r["category"], r["concept"],
-            r["amount"], r["payment_method"], r["recipient"]
-        ])
+        ws3.append([r["expense_date"], r["category"], r["concept"], r["amount"], r["payment_method"], r["recipient"]])
     for row in range(2, ws3.max_row + 1):
         ws3.cell(row=row, column=4).number_format = '"$"#,##0'
 
     for sheet in [ws1, ws2, ws3]:
         for col in sheet.columns:
-            max_len = max(len(str(cell.value or '')) for cell in col)
+            max_len = max(len(str(cell.value or "")) for cell in col)
             col_letter = openpyxl.utils.get_column_letter(col[0].column)
             sheet.column_dimensions[col_letter].width = max(max_len + 3, 12)
-            
+
     conn.close()
-    
+
     file_stream = io.BytesIO()
     wb.save(file_stream)
     file_stream.seek(0)
-    
-    filename = f"Reporte_Finanzas_Licores_COP_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+
+    filename = f"Reporte_Finanzas_Playa_Paisa_COP_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
     return StreamingResponse(
         file_stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
-# ----------------- CASH REGISTER & SHIFTS (APERTURA Y CIERRE DE CAJA) -----------------
+
+# ----------------- CASH REGISTER & SHIFTS -----------------
 @app.get("/api/cash-register/current")
-def get_current_cash_register():
+def get_current_cash_register(request: Request):
+    get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
@@ -1287,37 +2295,34 @@ def get_current_cash_register():
     if not reg:
         conn.close()
         return {"is_open": False, "register": None}
-    
+
     reg_id = reg["id"]
     opened_at = reg["opened_at"]
 
-    # Calculate real-time metrics
     cursor.execute("""
-        SELECT 
+        SELECT
             COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
             COALESCE(SUM(total_sale), 0) as total_sales,
             COUNT(*) as sales_count
-        FROM sales 
+        FROM sales
         WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
           AND status = 'Completada'
     """, (reg_id, opened_at))
     sales_stats = cursor.fetchone()
 
-    # Cash refunds
     cursor.execute("""
         SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
         FROM sales
         WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
-          AND status = 'Devuelta' AND payment_method = 'Efectivo'
+          AND status = 'Devuelta' AND payment_method LIKE '%Efectivo%'
     """, (reg_id, opened_at))
     refunds_row = cursor.fetchone()
     cash_refunds = refunds_row["cash_refunds"] if refunds_row else 0.0
 
-    # Manual cash movements (Ingresos / Retiros)
     cursor.execute("""
-        SELECT 
+        SELECT
             COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
             COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
         FROM cash_movements
@@ -1325,7 +2330,6 @@ def get_current_cash_register():
     """, (reg_id,))
     mov_stats = cursor.fetchone()
 
-    # Cash expenses during shift
     cursor.execute("""
         SELECT COALESCE(SUM(amount), 0) as cash_expenses
         FROM expenses
@@ -1334,9 +2338,8 @@ def get_current_cash_register():
     exp_row = cursor.fetchone()
     cash_expenses = exp_row["cash_expenses"] if exp_row else 0.0
 
-    # List of movements
     cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id DESC", (reg_id,))
-    movements = cursor.fetchall()
+    movements = [dict(r) for r in cursor.fetchall()]
     conn.close()
 
     cash_sales = sales_stats["cash_sales"] or 0.0
@@ -1344,10 +2347,8 @@ def get_current_cash_register():
     transfer_sales = sales_stats["transfer_sales"] or 0.0
     total_sales = sales_stats["total_sales"] or 0.0
     sales_count = sales_stats["sales_count"] or 0
-
     cash_in = mov_stats["cash_in"] or 0.0
     cash_out = mov_stats["cash_out"] or 0.0
-
     initial_cash = reg["initial_cash"] or 0.0
     expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
 
@@ -1374,41 +2375,39 @@ def get_current_cash_register():
         }
     }
 
+
 @app.post("/api/cash-register/open")
 def open_cash_register(data: CashRegisterOpen, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    if data.initial_cash < 0:
+        raise HTTPException(status_code=400, detail="La base inicial en efectivo no puede ser negativa.")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' LIMIT 1")
     if cursor.fetchone():
         conn.close()
         raise HTTPException(status_code=400, detail="Ya existe un turno de caja abierto. Ciérrelo antes de abrir uno nuevo.")
-    
-    user = get_optional_user(request)
-    opener = user["full_name"] if user else (data.opened_by or "Cajero")
 
+    opener = user["full_name"] if user else (data.opened_by or "Cajero")
     cursor.execute("""
         INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes)
         VALUES (datetime('now', 'localtime'), ?, ?, 'ABIERTA', ?)
     """, (opener, data.initial_cash, data.notes or ""))
     reg_id = cursor.lastrowid
     conn.commit()
-
-    log_audit(
-        action="APERTURA_CAJA",
-        module="Caja",
-        details=f"Apertura de turno de caja #{reg_id} con base de ${data.initial_cash:,.0f} COP",
-        user=user,
-        request=request
-    )
     conn.close()
+
+    log_audit("APERTURA_CAJA", "Caja", f"Apertura de turno de caja #{reg_id} con base de ${data.initial_cash:,.0f} COP", user=user, request=request)
     return {"success": True, "register_id": reg_id, "message": "Turno de caja abierto correctamente."}
+
 
 @app.post("/api/cash-register/movement")
 def add_cash_movement(data: CashMovementCreate, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     if data.amount <= 0:
         raise HTTPException(status_code=400, detail="El monto del movimiento debe ser mayor a 0")
     if data.movement_type not in ["INGRESO", "RETIRO"]:
-        raise HTTPException(status_code=400, detail="Tipo de movimiento no válido. Debe ser INGRESO o RETIRO")
+        raise HTTPException(status_code=400, detail="Tipo de movimiento no válido.")
 
     conn = get_db()
     cursor = conn.cursor()
@@ -1417,29 +2416,25 @@ def add_cash_movement(data: CashMovementCreate, request: Request):
     if not reg:
         conn.close()
         raise HTTPException(status_code=400, detail="No hay una caja abierta para registrar movimientos")
-    
-    user = get_optional_user(request)
-    author = user["full_name"] if user else (data.user_name or "Cajero")
 
+    author = user["full_name"] if user else (data.user_name or "Cajero")
     cursor.execute("""
         INSERT INTO cash_movements (cash_register_id, movement_type, amount, concept, user_name, created_at)
         VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))
     """, (reg["id"], data.movement_type, data.amount, data.concept.strip(), author))
     mov_id = cursor.lastrowid
     conn.commit()
-
-    log_audit(
-        action="MOVIMIENTO_CAJA",
-        module="Caja",
-        details=f"Movimiento de caja #{reg['id']}: {data.movement_type} por ${data.amount:,.0f} COP - Motivo: {data.concept}",
-        user=user,
-        request=request
-    )
     conn.close()
+
+    log_audit("MOVIMIENTO_CAJA", "Caja", f"Movimiento de caja #{reg['id']}: {data.movement_type} por ${data.amount:,.0f} COP - {data.concept}", user=user, request=request)
     return {"success": True, "movement_id": mov_id, "message": "Movimiento registrado con éxito."}
+
 
 @app.post("/api/cash-register/close")
 def close_cash_register(data: CashRegisterClose, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    if data.counted_cash < 0:
+        raise HTTPException(status_code=400, detail="El efectivo contado no puede ser negativo.")
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
@@ -1447,21 +2442,19 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     if not reg:
         conn.close()
         raise HTTPException(status_code=400, detail="No hay ningún turno de caja abierto para cerrar")
-    
+
     reg_id = reg["id"]
     opened_at = reg["opened_at"]
-    user = get_optional_user(request)
     closer = user["full_name"] if user else (data.closed_by or "Cajero")
 
-    # Real-time metrics
     cursor.execute("""
-        SELECT 
+        SELECT
             COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
             COALESCE(SUM(total_sale), 0) as total_sales,
             COUNT(*) as sales_count
-        FROM sales 
+        FROM sales
         WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
           AND status = 'Completada'
     """, (reg_id, opened_at))
@@ -1471,13 +2464,13 @@ def close_cash_register(data: CashRegisterClose, request: Request):
         SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
         FROM sales
         WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
-          AND status = 'Devuelta' AND payment_method = 'Efectivo'
+          AND status = 'Devuelta' AND payment_method LIKE '%Efectivo%'
     """, (reg_id, opened_at))
     refunds_row = cursor.fetchone()
     cash_refunds = refunds_row["cash_refunds"] if refunds_row else 0.0
 
     cursor.execute("""
-        SELECT 
+        SELECT
             COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
             COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
         FROM cash_movements
@@ -1498,11 +2491,9 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     transfer_sales = sales_stats["transfer_sales"] or 0.0
     total_sales = sales_stats["total_sales"] or 0.0
     sales_count = sales_stats["sales_count"] or 0
-
     cash_in = mov_stats["cash_in"] or 0.0
     cash_out = mov_stats["cash_out"] or 0.0
     initial_cash = reg["initial_cash"] or 0.0
-
     expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
     counted_cash = float(data.counted_cash)
     difference = counted_cash - expected_cash
@@ -1511,29 +2502,16 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     if data.notes:
         notes = f"{notes} | Cierre: {data.notes.strip()}".strip(" |")
 
-    # Mark all sales in shift with cash_register_id
+    cursor.execute("UPDATE sales SET cash_register_id = ? WHERE cash_register_id IS NULL AND sale_date >= ?", (reg_id, opened_at))
     cursor.execute("""
-        UPDATE sales SET cash_register_id = ?
-        WHERE (cash_register_id IS NULL AND sale_date >= ?)
-    """, (reg_id, opened_at))
-
-    cursor.execute("""
-        UPDATE cash_registers SET 
+        UPDATE cash_registers SET
             closed_at = datetime('now', 'localtime'),
             closed_by = ?,
             status = 'CERRADA',
-            cash_sales = ?,
-            card_sales = ?,
-            transfer_sales = ?,
-            cash_in = ?,
-            cash_out = ?,
-            cash_expenses = ?,
-            cash_refunds = ?,
-            expected_cash = ?,
-            counted_cash = ?,
-            difference = ?,
-            total_sales_count = ?,
-            notes = ?
+            cash_sales = ?, card_sales = ?, transfer_sales = ?,
+            cash_in = ?, cash_out = ?, cash_expenses = ?, cash_refunds = ?,
+            expected_cash = ?, counted_cash = ?, difference = ?,
+            total_sales_count = ?, notes = ?
         WHERE id = ?
     """, (
         closer, cash_sales, card_sales, transfer_sales,
@@ -1543,41 +2521,31 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     ))
     conn.commit()
 
-    log_audit(
-        action="CIERRE_CAJA",
-        module="Caja",
-        details=f"Cierre de turno #{reg_id} por {closer} - Esperado: ${expected_cash:,.0f}, Contado: ${counted_cash:,.0f}, Dif: ${difference:,.0f}",
-        user=user,
-        request=request
-    )
-
-    # Fetch closed record with movements for receipt
     cursor.execute("SELECT * FROM cash_registers WHERE id = ?", (reg_id,))
-    closed_reg = cursor.fetchone()
+    closed_reg = dict(cursor.fetchone())
     cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id ASC", (reg_id,))
-    movements = cursor.fetchall()
+    movements = [dict(r) for r in cursor.fetchall()]
     conn.close()
 
-    return {
-        "success": True,
-        "report": {
-            **closed_reg,
-            "total_sales": total_sales,
-            "movements": movements
-        }
-    }
+    log_audit("CIERRE_CAJA", "Caja", f"Cierre de turno #{reg_id} por {closer} - Esperado: ${expected_cash:,.0f}, Contado: ${counted_cash:,.0f}, Dif: ${difference:,.0f}", user=user, request=request)
+
+    return {"success": True, "report": {**closed_reg, "total_sales": total_sales, "movements": movements}}
+
 
 @app.get("/api/cash-register/history")
-def list_cash_register_history(limit: int = 50):
+def list_cash_register_history(request: Request, limit: int = 50):
+    get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM cash_registers WHERE status = 'CERRADA' ORDER BY id DESC LIMIT ?", (limit,))
-    rows = cursor.fetchall()
+    rows = [dict(r) for r in cursor.fetchall()]
     conn.close()
     return rows
 
+
 @app.get("/api/cash-register/{shift_id}/report")
-def get_shift_report(shift_id: int):
+def get_shift_report(shift_id: int, request: Request):
+    get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM cash_registers WHERE id = ?", (shift_id,))
@@ -1585,38 +2553,45 @@ def get_shift_report(shift_id: int):
     if not reg:
         conn.close()
         raise HTTPException(status_code=404, detail="Turno no encontrado")
-    
+
     cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id ASC", (shift_id,))
-    movements = cursor.fetchall()
+    movements = [dict(r) for r in cursor.fetchall()]
     conn.close()
 
-    total_sales = (reg["cash_sales"] or 0) + (reg["card_sales"] or 0) + (reg["transfer_sales"] or 0)
-    return {
-        **reg,
-        "total_sales": total_sales,
-        "movements": movements
-    }
+    reg_dict = dict(reg)
+    total_sales = (reg_dict["cash_sales"] or 0) + (reg_dict["card_sales"] or 0) + (reg_dict["transfer_sales"] or 0)
+    return {**reg_dict, "total_sales": total_sales, "movements": movements}
+
 
 # ----------------- SYSTEM INFO & NETWORK -----------------
 @app.get("/api/system-info")
 def get_system_info():
-    import socket
     local_ip = "127.0.0.1"
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(('8.8.8.8', 80))
+        s.connect(("8.8.8.8", 80))
         local_ip = s.getsockname()[0]
         s.close()
     except Exception:
-        pass
+        try:
+            hostname = socket.gethostname()
+            ips = socket.gethostbyname_ex(hostname)[2]
+            lan_ips = [ip for ip in ips if not ip.startswith("127.")]
+            if lan_ips:
+                local_ip = lan_ips[0]
+        except Exception:
+            pass
     return {
         "local_ip": local_ip,
         "port": 8000,
-        "wifi_url": f"http://{local_ip}:8000"
+        "wifi_url": f"http://{local_ip}:8000",
+        "restaurant": "Playa Paisa (@playa.paisa)"
     }
+
 
 # ----------------- SERVE FRONTEND -----------------
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
+
 
 @app.get("/", response_class=HTMLResponse)
 def serve_index():
@@ -1626,7 +2601,9 @@ def serve_index():
             return f.read()
     return "<h1>Frontend index.html no encontrado</h1>"
 
+
 if os.path.exists(FRONTEND_DIR):
+    app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIR, "assets")), name="assets")
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 
 if __name__ == "__main__":

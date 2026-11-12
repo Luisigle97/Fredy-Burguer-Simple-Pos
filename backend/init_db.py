@@ -2,18 +2,21 @@ import sqlite3
 import os
 import hashlib
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "licorera.db")
+DB_PATH = os.path.join(os.path.dirname(__file__), "playa_paisa.db")
+
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(f"licorera_salt_2026_{password.strip()}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"playa_paisa_salt_2026_{password.strip()}".encode("utf-8")).hexdigest()
+
 
 def init_database():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     cursor = conn.cursor()
-    
+
+    cursor.execute("PRAGMA journal_mode = WAL;")
     cursor.execute("PRAGMA foreign_keys = ON;")
-    
-    # 1. Products table
+
+    # 1. Products / Menu Items table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -21,16 +24,91 @@ def init_database():
         name TEXT NOT NULL,
         category TEXT NOT NULL,
         presentation TEXT NOT NULL,
+        prep_station TEXT DEFAULT 'Cocina',
+        track_stock INTEGER DEFAULT 1,
+        is_available INTEGER DEFAULT 1,
+        description TEXT DEFAULT '',
         stock_initial INTEGER DEFAULT 0,
         stock_current INTEGER DEFAULT 0,
         stock_min INTEGER DEFAULT 6,
         cost_price REAL NOT NULL,
         sale_price REAL NOT NULL,
+        image_url TEXT DEFAULT '',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
     """)
-    
-    # 2. Sales table
+
+    cursor.execute("PRAGMA table_info(products);")
+    p_cols = [col[1] for col in cursor.fetchall()]
+    if "image_url" not in p_cols:
+        cursor.execute("ALTER TABLE products ADD COLUMN image_url TEXT DEFAULT '';")
+    if "prep_station" not in p_cols:
+        cursor.execute("ALTER TABLE products ADD COLUMN prep_station TEXT DEFAULT 'Cocina';")
+    if "track_stock" not in p_cols:
+        cursor.execute("ALTER TABLE products ADD COLUMN track_stock INTEGER DEFAULT 1;")
+    if "is_available" not in p_cols:
+        cursor.execute("ALTER TABLE products ADD COLUMN is_available INTEGER DEFAULT 1;")
+    if "description" not in p_cols:
+        cursor.execute("ALTER TABLE products ADD COLUMN description TEXT DEFAULT '';")
+
+    # 2. Restaurant Tables table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS restaurant_tables (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        zone TEXT NOT NULL DEFAULT 'Zona Playa',
+        capacity INTEGER NOT NULL DEFAULT 4,
+        status TEXT NOT NULL DEFAULT 'LIBRE',
+        reservation_note TEXT DEFAULT '',
+        sort_order INTEGER DEFAULT 0,
+        is_active INTEGER DEFAULT 1
+    );
+    """)
+
+    # 3. Open/Closed Table Orders (Cuentas por Mesa)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS table_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_no TEXT UNIQUE NOT NULL,
+        table_id INTEGER NOT NULL,
+        waiter_id INTEGER,
+        waiter_name TEXT NOT NULL,
+        customer_name TEXT DEFAULT '',
+        guests INTEGER DEFAULT 2,
+        status TEXT NOT NULL DEFAULT 'ABIERTA',
+        notes TEXT DEFAULT '',
+        sale_id INTEGER,
+        opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        closed_at TIMESTAMP,
+        FOREIGN KEY (table_id) REFERENCES restaurant_tables(id)
+    );
+    """)
+
+    # 4. Table Order Items (Rondas & Estado de Cocina/Barra)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS table_order_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        table_order_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        product_name TEXT NOT NULL,
+        prep_station TEXT NOT NULL DEFAULT 'Cocina',
+        round_no INTEGER NOT NULL DEFAULT 1,
+        quantity INTEGER NOT NULL,
+        unit_cost REAL NOT NULL,
+        unit_price REAL NOT NULL,
+        subtotal_sale REAL NOT NULL,
+        item_notes TEXT DEFAULT '',
+        prep_status TEXT NOT NULL DEFAULT 'PENDIENTE',
+        added_by TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        ready_at TIMESTAMP,
+        FOREIGN KEY (table_order_id) REFERENCES table_orders(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id)
+    );
+    """)
+
+    # 5. Sales table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS sales (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,42 +121,52 @@ def init_database():
         notes TEXT,
         status TEXT DEFAULT 'Completada',
         refund_date TIMESTAMP,
-        refund_reason TEXT
+        refund_reason TEXT,
+        customer_email TEXT,
+        customer_phone TEXT,
+        subtotal REAL DEFAULT 0,
+        tax_iva REAL DEFAULT 0,
+        tax_iva_pct REAL DEFAULT 0,
+        tax_impoconsumo REAL DEFAULT 0,
+        tax_impoconsumo_pct REAL DEFAULT 0,
+        seller_name TEXT DEFAULT 'Super Admin',
+        cash_register_id INTEGER,
+        table_id INTEGER,
+        table_name TEXT DEFAULT '',
+        waiter_name TEXT DEFAULT '',
+        order_type TEXT DEFAULT 'Mostrador',
+        tip_amount REAL DEFAULT 0,
+        discount_amount REAL DEFAULT 0
     );
     """)
 
-    # Check and add columns if table already existed without them
-    cursor.execute("PRAGMA table_info(products);")
-    p_columns = [col[1] for col in cursor.fetchall()]
-    if "image_url" not in p_columns:
-        cursor.execute("ALTER TABLE products ADD COLUMN image_url TEXT;")
-
     cursor.execute("PRAGMA table_info(sales);")
-    columns = [col[1] for col in cursor.fetchall()]
-    if "status" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN status TEXT DEFAULT 'Completada';")
-    if "refund_date" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN refund_date TIMESTAMP;")
-    if "refund_reason" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN refund_reason TEXT;")
-    if "customer_email" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN customer_email TEXT;")
-    if "customer_phone" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN customer_phone TEXT;")
-    if "subtotal" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN subtotal REAL DEFAULT 0;")
-    if "tax_iva" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN tax_iva REAL DEFAULT 0;")
-    if "tax_iva_pct" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN tax_iva_pct REAL DEFAULT 0;")
-    if "tax_impoconsumo" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN tax_impoconsumo REAL DEFAULT 0;")
-    if "tax_impoconsumo_pct" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN tax_impoconsumo_pct REAL DEFAULT 0;")
-    if "seller_name" not in columns:
-        cursor.execute("ALTER TABLE sales ADD COLUMN seller_name TEXT DEFAULT 'Super Admin';")
-    
-    # 3. Sale items table
+    s_cols = [col[1] for col in cursor.fetchall()]
+    alter_sales = [
+        ("status", "TEXT DEFAULT 'Completada'"),
+        ("refund_date", "TIMESTAMP"),
+        ("refund_reason", "TEXT"),
+        ("customer_email", "TEXT"),
+        ("customer_phone", "TEXT"),
+        ("subtotal", "REAL DEFAULT 0"),
+        ("tax_iva", "REAL DEFAULT 0"),
+        ("tax_iva_pct", "REAL DEFAULT 0"),
+        ("tax_impoconsumo", "REAL DEFAULT 0"),
+        ("tax_impoconsumo_pct", "REAL DEFAULT 0"),
+        ("seller_name", "TEXT DEFAULT 'Super Admin'"),
+        ("cash_register_id", "INTEGER"),
+        ("table_id", "INTEGER"),
+        ("table_name", "TEXT DEFAULT ''"),
+        ("waiter_name", "TEXT DEFAULT ''"),
+        ("order_type", "TEXT DEFAULT 'Mostrador'"),
+        ("tip_amount", "REAL DEFAULT 0"),
+        ("discount_amount", "REAL DEFAULT 0"),
+    ]
+    for col_name, col_def in alter_sales:
+        if col_name not in s_cols:
+            cursor.execute(f"ALTER TABLE sales ADD COLUMN {col_name} {col_def};")
+
+    # 6. Sale items table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS sale_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,8 +183,8 @@ def init_database():
         FOREIGN KEY (product_id) REFERENCES products(id)
     );
     """)
-    
-    # 4. Purchases table
+
+    # 7. Purchases table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS purchases (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,8 +201,8 @@ def init_database():
         FOREIGN KEY (product_id) REFERENCES products(id)
     );
     """)
-    
-    # 5. Expenses table
+
+    # 8. Expenses table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS expenses (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -127,20 +215,20 @@ def init_database():
     );
     """)
 
-    # 6. Users table (Super Admin & Vendedor)
+    # 9. Users table (superadmin, vendedor/cajero, mesero)
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         full_name TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'vendedor',
+        role TEXT NOT NULL DEFAULT 'mesero',
         is_active INTEGER DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
     """)
 
-    # 7. Sessions table for persistent login tokens
+    # 10. Sessions table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
@@ -150,7 +238,7 @@ def init_database():
     );
     """)
 
-    # 8. Audit logs table for account and transaction history
+    # 11. Audit logs table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS audit_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -167,7 +255,7 @@ def init_database():
     );
     """)
 
-    # 9. Cash registers table (Apertura y Cierre de Caja / Turnos)
+    # 12. Cash registers table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS cash_registers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -192,7 +280,7 @@ def init_database():
     );
     """)
 
-    # 10. Cash movements table (Entradas y Salidas manuales de efectivo)
+    # 13. Cash movements table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS cash_movements (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -206,30 +294,139 @@ def init_database():
     );
     """)
 
-    # Ensure cash_register_id exists in sales
-    cursor.execute("PRAGMA table_info(sales);")
-    sales_cols = [col[1] for col in cursor.fetchall()]
-    if "cash_register_id" not in sales_cols:
-        cursor.execute("ALTER TABLE sales ADD COLUMN cash_register_id INTEGER;")
+    # 14. Sync metadata table for multi-device polling
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS sync_meta (
+        key TEXT PRIMARY KEY,
+        version INTEGER NOT NULL DEFAULT 1,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+    cursor.execute("INSERT OR IGNORE INTO sync_meta (key, version) VALUES ('global', 1)")
 
-    # Insert default users if not already created
-    cursor.execute("SELECT id FROM users WHERE username = 'admin'")
-    if not cursor.fetchone():
-        cursor.execute("""
-            INSERT INTO users (username, password_hash, full_name, role)
-            VALUES (?, ?, ?, ?)
-        """, ('admin', hash_password('admin123'), 'Super Administrador', 'superadmin'))
+    # Useful indexes
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_table_orders_status ON table_orders(table_id, status);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_table_items_status ON table_order_items(table_order_id, prep_status);")
 
-    cursor.execute("SELECT id FROM users WHERE username = 'vendedor'")
-    if not cursor.fetchone():
-        cursor.execute("""
-            INSERT INTO users (username, password_hash, full_name, role)
-            VALUES (?, ?, ?, ?)
-        """, ('vendedor', hash_password('vendedor123'), 'Vendedor de Turno', 'vendedor'))
+    # Default users
+    default_users = [
+        ("admin", "admin123", "Administrador Playa Paisa", "superadmin"),
+        ("cajero", "cajero123", "Cajero / Barra", "vendedor"),
+        ("mesero", "mesero123", "Carlos Mesero", "mesero"),
+        ("mesero2", "mesero123", "Laura Mesera", "mesero"),
+    ]
+    for uname, pwd, fname, role in default_users:
+        cursor.execute("SELECT id FROM users WHERE username = ?", (uname,))
+        if not cursor.fetchone():
+            cursor.execute("""
+                INSERT INTO users (username, password_hash, full_name, role, is_active)
+                VALUES (?, ?, ?, ?, 1)
+            """, (uname, hash_password(pwd), fname, role))
+
+    # Default tables if empty
+    cursor.execute("SELECT COUNT(*) FROM restaurant_tables")
+    if cursor.fetchone()[0] == 0:
+        default_tables = [
+            ("P1", "Mesa Playa 1", "Zona Playa", 4, 1),
+            ("P2", "Mesa Playa 2", "Zona Playa", 4, 2),
+            ("P3", "Mesa Playa 3", "Zona Playa", 6, 3),
+            ("P4", "Mesa Playa 4", "Zona Playa", 6, 4),
+            ("P5", "Carpa VIP 5", "Zona Playa", 8, 5),
+            ("P6", "Carpa VIP 6", "Zona Playa", 8, 6),
+            ("K1", "Kiosco 1", "Terraza Kiosco", 4, 7),
+            ("K2", "Kiosco 2", "Terraza Kiosco", 4, 8),
+            ("K3", "Kiosco 3", "Terraza Kiosco", 6, 9),
+            ("K4", "Kiosco 4", "Terraza Kiosco", 6, 10),
+            ("S1", "Salón 1", "Salón & Barra", 4, 11),
+            ("S2", "Salón 2", "Salón & Barra", 4, 12),
+            ("B1", "Barra 1", "Salón & Barra", 2, 13),
+            ("B2", "Barra 2", "Salón & Barra", 2, 14),
+        ]
+        cursor.executemany("""
+            INSERT INTO restaurant_tables (code, name, zone, capacity, status, sort_order, is_active)
+            VALUES (?, ?, ?, ?, 'LIBRE', ?, 1)
+        """, default_tables)
+
+    # Default Playa Paisa restaurant menu if products empty
+    cursor.execute("SELECT COUNT(*) FROM products")
+    if cursor.fetchone()[0] == 0:
+        # (code, name, category, presentation, prep_station, track_stock, stock_current, stock_min, cost_price, sale_price, description)
+        menu_items = [
+            # Platos Paisas & Parrilla
+            ("PAI-001", "Bandeja Playa Paisa Especial", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 16500, 42000, "Chicharrón carnudo, carne asada, chorizo, arroz, frijoles, maduro, arepa, huevo y aguacate"),
+            ("PAI-002", "Cazuela de Frijoles Playa Paisa", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 12500, 32000, "Frijoles antioqueños con chicharrón, carne molida, maduritos, aguacate y arroz"),
+            ("PAI-003", "Chicharrón Carnudo con Patacón", "Platos Paisas & Parrilla", "Porción Generosa", "Cocina", 0, 50, 5, 11000, 28000, "Chicharrón crocante acompañado de patacones, limón y ají de la casa"),
+            ("PAI-004", "Churrasco Playa a la Parrilla 300g", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 21000, 48000, "Corte de res 300g al carbón con papas rústicas o patacón y chimichurri"),
+            ("PAI-005", "Costillas BBQ Guayaba & Panela", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 18500, 44000, "Costillas de cerdo glaseadas en salsa de guayaba y panela con yuca frita"),
+            ("PAI-006", "Picada Playa Paisa (3-4 Personas)", "Platos Paisas & Parrilla", "Para Compartir", "Cocina", 0, 30, 3, 36000, 85000, "Chicharrón, morcilla, chorizo, carne asada, pollo, patacones, papa criolla y arepitas"),
+
+            # Pescados & Mariscos
+            ("MAR-001", "Mojarra Frita Playera", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 19000, 46000, "Mojarra entera crocante con arroz con coco, patacones y ensalada fresca"),
+            ("MAR-002", "Pargo Rojo Frito Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 30, 4, 27000, 62000, "Pargo rojo fresco servido con arroz con coco, patacones y suero costeño"),
+            ("MAR-003", "Cazuela de Mariscos Playa Paisa", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 25000, 58000, "Camarones, calamar, pulpo y pescado en crema de coco, arroz y patacones"),
+            ("MAR-004", "Ceviche de Camarón Costeño", "Pescados & Mariscos", "Copa / Entrada", "Cocina", 0, 40, 5, 14000, 34000, "Camarón fresco en salsa rosada cítrica de la casa con galletas y patacón"),
+            ("MAR-005", "Arroz con Camarones & Coco", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 18000, 45000, "Arroz salteado en leche de coco con camarones al ajillo y plátano maduro"),
+            ("MAR-006", "Filete de Róbalo al Ajillo", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 22000, 52000, "Filete de róbalo a la plancha bañado en mantequilla de ajo y limón"),
+
+            # Entradas & Plátanos
+            ("ENT-001", "Patacones con Hogao & Guacamole", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 6, 5500, 16000, "6 patacones crocantes servidos con hogao paisa y guacamole fresco"),
+            ("ENT-002", "Patacón Pisao con Carne & Queso", "Entradas & Plátanos", "Entrada", "Cocina", 0, 50, 5, 9500, 24000, "Gran patacón relleno de carne desmechada, suero y queso costeño gratinado"),
+            ("ENT-003", "Empanadas Paisas x 5", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 8, 5500, 15000, "Crujientes empanadas de papa y carne acompañadas de ají casero"),
+            ("ENT-004", "Arepa de Choclo con Quesito", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 8, 5000, 14000, "Arepa dulce de maíz tierno asada con mantequilla y queso campesino"),
+            ("ENT-005", "Deditos de Queso Costeño x 6", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 6, 6000, 16000, "Deditos crocantes con salsa de piña y maracuyá"),
+
+            # Cócteles & Micheladas
+            ("COC-001", "Margarita Playa Paisa Mango Biche", "Cócteles & Micheladas", "Copa 350ml", "Barra", 0, 80, 5, 8500, 26000, "Tequila, triple sec, zumo de limón, mango biche y borde de tajín"),
+            ("COC-002", "Piña Colada Tropical", "Cócteles & Micheladas", "Copa 400ml", "Barra", 0, 80, 5, 9000, 28000, "Ron blanco, crema de coco, jugo de piña natural y cereza"),
+            ("COC-003", "Mojito de Lulo & Hierbabuena", "Cócteles & Micheladas", "Vaso Alto", "Barra", 0, 80, 5, 8000, 25000, "Ron añejo, pulpa fresca de lulo, hierbabuena, limón y soda"),
+            ("COC-004", "Coco Loco Cartagena", "Cócteles & Micheladas", "Coco / Copa", "Barra", 0, 60, 5, 10500, 30000, "Ron, tequila, vodka, crema de coco y toque cítrico tropical"),
+            ("COC-005", "Michelada Mango Biche / Clásica", "Cócteles & Micheladas", "Vaso Escarchado", "Barra", 0, 90, 6, 4500, 14000, "Cerveza nacional bien fría escarchada con sal, limón y mango biche"),
+            ("COC-006", "Jarra de Sangría Playa (1 Litro)", "Cócteles & Micheladas", "Jarra 1L", "Barra", 0, 40, 3, 22000, 65000, "Vino tinto o blanco con frutas tropicales maceradas y toque cítrico"),
+
+            # Cervezas (Inventario controlado)
+            ("CER-001", "Cerveza Corona Extra 355ml", "Cervezas", "Botella", "Barra", 1, 72, 12, 5200, 10000, "Bien fría con rodaja de limón"),
+            ("CER-002", "Cerveza Club Colombia Dorada 330ml", "Cervezas", "Botella / Lata", "Barra", 1, 96, 12, 3200, 7000, "Cerveza premium colombiana bien fría"),
+            ("CER-003", "Cerveza Águila Original 330ml", "Cervezas", "Botella", "Barra", 1, 120, 18, 2700, 6000, "La clásica bien fría"),
+            ("CER-004", "Cerveza Águila Light 330ml", "Cervezas", "Botella", "Barra", 1, 84, 12, 2800, 6000, "Suave y refrescante"),
+            ("CER-005", "Cerveza Póker 330ml", "Cervezas", "Botella", "Barra", 1, 96, 12, 2600, 6000, "Cerveza tradicional colombiana"),
+            ("CER-006", "Cerveza Heineken 330ml", "Cervezas", "Botella", "Barra", 1, 48, 10, 4600, 9500, "Importada premium bien fría"),
+            ("CER-007", "Balde x 6 Cervezas Nacionales", "Cervezas", "Balde con Hielo", "Barra", 1, 30, 5, 16200, 33000, "6 cervezas nacionales surtidas en balde con hielo"),
+
+            # Bebidas & Jugos
+            ("BEB-001", "Limonada de Coco", "Bebidas & Jugos", "Vaso 400ml", "Barra", 0, 90, 6, 4200, 14000, "Cremosa limonada natural batida con crema y leche de coco"),
+            ("BEB-002", "Limonada Cerezada", "Bebidas & Jugos", "Vaso 400ml", "Barra", 0, 90, 6, 3500, 12000, "Refrescante limonada granizada con cerezas"),
+            ("BEB-003", "Jugo Natural en Agua", "Bebidas & Jugos", "Vaso 350ml", "Barra", 0, 90, 6, 2500, 9000, "Maracuyá, Mango, Lulo, Mora o Guanábana"),
+            ("BEB-004", "Jugo Natural en Leche", "Bebidas & Jugos", "Vaso 350ml", "Barra", 0, 90, 6, 3200, 11000, "Maracuyá, Mango, Lulo, Mora o Guanábana"),
+            ("BEB-005", "Gaseosa Coca-Cola / Postobón 350ml", "Bebidas & Jugos", "Botella / Lata", "Barra", 1, 96, 12, 2300, 6000, "Coca-Cola, Sprite, Colombiana, Manzana o Ginger"),
+            ("BEB-006", "Agua Manantial / Soda Bretaña", "Bebidas & Jugos", "Botella", "Barra", 1, 72, 12, 1800, 5000, "Agua natural, con gas o Soda Bretaña"),
+
+            # Licores & Botellas (Inventario controlado)
+            ("LIC-001", "Aguardiente Antioqueño Tapa Azul 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 18, 4, 48000, 95000, "Sin azúcar, servido con limones y copas"),
+            ("LIC-002", "Ron Medellín Añejo 8 Años 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 15, 4, 58000, 115000, "Botella 750ml con hielo y mezclador"),
+            ("LIC-003", "Tequila José Cuervo Reposado 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 10, 3, 89000, 165000, "Botella 750ml con sal y limones"),
+            ("LIC-004", "Whisky Old Parr 12 Años 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 10, 3, 132000, 230000, "Botella 750ml con balde de hielo"),
+
+            # Postres & Adiciones
+            ("ADI-001", "Porción Arroz con Coco", "Postres & Adiciones", "Adición", "Cocina", 0, 60, 5, 2500, 8000, "Arroz tradicional cartagenero con coco y titoté"),
+            ("ADI-002", "Porción de Patacones x 4", "Postres & Adiciones", "Adición", "Cocina", 0, 60, 5, 2800, 9000, "4 patacones recién fritos"),
+            ("ADI-003", "Aguacate / Queso Asado", "Postres & Adiciones", "Adición", "Cocina", 0, 60, 5, 2500, 7000, "Porción adicional para acompañar"),
+            ("ADI-004", "Cocada Artesanal / Tres Leches", "Postres & Adiciones", "Postre", "Cocina", 0, 40, 4, 4500, 12000, "Postre típico de la casa"),
+        ]
+        cursor.executemany("""
+            INSERT INTO products (
+                code, name, category, presentation, prep_station, track_stock,
+                is_available, description, stock_initial, stock_current, stock_min,
+                cost_price, sale_price, image_url
+            ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '')
+        """, [
+            (c, n, cat, pres, st, tr, desc, stk, stk, smin, cost, price)
+            for (c, n, cat, pres, st, tr, stk, smin, cost, price, desc) in menu_items
+        ])
 
     conn.commit()
     conn.close()
 
+
 if __name__ == "__main__":
     init_database()
-    print("Database checked and updated successfully.")
+    print("Base de datos Playa Paisa inicializada y verificada con éxito:", DB_PATH)

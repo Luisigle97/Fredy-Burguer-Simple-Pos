@@ -1,482 +1,216 @@
-# 📖 MANUAL INTEGRAL DE USO Y ADMINISTRACIÓN
-## Sistema de Gestión Simple POS — Licores, Cervezas & Retail
-### *(Ventas, Facturación, Control de Caja, Inventario con Fotos, Impuestos DIAN, Roles & Finanzas COP)*
+# 📘 Manual de Uso Operativo — Playa Paisa POS Restaurante
 
-> **Desarrollador Oficial:** [LoNet Solutions](https://lonetsolutions.com/)  
-> **Centro de Soporte & Asistencia:** [https://lonetsolutions.com/soporte/](https://lonetsolutions.com/soporte/)  
-> **Repositorio Oficial:** [https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)  
-> **Plataforma en Producción:** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)  
-> **Live Demo Interactivo:** [https://lonetsolutions.com/demo/pos/](https://lonetsolutions.com/demo/pos/)  
+**Sistema POS, Control Visual de Mesas, Comandas Móviles y Monitor Cocina/Barra (KDS)**  
+Restaurante & Bar **Playa Paisa** (`@playa.paisa`) • Moneda: **COP (Pesos Colombianos)**
 
 ---
 
-## 📑 Tabla de Contenido General
-
-1. [Visión General de la Plataforma](#1-visión-general-de-la-plataforma)
-2. [Arquitectura y Modos de Despliegue (Local Offline vs Nube Hostinger)](#2-arquitectura-y-modos-de-despliegue-local-offline-vs-nube-hostinger)
-3. [Seguridad, Cuentas de Acceso y Jerarquía de Roles](#3-seguridad-cuentas-de-acceso-y-jerarquía-de-roles)
-4. [Módulo de Gestión de Usuarios y Cambio de Claves](#4-módulo-de-gestión-de-usuarios-y-cambio-de-claves)
-5. [Módulo Punto de Venta (POS) y Operatoria Rápida](#5-módulo-punto-de-venta-pos-y-operatoria-rápida)
-6. [Régimen de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)](#6-régimen-de-impuestos-colombianos-iva-19-e-impoconsumo-8)
-7. [Medios de Pago Colombianos y Control de Vueltas](#7-medios-de-pago-colombianos-y-control-de-vueltas)
-8. [Sistema Integral de Apertura y Cierre de Caja (Turnos, Arqueo & Reporte Z)](#8-sistema-integral-de-apertura-y-cierre-de-caja-turnos-arqueo--reporte-z)
-9. [Facturación, Comprobantes e Impresión Térmica](#9-facturación-comprobantes-e-impresión-térmica)
-10. [Módulo de Ventas & Anulaciones (Devolución de Tickets)](#10-módulo-de-ventas--anulaciones-devolución-de-tickets)
-11. [Módulo de Inventario, Semáforo de Stock y Carga de Fotografías](#11-módulo-de-inventario-semáforo-de-stock-y-carga-de-fotografías)
-12. [Módulo de Compras (Entradas de Mercancía de Proveedores)](#12-módulo-de-compras-entradas-de-mercancía-de-proveedores)
-13. [Módulo de Gastos Operativos (Enfriadores, Hielo, Nómina y Arriendo)](#13-módulo-de-gastos-operativos-enfriadores-hielo-nómina-y-arriendo)
-14. [Dashboard Financiero y Rentabilidad Líquida en Tiempo Real](#14-dashboard-financiero-y-rentabilidad-líquida-en-tiempo-real)
-15. [Módulo de Auditoría Forense y Trazabilidad de Eventos](#15-módulo-de-auditoría-forense-y-trazabilidad-de-eventos)
-16. [Conectividad Móvil por Red Wi-Fi Local (Meseros / Comanderas)](#16-conectividad-móvil-por-red-wi-fi-local-meseros--comanderas)
-17. [Copias de Seguridad y Exportación a Excel](#17-copias-de-seguridad-y-exportación-a-excel)
-18. [Control de Versiones y Mantenimiento con GitHub](#18-control-de-versiones-y-mantenimiento-con-github)
+## 📑 Índice Rápido
+1. [Puesta en Marcha del Servidor Local](#1-puesta-en-marcha-del-servidor-local)
+2. [Conectar Celulares y Tablets por Wi-Fi (Meseros)](#2-conectar-celulares-y-tablets-por-wi-fi-meseros)
+3. [Roles de Usuario y Credenciales Iniciales](#3-roles-de-usuario-y-credenciales-iniciales)
+4. [Control Visual de Mesas](#4-control-visual-de-mesas)
+5. [Guía del Mesero: Tomar Pedidos por Rondas y Notas](#5-guía-del-mesero-tomar-pedidos-por-rondas-y-notas)
+6. [Monitor de Cocina & Barra (KDS)](#6-monitor-de-cocina--barra-kds)
+7. [Cobro de Mesas, Propinas e Impuestos](#7-cobro-de-mesas-propinas-e-impuestos)
+8. [POS Rápido (Mostrador, Para Llevar y Domicilios)](#8-pos-rápido-mostrador-para-llevar-y-domicilios)
+9. [Caja Registradora, Movimientos y Cierre Reporte Z](#9-caja-registradora-movimientos-y-cierre-reporte-z)
+10. [Ventas, Facturas, Tickets 80mm y Devoluciones](#10-ventas-facturas-tickets-80mm-y-devoluciones)
+11. [Carta del Restaurante & Control de Inventario](#11-carta-del-restaurante--control-de-inventario)
+12. [Administración: Finanzas, Compras, Gastos, Usuarios y Auditoría](#12-administración-finanzas-compras-gastos-usuarios-y-auditoría)
+13. [Preguntas Frecuentes y Solución de Problemas](#13-preguntas-frecuentes-y-solución-de-problemas)
 
 ---
 
-## 1. Visión General de la Plataforma
+## 1. Puesta en Marcha del Servidor Local
 
-**Simple POS** es una solución integral de software diseñada para optimizar los procesos comerciales de licoreras, estancos, cervecerías, gastrobares, minimarkets y tiendas de conveniencia en Colombia.
-
-### ✨ Principales Características:
-- **Agilidad Extrema en Mostrador:** Registro de ventas en menos de 3 segundos con teclado (F9), pantalla táctil o lector de códigos de barras.
-- **Doble Modo Operativo:** Funciona 100% desconectado de internet en red local o sincronizado en la nube 24/7.
-- **Control de Turnos de Caja Registradora:** Apertura con base inicial en efectivo, registro de entradas y retiros manuales, arqueo físico asistido con cálculo en vivo de sobrantes/faltantes y emisión del **Reporte Z** térmico.
-- **Multicanal de Facturación:** Impresión de tirillas de 58mm y 80mm, envío con un solo toque a **WhatsApp** del cliente, descarga de **PDF** y despacho por correo electrónico.
-- **Cumplimiento Tributario Colombiano:** Selección opcional por venta de **IVA (19%)** e **Impoconsumo INC (8%)**.
-- **Gestión Visual de Inventario:** Galería de fotografías para cada producto (tomadas directamente desde la cámara del celular o subidas desde el computador), alertas semafóricas (🟢 Óptimo, 🟡 Bajo, 🔴 Agotado) y control de mermas.
-- **Finanzas en Tiempo Real:** Cálculo automático de Costo de Mercancía Vendida (COGS), Margen Comercial y **Ganancia Neta Líquida** descontando gastos operativos de refrigeración y servicios.
+1. En la computadora principal (Caja o Recepción), abre la carpeta del proyecto y haz **doble clic en `iniciar_servidor.bat`**.
+   - Si deseas iniciarlo desde PowerShell o CMD:
+     ```powershell
+     cd backend
+     py -m uvicorn main:app --host 0.0.0.0 --port 8000
+     ```
+2. El navegador de la PC se abrirá automáticamente en **`http://127.0.0.1:8000`**.
+3. **Importante:** No cierres la ventana negra de la consola mientras el restaurante esté atendiendo; al cerrarla se detiene el servidor local.
 
 ---
 
-## 2. Arquitectura y Modos de Despliegue (Local Offline vs Nube Hostinger)
+## 2. Conectar Celulares y Tablets por Wi-Fi (Meseros)
 
-La plataforma cuenta con un núcleo de software dual para garantizar que el negocio **nunca se detenga**, incluso si hay cortes de energía o caídas en la conexión a internet.
+No se requiere instalar ninguna aplicación adicional en los teléfonos ni tablets; el sistema funciona directo en el navegador móvil (Chrome o Safari).
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   SIMPLE POS — ARQUITECTURA DUAL                       │
-├───────────────────────────────────┬────────────────────────────────────┤
-│   MODO A: LOCAL OFFLINE (PC)      │   MODO B: NUBE HOSTINGER 24/7      │
-│   • Python 3.10+ / FastAPI        │   • PHP 8.3 / SQLite 3             │
-│   • Uvicorn ASGI Server           │   • Apache / LiteSpeed             │
-│   • Base de datos: licorera.db    │   • Base de datos: licorera.db     │
-│   • Sin dependencia de internet   │   • Certificado SSL (HTTPS)        │
-│   • Acceso: http://127.0.0.1:8000 │   • Acceso global desde cualquier  │
-│   • Inicio con 1 clic:            │     lugar y dispositivo.           │
-│     iniciar_servidor.bat          │                                    │
-└───────────────────────────────────┴────────────────────────────────────┘
-```
+1. Asegúrate de que la **PC de Caja** y los **celulares/tablets de los meseros** estén conectados a la **misma red Wi-Fi** del restaurante.
+2. En la barra superior del sistema (en la PC o en cualquier dispositivo conectado), pulsa el botón **📱 Wi-Fi QR**.
+3. Con la cámara del celular o tablet, escanea el **código QR** que aparece en pantalla (o escribe manualmente la dirección mostrada, por ejemplo `http://192.168.1.13:8000`).
+4. Inicia sesión con el usuario propio de cada mesero.
+5. **Tip recomendado en celular:** En el navegador móvil elige *"Agregar a pantalla de inicio"* para abrir **Playa Paisa POS** como una app a pantalla completa.
 
-### 💻 Opción A: Servidor Local (100% Offline)
-Ideal para puntos de venta fijos que requieren máxima velocidad y tolerancia a fallas de internet.
-1. Abre la carpeta del sistema en tu equipo principal:
-   `C:\Users\PC\.gemini\antigravity\scratch\control-cervezas-licores`
-2. Ejecuta haciendo doble clic en el archivo:
-   👉 **`iniciar_servidor.bat`**
-3. El sistema iniciará el motor FastAPI y abrirá automáticamente tu navegador predeterminado en:
-   **`http://127.0.0.1:8000`**
-4. Mantén abierta la consola de comandos mientras el establecimiento esté en horario de atención.
-
-### 🌐 Opción B: Despliegue en la Nube (Hostinger)
-Permite a los administradores y dueños supervisar ventas, inventario y finanzas en tiempo real desde cualquier lugar del mundo.
-- **Dominio de Producción:** [https://silver-emu-794595.hostingersite.com/](https://silver-emu-794595.hostingersite.com/)
-- **Demostración en Vivo:** [https://lonetsolutions.com/demo/pos/](https://lonetsolutions.com/demo/pos/)
-- Totalmente protegido mediante cifrado SSL de 256 bits y respaldos programados en el hosting.
+> ⚠️ **Si el celular no carga la página:** Revisa el Firewall de Windows en la PC servidor. Cuando Windows pregunte la primera vez por permisos de `python.exe` o `uvicorn`, habilita el acceso para **Redes Privadas**. También puedes verificar que el puerto TCP `8000` esté permitido en la red local.
 
 ---
 
-## 3. Seguridad, Cuentas de Acceso y Jerarquía de Roles
+## 3. Roles de Usuario y Credenciales Iniciales
 
-El sistema implementa separación estricta de responsabilidades mediante control de acceso basado en roles (RBAC).
-
-```
-                     ┌───────────────────────┐
-                     │   ACCESO AL SISTEMA   │
-                     └──────────┬────────────┘
-                                │
-                 ┌──────────────┴──────────────┐
-                 ▼                             ▼
-       👑 SUPER ADMINISTRADOR         👤 VENDEDOR / CAJERO
-       • Control total del sistema    • Punto de Venta (POS)
-       • Costos de compra y márgenes  • Consulta de tickets propios
-       • Modificación de inventario   • Turno de Caja (Arqueo/Cierre)
-       • Compras a proveedores        • Reimpresión de tirillas
-       • Gastos operativos            
-       • Anulación de ventas (Dev)    🚫 RESTRINGIDO:
-       • Gestión de usuarios y claves • Sin acceso a costos ni margen
-       • Auditoría forense            • Sin acceso a inventario/gastos
-       • Exportación a Excel          • Sin permiso para anular ventas
-```
-
-### Credenciales Predeterminadas:
-| Perfil / Rol | Usuario | Contraseña | Alcance y Permisos |
+| Rol | Usuario | Contraseña | Qué puede hacer en el sistema |
 | :--- | :--- | :--- | :--- |
-| 👑 **Super Admin** | `admin` | `admin123` | Control total del sistema, auditoría, configuración, usuarios, costos y reportes financieros. |
-| 👤 **Vendedor** | `vendedor` | `vendedor123` | Operación ágil de ventas en POS, consulta de tickets, apertura y cierre de su turno de caja registradora. |
+| 👑 **Super Admin** (`superadmin`) | `admin` | `admin123` | Control total: Mesas (crear/editar/reservar/eliminar), Cocina KDS, POS, Ventas (incluyendo anular ventas), Caja Z, Carta & Stock (con costos y creación de platos), Finanzas, Compras, Gastos, Usuarios, Auditoría y Excel. |
+| 🧾 **Cajero / Barra** (`vendedor`) | `cajero` | `cajero123` | Control de Mesas, cobro y anulación de cuentas en mesa, Cocina & Barra KDS, POS Rápido, Ventas & Facturas, Caja (apertura, ingresos/retiros, cierre Z) y pausar/activar platos agotados en Carta. No visualiza costos internos ni finanzas netas. |
+| 🌴 **Mesero Móvil** (`mesero`) | `mesero` / `mesero2` | `mesero123` | Mapa de Mesas, abrir mesas, tomar pedidos por rondas con notas, marcar platos entregados, cambiar de mesa, mostrar Pre-Cuenta, pedir cuenta a Caja y consultar Cocina/Carta. No puede cobrar dinero ni ver costos/finanzas. |
 
-> [!IMPORTANT]
-> Se recomienda cambiar las contraseñas predeterminadas inmediatamente después de la instalación inicial utilizando el módulo de gestión de usuarios.
-
----
-
-## 4. Módulo de Gestión de Usuarios y Cambio de Claves
-
-*(Exclusivo para Super Administradores)*
-
-Ubicado en la pestaña **`Usuarios`** de la barra de navegación:
-
-1. **Monitoreo de Personal:**
-   - Panel de control con métricas en tiempo real de cuentas totales, administradores activos y cajeros habilitados.
-   - Tabla detallada con nombre de usuario, nombre del empleado, rol asignado, estado operativo y fecha de registro.
-2. **Creación de Nuevos Colaboradores:**
-   - Presiona el botón azul **`+ Nuevo Usuario`**.
-   - Completa el formulario con:
-     - Nombre Completo (ej: *Carlos Mario Gómez*).
-     - Nombre de Usuario único (ej: *carlos_caja*).
-     - Contraseña temporal (mínimo 4 caracteres).
-     - Rol de acceso (*Super Admin* o *Vendedor*).
-     - Estado inicial (*Activo*).
-   - Haz clic en **`Guardar Usuario`**. La acción quedará registrada en el log de auditoría.
-3. **Cambio Rápido de Contraseña:**
-   - En la fila del usuario correspondiente, presiona el botón amarillo **`🔑 Clave`**.
-   - Digita la nueva clave y confirma en **`Actualizar Clave`**.
-   - Por protocolo de seguridad, las sesiones activas del usuario se invalidan de inmediato para exigir la nueva contraseña.
-4. **Modificación y Suspensión de Cuentas:**
-   - Presiona el botón morado **`✏️ Editar`** para actualizar nombres o suspender temporalmente el acceso marcando el estado como *🔴 Inactivo*.
-5. **Eliminación Segura de Usuarios:**
-   - Presiona el botón rojo **`🗑️ Eliminar`**.
-   - El sistema cuenta con salvaguardas que impiden la auto-eliminación del administrador en sesión y evitan que el negocio se quede sin al menos un Super Admin activo.
+> **Recomendación de seguridad:** Antes de operar en producción real, entra a **Usuarios** con `admin`, cambia las contraseñas iniciales y crea un usuario individual para cada mesero para saber exactamente quién atiende cada mesa.
 
 ---
 
-## 5. Módulo Punto de Venta (POS) y Operatoria Rápida
+## 4. Control Visual de Mesas
 
-La pantalla de venta está optimizada ergonómicamente con una paleta oscura de alto contraste (*Obsidian Dark* con acentos *Malt Gold*), reduciendo la fatiga visual del cajero durante turnos nocturnos.
+Al iniciar sesión, todos los roles ingresan a la vista principal **Mesas**, organizada por zonas del establecimiento:
+- **🏖️ Zona Playa:** `Mesa Playa 1` (`P1`) a `Mesa Playa 4` (`P4`), `Carpa VIP 5` (`P5`) y `Carpa VIP 6` (`P6`).
+- **🌴 Terraza Kiosco:** `Kiosco 1` (`K1`) a `Kiosco 4` (`K4`).
+- **🍹 Salón & Barra:** `Salón 1` (`S1`), `Salón 2` (`S2`), `Barra 1` (`B1`) y `Barra 2` (`B2`).
 
-### Pasos para Realizar una Venta:
-1. **Búsqueda del Producto:**
-   - **Lector de Código de Barras:** Escanea el código en la lata o botella; el producto se agregará de forma instantánea al carrito.
-   - **Buscador Predictivo:** Escribe cualquier fragmento del nombre (ej: *Antioqueño*, *Águila*, *Corona*, *Whisky*).
-   - **Filtros por Categoría:** Toca los filtros superiores (*Todas, Cervezas Nacionales, Cervezas Importadas, Licores, Aguardientes, Rones, Whiskies, Cigarrillos, Snacks*).
-2. **Selección y Cantidades:**
-   - Haz clic o pulsa con el dedo sobre la tarjeta del producto deseado.
-   - En el panel del carrito (a la derecha en PC o en la barra flotante inferior en celulares):
-     - Usa los botones **`+`** y **`-`** para modificar unidades.
-     - Usa el botón rojo de papelera para remover un ítem.
-3. **Finalización de la Venta:**
-   - Pulsa el botón verde **`Cobrar e Imprimir`** o presiona la tecla **F9** en tu teclado.
-   - Se abrirá la ventana modal de liquidación y cobro.
+### Colores y Estados de Cada Mesa
 
----
+| Estado | Apariencia | Significado |
+| :--- | :--- | :--- |
+| **LIBRE** | Borde verde esmeralda | Mesa disponible; al tocarla se abre una orden nueva. |
+| **OCUPADA** | Borde turquesa | Orden activa. Muestra mesero asignado, tiempo abierto (`⏱ Xm`), ítems pendientes (`🔥`) / listos (`✅`) y consumo acumulado en COP. |
+| **💳 CUENTA** | Borde ámbar parpadeante | El mesero presionó **Pedir Cuenta**. Además parpadea la alerta superior **`Cuenta`** para avisar a Caja. |
+| **RESERVADA** | Borde índigo | Mesa reservada por el administrador con nota (ej. *Cumpleaños 8pm*). |
 
-## 6. Régimen de Impuestos Colombianos (IVA 19% e Impoconsumo 8%)
-
-En Colombia, las normativas de la DIAN exigen diferentes esquemas tributarios según la tipología del negocio (régimen simplificado/no responsable de IVA, régimen común, o negocios de expendio de bebidas a la mesa con Impuesto Nacional al Consumo).
-
-Simple POS resuelve esta necesidad mediante **selectores independientes y automáticos**:
-
-```
-┌────────────────────────────────────────────────────────┐
-│          SELECCIÓN DE IMPUESTOS EN EL COBRO            │
-├────────────────────────────────────────────────────────┤
-│ [ ] Sin Impuestos (Venta al detal directa)             │
-│ [x] IVA Colombia (+19%)                                │
-│ [x] Impuesto Nacional al Consumo - INC (+8%)           │
-└────────────────────────────────────────────────────────┘
-```
-
-- **Cálculo en Tiempo Real:**
-  $$\text{Subtotal} = \sum (\text{Precio Unitario} \times \text{Cantidad})$$
-  $$\text{IVA (19\%)} = \text{Subtotal} \times 0.19$$
-  $$\text{Impoconsumo (8\%)} = \text{Subtotal} \times 0.08$$
-  $$\text{Total a Cobrar} = \text{Subtotal} + \text{IVA} + \text{Impoconsumo}$$
-- **Flexibilidad:** El cajero puede dejar ambos desmarcados para ventas al detal exentas, activar únicamente el IVA (19%), únicamente el Impoconsumo (8%), o ambos si la legislación de su establecimiento lo exige.
-- El desglose tributario exacto se imprime en la tirilla, se envía en el mensaje de WhatsApp y se audita en los reportes de Excel.
+- **Filtros rápidos:** Puedes filtrar por zona (`Todas`, `Zona Playa`, `Terraza Kiosco`, `Salón & Barra`), por estado o buscar por nombre de mesa, mesero o cliente.
+- **Administrar mesas (`superadmin`):** Usa **`+ Nueva Mesa`** para agregar más mesas o toca el ícono de ajustes (⚙️) en una tarjeta para editar nombre, zona, capacidad, reservar o eliminar (si está libre).
 
 ---
 
-## 7. Medios de Pago Colombianos y Control de Vueltas
+## 5. Guía del Mesero: Tomar Pedidos por Rondas y Notas
 
-Al liquidar una venta, el cajero puede seleccionar el canal de pago correspondiente:
+Diseñado específicamente para operar con una mano en celular o tablet:
 
-1. **Efectivo:**
-   - El sistema despliega botones rápidos de denominaciones de billetes colombianos:
-     **`$10.000`** | **`$20.000`** | **`$50.000`** | **`$100.000`**
-   - También permite digitar un valor personalizado recibido del cliente.
-   - Calcula de forma instantánea el valor del **Cambio / Vueltas** a entregar en números grandes y destacados para evitar errores de conteo en horas de alta afluencia.
-2. **Transferencias Digitales (Nequi / Daviplata / Bancolombia / QR):**
-   - Muestra el valor exacto a transferir para que el cliente escanee el código QR del negocio.
-   - El cobro ingresa directamente a las métricas electrónicas sin alterar la gaveta de efectivo físico.
-3. **Datáfono / Tarjetas Débito y Crédito:**
-   - Registro para conciliación con vouchers de Redebán o Credibanco.
-4. **Fiado / Crédito:**
-   - Permite registrar el nombre del cliente y teléfono para control de cartera.
-
----
-
-## 8. Sistema Integral de Apertura y Cierre de Caja (Turnos, Arqueo & Reporte Z)
-
-El módulo de caja registradora garantiza un control estricto de los flujos de dinero físico, previniendo fugas no autorizadas y facilitando los cambios de turno entre cajeros.
-
-```
-       CICLO DE VIDA DEL TURNO DE CAJA
-       ──────────────────────────────
-           [1. APERTURA CON BASE]
-                     │
-                     ▼
-       ┌─────────────────────────────┐
-       │   JORNADA ACTIVA DE VENTAS  │
-       │  • Ventas en Efectivo       │
-       │  • Entradas manuales (+)    │
-       │  • Retiros manuales (-)     │
-       │  • Gastos en efectivo (-)   │
-       │  • Devoluciones (-)         │
-       └─────────────┬───────────────┘
-                     │
-                     ▼
-           [2. ARQUEO FÍSICO]
-         (Conteo de billetes/monedas)
-                     │
-                     ▼
-           [3. CÁLCULO DE DIFERENCIA]
-         (Exacto / Sobrante / Faltante)
-                     │
-                     ▼
-           [4. CIERRE Y REPORTE Z]
-         (Tirilla térmica con firmas)
-```
-
-### A. Apertura de Turno con Base
-1. Al iniciar la jornada, la barra superior muestra el botón ámbar **`Caja Cerrada`**.
-2. Haz clic en el botón o ingresa a la pestaña **`Caja`** y presiona **`Abrir Turno de Caja con Base`**.
-3. Ingresa el monto en efectivo con el que arranca la gaveta (base para cambio). Dispones de botones rápidos de:
-   **`$50.000`** | **`$100.000`** | **`$200.000`** | **`$300.000`**
-4. Agrega una nota opcional (ej: *Turno de la tarde - Recibe Carlos M.*).
-5. Al confirmar, el indicador superior cambia a verde activo:
-   `🟢 Caja Abierta (#Turno)`
-
-### B. Movimientos Manuales de Efectivo
-Durante el turno pueden presentarse movimientos no vinculados a ventas directas:
-- **`+ Entrada de Efectivo`**: Ingreso de sencillo adicional para dar cambio o aportes de capital del propietario.
-- **`- Retiro de Efectivo`**: Retiros de seguridad para transferir excedentes a la caja fuerte, adelantos de turno o pagos menores a domiciliarios.
-- Cada movimiento requiere un concepto explicativo y queda registrado con fecha, hora y responsable.
-
-### C. Fórmulas de Conciliación y Efectivo Esperado
-El sistema calcula el efectivo teórico exacto que debe existir físicamente en el cajón mediante la siguiente ecuación:
-
-$$\text{Efectivo Esperado} = \text{Base Inicial} + \text{Ventas en Efectivo} + \text{Entradas} - \text{Retiros} - \text{Gastos en Efectivo} - \text{Devoluciones}$$
-
-> [!NOTE]
-> Las ventas procesadas por Nequi, Daviplata o Tarjeta se auditan por separado y **no incrementan el saldo físico de la gaveta de efectivo**, asegurando que el arqueo de billetes nunca se descuadre por cobros digitales.
-
-### D. Arqueo Físico y Cierre de Turno
-1. Al finalizar la jornada, ingresa a la pestaña **`Caja`** y haz clic en el botón rojo **`Cerrar Caja & Arqueo`**.
-2. Cuenta físicamente todos los billetes y monedas presentes en la gaveta y digita el total en el campo **Efectivo Real Contado**.
-3. El sistema calcula en vivo la diferencia de caja:
-   - ✅ **Cuadre Perfecto ($0):** El dinero físico coincide exactamente con los registros del sistema.
-   - 🟢 **Sobrante de Caja (+ $X):** Existe más dinero físico del registrado.
-   - 🔴 **Faltante de Caja (- $X):** Falta dinero físico respecto a lo esperado.
-4. Escribe observaciones finales y presiona **`Confirmar y Cerrar Turno`**.
-
-### E. Comprobante Térmico Reporte Z
-Al confirmar el cierre se genera inmediatamente el **Reporte Z de Cierre de Caja**, optimizado para formato térmico (58mm u 80mm), que incluye:
-- Encabezado con datos del establecimiento y número consecutivo de turno.
-- Nombre del cajero responsable y fecha/hora exacta de apertura y cierre.
-- Detalle de la Base Inicial y Movimientos de Efectivo.
-- Resumen de ventas desglosadas por canal (Efectivo, Tarjetas, Transferencias).
-- Descuentos por gastos operativos y devoluciones en efectivo.
-- Comparativa matemática: Efectivo Esperado vs Efectivo Contado y Diferencia final.
-- Líneas impresas de firma y cédula para el Cajero y el Administrador.
-
-### F. Historial de Turnos Anteriores
-Todos los turnos quedan almacenados en la base de datos de manera inmutable. Cualquier turno cerrado puede consultarse o reimprimirse en cualquier momento desde la tabla histórica de la pestaña **`Caja`**.
+1. **Abrir o entrar a una mesa:** Toca la tarjeta de la mesa en **Mesas**.
+   - En celulares verás dos pestañas superiores dentro de la mesa: **`🍽️ Tomar Pedido`** y **`🧾 Cuenta`**.
+   - En PC o tablet grande verás el catálogo a la izquierda y la cuenta/rondas a la derecha al mismo tiempo.
+2. **Registrar comensales:** Ajusta `👥 Comensales` (`-` / `+`) y, si deseas, escribe un alias del cliente (ej. *Familia Gómez* o *Gorra Roja*).
+3. **Agregar platos y bebidas:**
+   - Filtra por categoría (ej. *Platos Paisas & Parrilla*, *Pescados & Mariscos*, *Cócteles & Micheladas*, *Cervezas*) o busca en la barra superior.
+   - Toca **`+ Pedir`** en cada producto. Puedes ajustar cantidades (`-` / `+`) en la zona inferior antes de despachar.
+4. **Agregar notas para Cocina o Barra:**
+   - En el borrador inferior, toca **`📝 Agregar nota`** debajo del plato elegido.
+   - Selecciona uno o varios atajos con un toque (*Sin cebolla*, *Término 3/4*, *Bien fría*, *Sin hielo*, *Arroz con coco*, *Poco picante*, *Para compartir*) o escribe instrucciones personalizadas y pulsa **Guardar Nota**.
+5. **Enviar Ronda:**
+   - Pulsa **`Enviar Ronda`**. El pedido se guarda como `Ronda #1` (y las adiciones posteriores serán `Ronda #2`, `Ronda #3`, etc.).
+   - Cocina, Barra y Caja se actualizan automáticamente en ~2.5 segundos gracias a la sincronización en vivo.
+6. **Seguimiento y Entrega:**
+   - Cuando Cocina o Barra marca un plato como **`LISTO`**, el mesero ve la etiqueta verde parpadeante en **`🧾 Cuenta`**. Al llevarlo a la mesa, pulsa **`Entregar`** (`ENTREGADO`).
+   - Si el cliente se arrepiente **antes** de que Cocina empiece el plato (`PENDIENTE`), el mesero puede retirarlo con el botón de papelera (el stock se devuelve automáticamente si era bebida inventariada). Una vez en preparación, solo Cajero o Admin pueden cancelarlo.
+7. **Acciones de Mesa en `🧾 Cuenta`:**
+   - **Pedir Cuenta:** Cambia la mesa a estado `CUENTA` y enciende la alerta en Caja.
+   - **Cambiar Mesa:** Traslada toda la cuenta activa a cualquier otra mesa que esté `LIBRE`.
+   - **Ver Pre-Cuenta:** Muestra el resumen informativo con el detalle consumido y servicio voluntario sugerido (10%) para enseñar al cliente antes de cobrar.
 
 ---
 
-## 9. Facturación, Comprobantes e Impresión Térmica
+## 6. Monitor de Cocina & Barra (KDS)
 
-Inmediatamente después de confirmar el cobro en el POS, el sistema despliega el comprobante con 4 canales de despacho directo:
+Ideal para dejar una pantalla, tablet o PC en Cocina y/o en Barra:
 
-```
-┌────────────────────────────────────────────────────────┐
-│             OPCIONES DE DESPACHO DE FACTURA            │
-├──────────────┬──────────────┬─────────────┬────────────┤
-│ 🖨️ IMPRIMIR  │ 📱 WHATSAPP  │   📥 PDF    │ ✉️ CORREO  │
-│ Tirilla POS  │ Directo con  │ Descarga de │ Factura    │
-│ 58mm / 80mm  │ texto listo  │ archivo .pdf│ por email  │
-└──────────────┴──────────────┴─────────────┴────────────┘
-```
-
-1. **Imprimir Tirilla POS:**
-   - Abre el cuadro de diálogo de impresión del sistema operativo.
-   - Formato compacto de tirilla con márgenes cero, perfecto para impresoras térmicas USB, Bluetooth o de red (Epson, Bixolon, Xprinter, POS-58, POS-80).
-2. **Compartir por WhatsApp:**
-   - Si se digitó el celular del cliente, se abre WhatsApp Web o la App móvil con el chat del cliente y el mensaje estructurado con el detalle de los productos, subtotal, impuestos aplicados y el nombre del cajero.
-3. **Descargar Factura en PDF:**
-   - Genera de forma nativa en el navegador un archivo `Factura_T-XXXX.pdf` con diseño profesional para almacenamiento digital o auditoría contable.
-4. **Enviar a Correo Electrónico:**
-   - Permite registrar el correo electrónico del cliente para remitirle copia digital de su compra.
+1. Entra a la pestaña **Cocina & Barra**.
+2. Filtra por estación según la pantalla: **`Todos`**, **`🔥 Cocina`** o **`🍹 Barra`**.
+3. Los pedidos llegan ordenados **FIFO** (el más antiguo primero) agrupados por mesa y número de ronda, destacando en recuadro amarillo las notas del mesero (`📝`).
+4. El contador **`⏱ Xm`** indica el tiempo transcurrido (cambia a ámbar desde 10 min y a alerta roja desde 20 min).
+5. Avanza cada producto con un toque:
+   - **`🔥 Empezar`** (`PENDIENTE` → `EN_PREPARACION`)
+   - **`✅ ¡Listo!`** (`EN_PREPARACION` → `LISTO`)
+   - **`🍽️ Entregado`** (`LISTO` → `ENTREGADO`)
+6. Usa **`Mostrar listos`** si deseas ocultar o mantener visibles los ítems ya terminados, y **`Sonido: ON / OFF`** para activar el timbre sonoro cuando entre una nueva ronda.
 
 ---
 
-## 10. Módulo de Ventas & Anulaciones (Devolución de Tickets)
+## 7. Cobro de Mesas, Propinas e Impuestos
 
-*(Exclusivo para Super Administradores)*
+Disponible para roles **Cajero (`vendedor`)** y **Super Admin (`superadmin`)**:
 
-Si ocurre una equivocación en el pedido o el cliente solicita cambiar su producto antes de consumirlo:
-
-1. Ingresa a la pestaña **`Ventas & Facturas`**.
-2. Utiliza el buscador para localizar el ticket mediante el número consecutivo (ej: *T-1025*) o el nombre del cliente.
-3. Haz clic en el botón rojo **`↩️ Devolver`**.
-4. Escribe el motivo de la devolución (ej: *Cliente cambió cerveza por licor*) y confirma la operación.
-5. **Efectos automáticos del sistema:**
-   - Las unidades vendidas se reincorporan instantáneamente a las existencias de bodega.
-   - Si la venta fue cobrada en efectivo, el monto se descuenta del turno de caja activo para mantener el cuadre intacto.
-   - La venta cambia su estado a **DEVUELTA** y la acción queda registrada en el log de auditoría con la firma del Super Admin.
-
----
-
-## 11. Módulo de Inventario, Semáforo de Stock y Carga de Fotografías
-
-*(Exclusivo para Super Administradores)*
-
-El catálogo de productos cuenta con un sistema visual de semáforo de existencias:
-- 🟢 **DISP (Verde):** Existencias saludables por encima del umbral mínimo.
-- 🟡 **BAJO (Amarillo):** El producto ha alcanzado el nivel de reorden (alerta preventiva para reposición).
-- 🔴 **AGOTADO (Rojo):** Existencias en cero. El POS bloquea automáticamente la venta para evitar compromisos con clientes.
-
-### Gestión de Fotografías de Productos:
-- **Al crear un nuevo producto:** En la pestaña **`Inventario`** presiona **`+ Producto`**, diligencia los datos y selecciona la imagen.
-- **En productos existentes:**
-  1. En la tabla de inventario, haz clic en el botón **`Ajustar`** o pulsa directamente sobre la foto del producto.
-  2. Haz clic en **`Subir / Cambiar Foto`**.
-  3. Puedes elegir una imagen guardada en tu computador o **tomar una fotografía al instante con la cámara de tu celular o tablet**.
-  4. Presiona **`Guardar Cambios`**. La fotografía se refrescará de inmediato tanto en el catálogo del POS como en la lista de bodega.
-
-### Ajuste Rápido de Mermas y Roturas:
-Desde la misma ventana de ajuste puedes registrar aumentos o disminuciones manuales de inventario (por botellas rotas, vencimientos o consumo de cortesía) indicando la justificación para control administrativo.
+1. Cuando una mesa pida la cuenta (alerta superior **`Cuenta`** o tarjeta amarilla parpadeando), tócala para abrir su cuenta.
+2. Verifica las rondas enviadas y el **Consumo acumulado**.
+3. Pulsa **`Cobrar & Liberar Mesa`**.
+4. Configura los detalles del pago:
+   - **Propina Voluntaria:** elige `0%`, `10%`, `15%` o ingresa un valor manual en COP.
+   - **Descuento (COP)** e impuestos opcionales (**IVA 19%** / **Impoconsumo 8%**).
+   - **Método de pago:** `Efectivo`, `Nequi / Daviplata`, `Tarjeta` o `Transferencia`.
+   - Si elige **Efectivo**, escribe cuánto entrega el cliente en *Efectivo entregado* para calcular automáticamente la **Devuelta / Cambio**.
+   - Opcionalmente ingresa **WhatsApp** o **Correo** del cliente para el comprobante.
+5. Pulsa **`Confirmar Cobro & Imprimir Ticket`**:
+   - Se genera la factura `PP-xxxx`, se registra el ingreso en el turno de caja abierto y la mesa vuelve automáticamente a estado **`LIBRE`**.
+- **Anular Cuenta (solo en casos excepcionales):** El botón **`Anular Cuenta`** cancela toda la orden abierta de la mesa y libera la mesa devolviendo al inventario las bebidas descontadas.
 
 ---
 
-## 12. Módulo de Compras (Entradas de Mercancía de Proveedores)
+## 8. POS Rápido (Mostrador, Para Llevar y Domicilios)
 
-*(Exclusivo para Super Administradores)*
+Usa la pestaña **POS Rápido** (`superadmin` / `vendedor`) cuando el cliente compra directamente en barra/caja sin ocupar mesa:
 
-Cada vez que el negocio recibe pedidos de cerveceras (Bavaria, Central Cervecera) o distribuidores de licores:
-
-1. Ve a la pestaña **`Compras`** y presiona **`+ Registrar Entrada`**.
-2. Selecciona el proveedor del listado o digita uno nuevo.
-3. Elige el producto que ingresa a la bodega, la cantidad de unidades o cajas y el costo unitario de compra en pesos colombianos (COP).
-4. Presiona **`Sumar al Inventario`**.
-5. Las existencias se incrementarán automáticamente y el sistema actualizará el costo unitario para calcular con exactitud los márgenes de rentabilidad futuros.
+1. Selecciona el canal superior: **`Mostrador`**, **`Para Llevar`** o **`Domicilio`**.
+2. Busca o filtra por categoría y toca los productos para sumarlos al carrito derecho.
+3. Ajusta propina, descuento, IVA/Impoconsumo, método de pago y datos del cliente si se requieren.
+4. Pulsa **`Cobrar & Emitir Ticket`** para finalizar la venta e imprimir el comprobante.
 
 ---
 
-## 13. Módulo de Gastos Operativos (Enfriadores, Hielo, Nómina y Arriendo)
+## 9. Caja Registradora, Movimientos y Cierre Reporte Z
 
-*(Exclusivo para Super Administradores)*
+Disponible en la pestaña **Caja** para **Cajero** y **Super Admin**:
 
-Para conocer la rentabilidad real de un negocio de bebidas es indispensable registrar los costos operativos inherentes al servicio:
-
-1. Ingresa a la pestaña **`Gastos`** y haz clic en **`+ Registrar Gasto`**.
-2. Selecciona la categoría correspondiente:
-   - ⚡ **Servicios Públicos:** Factura de energía eléctrica por enfriadores, congeladores cerveceros y aire acondicionado.
-   - 🧊 **Insumos de Barra:** Bolsas de hielo en tubo/gourmet, vasos desechables, pitillos y servilletas.
-   - 🚚 **Fletes y Transporte:** Costos de acarreo o transporte mayorista.
-   - 👥 **Nómina y Turnos:** Pago a meseros, cajeros de fin de semana o personal de seguridad.
-   - 🏢 **Arrendamiento y Mantenimiento:** Alquiler del local comercial o servicio técnico de neveras.
-3. Selecciona el medio de pago utilizado:
-   - Si se pagó con **Efectivo de la Caja**, el monto se descontará automáticamente del turno de caja activo en el balance de arqueo.
-   - Si se pagó por **Transferencia Bancaria**, el gasto se computará en las finanzas del negocio sin alterar la gaveta de efectivo.
+1. **Apertura de Turno:** Al iniciar la jornada, pulsa **`+ Abrir Turno de Caja`**, ingresa la **Base inicial en efectivo (COP)** (por ejemplo `$100.000`) y una nota opcional. La píldora superior cambiará a verde **`Caja Abierta`**.
+2. **Movimientos de Caja:** Con el turno abierto puedes registrar **INGRESO** (ej. cambio adicional) o **RETIRO** (ej. vale de domicilio o pago menor en efectivo) desde **`+ Ingreso / Retiro`**.
+3. **Cierre y Reporte Z:** Al terminar el turno pulsa **`Cerrar Caja (Reporte Z)`**, cuenta el dinero físico del cajón e ingrésalo en *Efectivo contado real*. El sistema calculará el **Efectivo Esperado**, la **Diferencia** (sobrante/faltante) y abrirá el **Reporte Z imprimible (80mm)**. Todos los cierres quedan guardados en el **Historial de Turnos Cerrados**.
 
 ---
 
-## 14. Dashboard Financiero y Rentabilidad Líquida en Tiempo Real
+## 10. Ventas, Facturas, Tickets 80mm y Devoluciones
 
-*(Exclusivo para Super Administradores)*
-
-El panel financiero ofrece visibilidad total del rendimiento económico del negocio sin necesidad de esperar al cierre mensual:
-
-```
-┌────────────────────────────────────────────────────────┐
-│           CÁLCULO DE LA GANANCIA NETA REAL             │
-├────────────────────────────────────────────────────────┤
-│   (+) Ventas Totales Netas (Sin devoluciones)          │
-│   (-) Costo de Mercancía Vendida (COGS)                │
-│   ───────────────────────────────────────────────────  │
-│   (=) Ganancia Comercial Bruta                         │
-│   (-) Total Gastos Operativos (Luz, Hielo, Nómina)     │
-│   ───────────────────────────────────────────────────  │
-│   (=) GANANCIA NETA LÍQUIDA REAL (En recuadro verde)   │
-└────────────────────────────────────────────────────────┘
-```
-
-- **Margen Comercial Bruto (%):** Porcentaje de rentabilidad promedio obtenido sobre las ventas de productos.
-- **Arqueo por Canal de Recaudo:** Total consolidado acumulado en Efectivo en caja vs dinero recibido en cuentas bancarias (Nequi, Daviplata, Bancolombia).
-- **Control de Inventario Valorizado:** Valor total del capital invertido en bodega a precio de costo y a precio proyectado de venta.
+- En **Ventas & Facturas** puedes consultar todo el historial de tickets (`#PP-xxxx`) provenientes tanto de Mesas como de POS Rápido, filtrando por número de ticket, mesa, mesero, cajero o método de pago.
+- Pulsa **`Ticket`** para reabrir el comprobante térmico 80mm y:
+  - **Imprimir 80mm:** abre el diálogo de impresión adaptado a impresoras térmicas de 80mm.
+  - **WhatsApp:** prepara el detalle del consumo en texto listo para enviar al número del cliente.
+  - **PDF:** descarga archivo PDF (requiere conexión a internet en el navegador para cargar `html2pdf`).
+  - **Correo:** registra envío de factura por correo.
+- **Anular / Devolver Venta (solo `superadmin`):** Desde el botón **`Anular`** puedes marcar una venta como `Devuelta` ingresando el motivo; si contenía bebidas con inventario contado (`track_stock = 1`), su stock se restaura automáticamente y el valor queda reflejado en la auditoría.
 
 ---
 
-## 15. Módulo de Auditoría Forense y Trazabilidad de Eventos
+## 11. Carta del Restaurante & Control de Inventario
 
-*(Exclusivo para Super Administradores)*
-
-Para proteger el patrimonio del negocio contra fraudes o manipulaciones internas, Simple POS incorpora un motor de auditoría inmutable que registra cada evento crítico:
-
-### Eventos Rastreados:
-- **Autenticación:** Inicios de sesión exitosos, intentos fallidos con contraseñas erróneas, accesos bloqueados y cierres de sesión con registro de dirección IP y hora.
-- **Gestión de Personal:** Altas de usuarios, modificaciones de nombres, cambios de rol, actualizaciones de contraseñas y bajas de empleados.
-- **Operaciones de Caja:** Aperturas de turnos, montos de base inicial, entradas y salidas manuales de efectivo, arqueos realizados y diferencias finales de dinero (sobrante/faltante).
-- **Ventas y Mercancía:** Ventas completadas, anulaciones/devoluciones de tickets con motivo y ajustes manuales de inventario.
-
-### Herramientas de Inspección:
-- **Filtros Dinámicos:** Búsqueda instantánea por palabra clave, filtro por módulo temático (*Caja, Ventas, Usuarios, Inventario, Seguridad*) y filtro por tipo de acción.
-- **Interfaz Adaptativa:** Visualización en tabla detallada en computadores y en tarjetas táctiles en celulares y tablets.
+En la pestaña **Carta & Stock**:
+- **Todos los roles (incluyendo meseros):** pueden buscar platos, verificar precios vigentes y saber al instante si un producto está `DISPONIBLE`, `PREPARACION` (preparado al momento), `REORDENAR` o `AGOTADO`.
+- **Pausar/Activar rápido (`cajero` y `admin`):** Si en pleno servicio se termina un ingrediente o plato, pulsa **`Pausar`** en esa fila para marcarlo como `AGOTADO` en los celulares de todos los meseros al instante (y **`Activar`** cuando vuelva a estar disponible).
+- **Gestión completa (`superadmin`):**
+  - Pulsa **`+ Nuevo Plato / Producto`** o **`Editar`** para configurar código SKU, nombre, categoría, presentación, descripción para el mesero, costo, precio de venta y fotografía (subida desde archivo o cámara móvil).
+  - **Estación de Comanda:** elige **`🔥 Cocina`** o **`🍹 Barra`** para definir en qué pantalla del KDS aparecerá.
+  - **Controlar inventario físico:** márcalo para cervezas, gaseosas, botellas y empaques por unidad (`Stock Actual` / `Stock Mínimo`); déjalo desmarcado para platos cocinados bajo pedido (*Preparado al momento*).
+  - **Ajuste rápido (`Stock`):** permite sumar o restar unidades por merma, cortesía o ingreso manual indicando motivo.
 
 ---
 
-## 16. Conectividad Móvil por Red Wi-Fi Local (Meseros / Comanderas)
+## 12. Administración: Finanzas, Compras, Gastos, Usuarios y Auditoría
 
-El personal de meseros y comanderos puede utilizar sus propios teléfonos inteligentes (Android o iPhone) o tablets para tomar pedidos en las mesas sin incurrir en costos de hardware adicional:
+Módulos exclusivos para **Super Admin (`superadmin`)**:
 
-1. Conecta los dispositivos móviles a la misma red Wi-Fi de la computadora central del negocio.
-2. En la barra superior de la computadora, haz clic en el botón **`📱 Móvil Wi-Fi`**.
-3. Se desplegará un **Código QR interactivo** generado con la dirección IP local de la computadora (ej: `http://192.168.1.50:8000`).
-4. Abre la cámara del celular o tablet, escanea el código QR y pulsa en el enlace.
-5. El mesero podrá autenticarse con su usuario de vendedor y registrar ventas en las mesas de forma sincronizada y fluida.
-
----
-
-## 17. Copias de Seguridad y Exportación a Excel
-
-*(Exclusivo para Super Administradores)*
-
-### Descarga de Reportes en Excel (.xlsx):
-En la barra superior, pulsa el botón verde **`Excel`** para generar y descargar un libro de trabajo consolidado con 3 hojas estructuradas:
-1. **Hoja 1 - Inventario COP:** Códigos, referencias, categorías, existencias físicas, precios de costo, precios de venta y margen de ganancia unitario.
-2. **Hoja 2 - Historial de Ventas COP:** Número de ticket, fecha y hora, vendedor, medio de pago, subtotal, IVA 19%, Impoconsumo 8%, total cobrado, ganancia bruta y estado.
-3. **Hoja 3 - Gastos Operativos COP:** Consecutivo, fecha, concepto del gasto, categoría y valor en pesos colombianos.
-
-### Respaldo de la Base de Datos:
-Toda la información operativa (catálogo, transacciones, turnos de caja, clientes y auditoría) reside en una base de datos relacional SQLite de alto rendimiento:
-- **En Servidor Local:** `backend/licorera.db`
-- **En Nube Hostinger:** `data/licorera.db`
-Para realizar una copia de seguridad física completa, basta con copiar dicho archivo a una memoria USB externa o almacenamiento en la nube personal.
+- **Finanzas:** Panel con KPIs reales (Ingresos Totales, Utilidad Neta tras gastos, Propinas de Meseros, Gastos Operativos, Valor del Stock en Barra y total de tickets), gráfico de **Ventas por Categoría**, gráfico de **Métodos de Pago**, Top de platos/bebidas más vendidos y últimos gastos.
+- **Compras:** Registra entradas de mercancía o reabastecimiento con proveedor y N° de factura; suma automáticamente las unidades al stock del producto y actualiza su costo unitario.
+- **Gastos:** Registra egresos operativos (*Insumos Cocina*, *Nómina / Turnos*, *Servicios Públicos*, *Arriendo*, *Hielo & Gas*, *Mantenimiento*, *Otros*). Si se pagan en *Efectivo* durante un turno abierto, Caja los descuenta automáticamente del efectivo esperado.
+- **Usuarios:** Crea usuarios nuevos asignando rol (`mesero`, `vendedor` Cajero o `superadmin`), edita su nombre/rol o restablece su contraseña (`Clave`).
+- **Auditoría (ícono 🛡️ en encabezado):** Bitácora cronológica de acciones clave (inicios de sesión, aperturas/cierres de caja, cobros, anulaciones, cambios de usuario y ajustes).
+- **Exportar Excel (botón 📊 Excel):** Descarga un archivo `.xlsx` con tres hojas detalladas en COP: *Carta e Inventario COP*, *Ventas y Mesas COP* y *Gastos Operativos COP*.
+- **Atajo Tema Visual:** El botón ☀️ / 🌙 del encabezado permite alternar entre **Modo Oscuro Costero** y **Modo Claro** en cada dispositivo.
 
 ---
 
-## 18. Control de Versiones y Mantenimiento con GitHub
+## 13. Preguntas Frecuentes y Solución de Problemas
 
-El código fuente del sistema está administrado bajo control de versiones en GitHub:
-👉 **[https://github.com/Luisigle97/Modulo-Simple-POS](https://github.com/Luisigle97/Modulo-Simple-POS)**
-
-### Procedimiento de Sincronización Rápida:
-Dispones de un script automatizado de 1 solo clic en la carpeta del proyecto:
-1. Haz doble clic en el archivo:
-   👉 **`subir_a_github.bat`**
-2. El script detectará los cambios realizados, generará el commit y los enviará a la rama principal `main` en GitHub mediante clave segura SSH configurada.
-
----
-
-> **Simple POS — Diseñado e Implementado por LoNet Solutions**  
-> Para consultas comerciales, personalizaciones a medida de tu negocio o soporte técnico prioritario, visita nuestro portal oficial en [https://lonetsolutions.com/](https://lonetsolutions.com/) o comunícate a través de nuestro [Centro de Soporte](https://lonetsolutions.com/soporte/).
+1. **Un mesero ve el sistema desactualizado en su celular:**  
+   La aplicación sincroniza automáticamente cada ~2.5 segundos (`🟢 En vivo`). Si el celular perdió señal Wi-Fi momentáneamente, pulsa el botón **`Actualizar`** dentro de **Mesas**.
+2. **El mesero intenta agregar más cervezas y dice *Stock máximo alcanzado*:**  
+   Ese producto tiene `Controlar inventario físico` activo (`track_stock = 1`) y alcanzó el límite disponible en sistema. Verifica en **Carta & Stock** (con `admin`) si llegó nueva mercancía y regístrala en **Compras** o mediante **Stock** (+ ajuste).
+3. **¿Cómo hago copia de seguridad o subo cambios a GitHub (`Simple-Pos-Restaurante`)?**  
+   La base de datos completa vive en el archivo `backend/playa_paisa.db`. Para respaldar tu proyecto y subir cambios al repositorio `https://github.com/Luisigle97/Simple-Pos-Restaurante`, configura tu usuario Git la primera vez (`git config user.name` y `git config user.email`) y ejecuta **`subir_a_github.bat`**.
+4. **¿Qué hacer si deseo reiniciar la base de datos de cero antes de inaugurar?**  
+   Detén el servidor, elimina `backend\playa_paisa.db` (junto con archivos `-wal`/`-shm` si existen) y ejecuta `py backend\init_db.py` para restaurar únicamente las 14 mesas y los 44 productos base sin historial de pruebas.
