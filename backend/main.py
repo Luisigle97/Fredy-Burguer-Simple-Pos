@@ -181,15 +181,6 @@ class TableCancelRequest(BaseModel):
     reason: Optional[str] = "Orden cancelada en mesa"
 
 
-class WaiterTipSettleRequest(BaseModel):
-    waiter_id: Optional[int] = None
-    waiter_name: str
-    date_from: Optional[str] = None
-    date_to: Optional[str] = None
-    payout_method: Optional[str] = "Efectivo / Caja"
-    notes: Optional[str] = ""
-
-
 class TableSplitItemSelection(BaseModel):
     table_order_item_id: int
     quantity: int
@@ -227,6 +218,17 @@ class ChangePasswordRequest(BaseModel):
 
 class SaleRefund(BaseModel):
     reason: Optional[str] = "Devolución de venta a solicitud del cliente"
+
+
+class SettleTipsRequest(BaseModel):
+    waiter_name: str
+    date_from: Optional[str] = None
+    date_to: Optional[str] = None
+    notes: Optional[str] = ""
+
+
+class DeleteUploadedImageRequest(BaseModel):
+    url: str
 
 
 class EmailInvoiceRequest(BaseModel):
@@ -365,37 +367,29 @@ def calc_elapsed_minutes(ts_str: Optional[str]) -> int:
     return 0
 
 
-# ----------------- AUDIT LOGGING, MEDIA & WAITERS HELPERS -----------------
-ACTION_CATEGORY_MAP = {
-    "APERTURA_CAJA": "APERTURA",
-    "CIERRE_CAJA": "CIERRE",
-    "MESA_CANCELADA": "ANULACION",
-    "VENTA_DEVUELTA": "ANULACION",
-    "DATAFONO_CANCELADA": "ANULACION",
-    "ITEM_CANCELADO": "ELIMINACION",
-    "PRODUCTO_ELIMINADO": "ELIMINACION",
-    "USUARIO_ELIMINADO": "ELIMINACION",
-    "IMAGEN_ELIMINADA": "ELIMINACION",
-    "DESCUENTO_MANUAL": "DESCUENTO",
-    "CAMBIO_PRECIO": "PRECIO",
-    "MOVIMIENTO_CAJA": "CAJA",
-    "LIQUIDACION_PROPINAS": "PROPINAS",
-    "STOCK_AJUSTADO": "INVENTARIO",
-    "LOGIN_FALLIDO": "SEGURIDAD",
-    "LOGIN_BLOQUEADO": "SEGURIDAD",
-    "LOGIN_EXITOSO": "SEGURIDAD",
-    "LOGOUT": "SEGURIDAD",
-    "USUARIO_CREADO": "SEGURIDAD",
-    "USUARIO_MODIFICADO": "SEGURIDAD",
-    "PASSWORD_CAMBIADA": "SEGURIDAD",
-}
-
-
-def infer_audit_category(action: str, stored_category: Optional[str] = None) -> str:
-    clean = (stored_category or "").strip().upper()
-    if clean and clean != "OPERACION":
-        return clean
-    return ACTION_CATEGORY_MAP.get((action or "").strip().upper(), "OPERACION")
+# ----------------- AUDIT LOGGING & FILE HELPERS -----------------
+def _derive_audit_event_type(action: str) -> str:
+    """Normalize fine-grained audit action names into high-level event categories."""
+    act = (action or "").upper()
+    if act.startswith("APERTURA"):
+        return "APERTURA"
+    if act.startswith("CIERRE"):
+        return "CIERRE"
+    if act in ("MESA_CANCELADA", "VENTA_DEVUELTA") or act.startswith("DATAPHONE_CANCEL"):
+        return "ANULACION"
+    if act in ("ITEM_CANCELADO", "PRODUCTO_ELIMINADO", "USUARIO_ELIMINADO", "GASTO_ELIMINADO", "MESA_ELIMINADA", "IMAGEN_ELIMINADA"):
+        return "ELIMINACION"
+    if act.startswith("DESCUENTO"):
+        return "DESCUENTO"
+    if act.startswith("CAMBIO_PRECIO") or act.startswith("PRECIO"):
+        return "PRECIO"
+    if act.startswith("PROPINAS"):
+        return "PROPINAS"
+    if act.startswith("IMAGEN"):
+        return "IMAGEN"
+    if act.startswith("VENTA"):
+        return "VENTA"
+    return "OTRO"
 
 
 def log_audit(
@@ -405,12 +399,10 @@ def log_audit(
     user: Optional[dict] = None,
     request: Optional[Request] = None,
     status: str = "EXITOSO",
-    event_category: Optional[str] = None,
-    target_ref: str = "",
-    amount: float = 0.0,
-    reason: str = "",
+    event_type: Optional[str] = None,
     metadata: Optional[dict] = None,
 ):
+    """Persist a structured audit log entry capturing user, event category, and JSON metadata."""
     try:
         conn = get_db()
         cursor = conn.cursor()
@@ -426,244 +418,71 @@ def log_audit(
             forwarded = request.headers.get("x-forwarded-for")
             ip = forwarded.split(",")[0].strip() if forwarded else client_host
 
-        cat = (event_category or ACTION_CATEGORY_MAP.get((action or "").strip().upper(), "OPERACION")).upper()
-        meta_json = json.dumps(metadata or {}, ensure_ascii=False)
+        resolved_type = (event_type or _derive_audit_event_type(action)).upper()
+        meta_str = json.dumps(metadata, ensure_ascii=False) if metadata is not None else ""
+
         cursor.execute("""
             INSERT INTO audit_logs (
                 timestamp, user_id, username, user_fullname, user_role,
-                action, module, details, ip_address, status,
-                event_category, target_ref, amount, reason, metadata_json
+                action, module, details, ip_address, status, event_type, metadata_json
             )
-            VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            user_id, username, user_fullname, user_role,
-            action, module, details, ip, status,
-            cat, (target_ref or "").strip(), round(float(amount or 0.0), 2), (reason or "").strip(), meta_json
-        ))
+            VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (user_id, username, user_fullname, user_role, action, module, details, ip, status, resolved_type, meta_str))
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"[AUDIT LOG ERROR] {e}")
 
 
-def is_valid_image_bytes(ext: str, content: bytes) -> bool:
-    ext = (ext or "").lower()
+def _validate_image_magic(ext: str, content: bytes) -> bool:
+    """Verify uploaded bytes match the claimed JPG, PNG, or WEBP image signature."""
     if ext in (".jpg", ".jpeg"):
-        return len(content) >= 3 and content[:3] == b"\xff\xd8\xff"
+        return content.startswith(b"\xff\xd8\xff")
     if ext == ".png":
-        return len(content) >= 8 and content[:8] == b"\x89PNG\r\n\x1a\n"
+        return content.startswith(b"\x89PNG\r\n\x1a\n")
     if ext == ".webp":
         return len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP"
     return False
 
 
-def delete_uploaded_file_if_unused(image_url: Optional[str], cursor, exclude_product_id: Optional[int] = None) -> bool:
-    clean = (image_url or "").strip()
-    if not clean.startswith("/uploads/"):
+def _safe_delete_upload(image_url: Optional[str], exclude_product_id: Optional[int] = None) -> bool:
+    """Safely unlink an unreferenced uploaded image inside UPLOADS_DIR without path traversal."""
+    clean_url = (image_url or "").strip()
+    if not clean_url.startswith("/uploads/"):
         return False
-    basename = clean[len("/uploads/"):].strip()
-    if not basename or "/" in basename or "\\" in basename or ".." in basename:
+
+    rel = clean_url[len("/uploads/"):].strip()
+    if not rel or "/" in rel or "\\" in rel or ".." in rel:
         return False
-    uploads_real = os.path.realpath(UPLOADS_DIR)
-    resolved = os.path.realpath(os.path.join(uploads_real, basename))
-    if os.path.dirname(resolved) != uploads_real:
+
+    real_uploads = os.path.realpath(UPLOADS_DIR)
+    target_path = os.path.realpath(os.path.join(real_uploads, rel))
+    try:
+        if os.path.commonpath([real_uploads, target_path]) != real_uploads or target_path == real_uploads:
+            return False
+    except ValueError:
         return False
-    if exclude_product_id is not None:
-        cursor.execute("SELECT COUNT(*) FROM products WHERE image_url = ? AND id != ?", (clean, exclude_product_id))
-    else:
-        cursor.execute("SELECT COUNT(*) FROM products WHERE image_url = ?", (clean,))
-    if (cursor.fetchone()[0] or 0) > 0:
-        return False
-    if os.path.isfile(resolved):
-        os.remove(resolved)
-        return True
+
+    # Do not delete file if another product still points to the same URL
+    conn = get_db()
+    try:
+        cursor = conn.cursor()
+        if exclude_product_id is not None:
+            cursor.execute("SELECT COUNT(*) FROM products WHERE image_url = ? AND id != ?", (clean_url, exclude_product_id))
+        else:
+            cursor.execute("SELECT COUNT(*) FROM products WHERE image_url = ?", (clean_url,))
+        if (cursor.fetchone()[0] or 0) > 0:
+            return False
+    finally:
+        conn.close()
+
+    if os.path.isfile(target_path):
+        try:
+            os.remove(target_path)
+            return True
+        except OSError:
+            return False
     return False
-
-
-def resolve_waiter_date_range(preset: Optional[str], date_from: Optional[str], date_to: Optional[str]) -> tuple:
-    today = datetime.now().date()
-    p = (preset or "hoy").strip().lower()
-    if p == "hoy":
-        d_str = today.strftime("%Y-%m-%d")
-        return d_str, d_str
-    if p == "semana":
-        start = today - timedelta(days=today.weekday())
-        return start.strftime("%Y-%m-%d"), today.strftime("%Y-%m-%d")
-    if p == "mes":
-        return today.replace(day=1).strftime("%Y-%m-%d"), today.strftime("%Y-%m-%d")
-    if p == "todo":
-        return "", ""
-    return (date_from or "").strip()[:10], (date_to or "").strip()[:10]
-
-
-def compute_sale_tip_split(sale_row) -> tuple:
-    tip = max(0.0, float(sale_row["tip_amount"] or 0.0))
-    if tip <= 0.001:
-        return 0.0, 0.0
-    cash = max(0.0, float(sale_row["cash_amount"] or 0.0))
-    elec = max(0.0, float(sale_row["card_amount"] or 0.0) + float(sale_row["transfer_amount"] or 0.0))
-    if cash > 0.01 and elec <= 0.01:
-        return round(tip, 2), 0.0
-    if elec > 0.01 and cash <= 0.01:
-        return 0.0, round(tip, 2)
-    if (cash + elec) > 0.01:
-        tip_cash = round(tip * (cash / (cash + elec)), 2)
-        tip_elec = round(tip - tip_cash, 2)
-        return tip_cash, tip_elec
-    bucket = classify_payment_bucket(sale_row["payment_method"] or "")
-    return (round(tip, 2), 0.0) if bucket == "cash" else (0.0, round(tip, 2))
-
-
-def query_waiter_performance(cursor, date_from: str = "", date_to: str = "") -> dict:
-    # Active/registered waiters roster
-    cursor.execute("SELECT id, username, full_name, role, is_active FROM users WHERE role = 'mesero' ORDER BY full_name ASC")
-    waiters_map = {}
-    name_to_key = {}
-
-    def _ensure_waiter(wid, wname, username="", role="mesero", is_active=1):
-        clean_name = (wname or "").strip()
-        if wid is not None:
-            key = f"id:{wid}"
-        else:
-            key = f"name:{clean_name.lower()}"
-        if key not in waiters_map:
-            waiters_map[key] = {
-                "waiter_id": wid,
-                "waiter_name": clean_name or "Mesero",
-                "username": username or "",
-                "role": role or "mesero",
-                "is_active": int(is_active or 0),
-                "total_sales": 0.0,
-                "total_billed": 0.0,
-                "tickets_count": 0,
-                "_order_keys": set(),
-                "tables_served": 0,
-                "avg_ticket": 0.0,
-                "tips_total": 0.0,
-                "tips_cash": 0.0,
-                "tips_electronic": 0.0,
-                "tips_pending": 0.0,
-                "tips_pending_cash": 0.0,
-                "tips_pending_electronic": 0.0,
-                "tips_delivered": 0.0,
-                "tip_status_summary": "SIN_PROPINAS",
-            }
-        if clean_name:
-            name_to_key[clean_name.lower()] = key
-        return key
-
-    for u in cursor.fetchall():
-        _ensure_waiter(u["id"], u["full_name"], u["username"], u["role"], u["is_active"])
-
-    cursor.execute("SELECT id, username, full_name, role, is_active FROM users")
-    all_users_by_name = {r["full_name"].strip().lower(): r for r in cursor.fetchall() if r["full_name"]}
-
-    query = """
-        SELECT s.*, COALESCE(s.waiter_id, to2.waiter_id) as resolved_waiter_id,
-               COALESCE(NULLIF(TRIM(s.waiter_name), ''), to2.waiter_name, '') as resolved_waiter_name
-        FROM sales s
-        LEFT JOIN table_orders to2 ON s.table_order_id = to2.id
-        WHERE (s.status != 'Devuelta' OR s.status IS NULL)
-          AND (TRIM(COALESCE(s.waiter_name, '')) != '' OR s.table_order_id IS NOT NULL)
-    """
-    params = []
-    if date_from:
-        query += " AND substr(s.sale_date, 1, 10) >= ?"
-        params.append(date_from)
-    if date_to:
-        query += " AND substr(s.sale_date, 1, 10) <= ?"
-        params.append(date_to)
-    query += " ORDER BY s.id DESC"
-
-    cursor.execute(query, tuple(params))
-    sales_rows = cursor.fetchall()
-
-    for r in sales_rows:
-        wname = (r["resolved_waiter_name"] or "").strip()
-        wid = r["resolved_waiter_id"]
-        if not wname and wid is None:
-            continue
-        if wid is None and wname.lower() in name_to_key:
-            key = name_to_key[wname.lower()]
-        else:
-            u_match = all_users_by_name.get(wname.lower()) if wname else None
-            if wid is None and u_match:
-                wid = u_match["id"]
-            key = _ensure_waiter(
-                wid,
-                wname or (u_match["full_name"] if u_match else "Mesero"),
-                u_match["username"] if u_match else "",
-                u_match["role"] if u_match else "mesero",
-                u_match["is_active"] if u_match else 1,
-            )
-
-        entry = waiters_map[key]
-        tip_amt = max(0.0, float(r["tip_amount"] or 0.0))
-        total_billed = max(0.0, float(r["total_sale"] or 0.0))
-        net_consumption = max(0.0, round(total_billed - tip_amt, 2))
-        tip_cash, tip_elec = compute_sale_tip_split(r)
-        is_delivered = (r["tip_status"] or "PENDIENTE").upper() == "ENTREGADA"
-
-        entry["total_sales"] = round(entry["total_sales"] + net_consumption, 2)
-        entry["total_billed"] = round(entry["total_billed"] + total_billed, 2)
-        entry["tickets_count"] += 1
-        order_ref = f"ord-{r['table_order_id']}" if r["table_order_id"] else f"sale-{r['id']}"
-        entry["_order_keys"].add(order_ref)
-        entry["tips_total"] = round(entry["tips_total"] + tip_amt, 2)
-        entry["tips_cash"] = round(entry["tips_cash"] + tip_cash, 2)
-        entry["tips_electronic"] = round(entry["tips_electronic"] + tip_elec, 2)
-        if is_delivered:
-            entry["tips_delivered"] = round(entry["tips_delivered"] + tip_amt, 2)
-        else:
-            entry["tips_pending"] = round(entry["tips_pending"] + tip_amt, 2)
-            entry["tips_pending_cash"] = round(entry["tips_pending_cash"] + tip_cash, 2)
-            entry["tips_pending_electronic"] = round(entry["tips_pending_electronic"] + tip_elec, 2)
-
-    waiters = []
-    for entry in waiters_map.values():
-        entry["tables_served"] = len(entry.pop("_order_keys"))
-        denom = entry["tables_served"] or entry["tickets_count"]
-        entry["avg_ticket"] = round(entry["total_sales"] / denom, 2) if denom > 0 else 0.0
-        if entry["tips_total"] <= 0.01:
-            entry["tip_status_summary"] = "SIN_PROPINAS"
-        elif entry["tips_pending"] > 0.01 and entry["tips_delivered"] > 0.01:
-            entry["tip_status_summary"] = "PARCIAL"
-        elif entry["tips_pending"] > 0.01:
-            entry["tip_status_summary"] = "PENDIENTE"
-        else:
-            entry["tip_status_summary"] = "ENTREGADA"
-        waiters.append(entry)
-
-    waiters.sort(key=lambda w: (-w["total_sales"], -w["tips_total"], w["waiter_name"]))
-
-    with_activity = [w for w in waiters if w["tables_served"] > 0 or w["tips_total"] > 0 or w["total_sales"] > 0]
-    top_sales_list = sorted(with_activity, key=lambda w: (-w["total_sales"], -w["tables_served"]))[:3]
-    top_avg = max(with_activity, key=lambda w: (w["avg_ticket"], w["total_sales"]), default=None)
-    top_tips = max(with_activity, key=lambda w: (w["tips_total"], w["total_sales"]), default=None)
-
-    summary = {
-        "total_sales": round(sum(w["total_sales"] for w in waiters), 2),
-        "total_billed": round(sum(w["total_billed"] for w in waiters), 2),
-        "total_tables_served": sum(w["tables_served"] for w in waiters),
-        "total_tickets": sum(w["tickets_count"] for w in waiters),
-        "total_tips": round(sum(w["tips_total"] for w in waiters), 2),
-        "tips_cash": round(sum(w["tips_cash"] for w in waiters), 2),
-        "tips_electronic": round(sum(w["tips_electronic"] for w in waiters), 2),
-        "tips_pending": round(sum(w["tips_pending"] for w in waiters), 2),
-        "tips_delivered": round(sum(w["tips_delivered"] for w in waiters), 2),
-        "active_waiters_count": len(waiters),
-    }
-
-    return {
-        "summary": summary,
-        "leaders": {
-            "top_sales": top_sales_list[0] if top_sales_list else None,
-            "top_avg_ticket": top_avg,
-            "top_tips": top_tips,
-            "podium": top_sales_list,
-        },
-        "waiters": waiters,
-    }
 
 
 # ----------------- PAYMENT SPLIT, DATAPHONE & CAJA HELPERS -----------------
@@ -1233,19 +1052,25 @@ def delete_user(user_id: int, request: Request):
     return {"success": True, "message": f"Usuario '{target_user['username']}' eliminado exitosamente."}
 
 
-# ----------------- AUDIT LOGS ENDPOINTS -----------------
-def _query_filtered_audit_logs(
-    cursor,
+# ----------------- AUDIT LOGS ENDPOINT -----------------
+@app.get("/api/audit-logs")
+def list_audit_logs(
+    request: Request,
     limit: int = 200,
     module: Optional[str] = None,
     action: Optional[str] = None,
     event_type: Optional[str] = None,
-    user_id: Optional[int] = None,
     username: Optional[str] = None,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     search: Optional[str] = None,
-) -> list:
+):
+    """Query filtered audit log entries for superadmin traceability and monitoring."""
+    get_current_user(request, required_role="superadmin")
+    safe_limit = max(1, min(int(limit or 200), 500))
+    conn = get_db()
+    cursor = conn.cursor()
+
     query = "SELECT * FROM audit_logs WHERE 1=1"
     params = []
 
@@ -1255,152 +1080,95 @@ def _query_filtered_audit_logs(
     if action and action != "todos":
         query += " AND action = ?"
         params.append(action)
-    if event_type and event_type.lower() != "todos":
-        et = event_type.strip().upper()
-        matched_actions = [k for k, v in ACTION_CATEGORY_MAP.items() if v == et]
-        if matched_actions:
-            placeholders = ",".join("?" for _ in matched_actions)
-            query += f" AND (UPPER(COALESCE(event_category, '')) = ? OR UPPER(action) = ? OR UPPER(action) IN ({placeholders}))"
-            params.extend([et, et, *matched_actions])
+    if event_type and event_type.lower() not in ("todos", "all", ""):
+        ev = event_type.strip().upper()
+        if ev == "ANULACION":
+            query += " AND (UPPER(COALESCE(event_type, '')) = 'ANULACION' OR action IN ('MESA_CANCELADA', 'VENTA_DEVUELTA', 'ITEM_CANCELADO'))"
+        elif ev == "ELIMINACION":
+            query += " AND (UPPER(COALESCE(event_type, '')) = 'ELIMINACION' OR action IN ('ITEM_CANCELADO', 'PRODUCTO_ELIMINADO', 'USUARIO_ELIMINADO', 'GASTO_ELIMINADO', 'MESA_ELIMINADA', 'IMAGEN_ELIMINADA'))"
         else:
-            query += " AND (UPPER(COALESCE(event_category, '')) = ? OR UPPER(action) = ?)"
-            params.extend([et, et])
-    if user_id is not None and user_id > 0:
-        query += " AND user_id = ?"
-        params.append(user_id)
-    if username and username.lower() != "todos":
-        query += " AND LOWER(COALESCE(username, '')) = LOWER(?)"
+            query += " AND UPPER(COALESCE(event_type, '')) = ?"
+            params.append(ev)
+    if username and username.lower() not in ("todos", "all", ""):
+        query += " AND LOWER(username) = LOWER(?)"
         params.append(username.strip())
-    if date_from:
+    if date_from and date_from.strip():
         query += " AND substr(timestamp, 1, 10) >= ?"
         params.append(date_from.strip()[:10])
-    if date_to:
+    if date_to and date_to.strip():
         query += " AND substr(timestamp, 1, 10) <= ?"
         params.append(date_to.strip()[:10])
     if search and search.strip():
         search_like = f"%{search.strip().lower()}%"
-        query += """ AND (
-            LOWER(COALESCE(username, '')) LIKE ?
-            OR LOWER(COALESCE(user_fullname, '')) LIKE ?
-            OR LOWER(COALESCE(details, '')) LIKE ?
-            OR LOWER(COALESCE(action, '')) LIKE ?
-            OR LOWER(COALESCE(target_ref, '')) LIKE ?
-            OR LOWER(COALESCE(reason, '')) LIKE ?
-            OR LOWER(COALESCE(metadata_json, '')) LIKE ?
-        )"""
-        params.extend([search_like] * 7)
+        query += " AND (LOWER(username) LIKE ? OR LOWER(user_fullname) LIKE ? OR LOWER(details) LIKE ? OR LOWER(action) LIKE ? OR LOWER(module) LIKE ? OR LOWER(COALESCE(metadata_json, '')) LIKE ?)"
+        params.extend([search_like, search_like, search_like, search_like, search_like, search_like])
 
     query += " ORDER BY id DESC LIMIT ?"
-    params.append(max(1, min(int(limit or 200), 1000)))
+    params.append(safe_limit)
 
     cursor.execute(query, tuple(params))
     logs = []
-    for row in cursor.fetchall():
-        d = dict(row)
-        d["event_category"] = infer_audit_category(d.get("action", ""), d.get("event_category"))
+    for r in cursor.fetchall():
+        row = dict(r)
+        raw_meta = row.get("metadata_json") or ""
         try:
-            d["metadata"] = json.loads(d.get("metadata_json") or "{}")
+            row["metadata"] = json.loads(raw_meta) if raw_meta else {}
         except Exception:
-            d["metadata"] = {}
-        logs.append(d)
-    return logs
-
-
-@app.get("/api/audit-logs")
-def list_audit_logs(
-    request: Request,
-    limit: int = 200,
-    module: Optional[str] = None,
-    action: Optional[str] = None,
-    event_type: Optional[str] = None,
-    user_id: Optional[int] = None,
-    username: Optional[str] = None,
-    date_from: Optional[str] = None,
-    date_to: Optional[str] = None,
-    search: Optional[str] = None,
-):
-    get_current_user(request, required_role="superadmin")
-    conn = get_db()
-    cursor = conn.cursor()
-    logs = _query_filtered_audit_logs(
-        cursor,
-        limit=limit,
-        module=module,
-        action=action,
-        event_type=event_type,
-        user_id=user_id,
-        username=username,
-        date_from=date_from,
-        date_to=date_to,
-        search=search,
-    )
+            row["metadata"] = {}
+        if not row.get("event_type"):
+            row["event_type"] = _derive_audit_event_type(row.get("action", ""))
+        logs.append(row)
     conn.close()
     return logs
 
 
-@app.get("/api/audit-logs/export")
-def export_audit_logs(
-    request: Request,
-    event_type: Optional[str] = None,
-    user_id: Optional[int] = None,
-    username: Optional[str] = None,
-    date_from: Optional[str] = None,
-    date_to: Optional[str] = None,
-    search: Optional[str] = None,
-):
+@app.get("/api/audit-logs/meta")
+def get_audit_logs_meta(request: Request):
+    """Return available audit users and event types to populate filter dropdowns."""
     get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    logs = _query_filtered_audit_logs(
-        cursor,
-        limit=1000,
-        event_type=event_type,
-        user_id=user_id,
-        username=username,
-        date_from=date_from,
-        date_to=date_to,
-        search=search,
-    )
+    cursor.execute("""
+        SELECT DISTINCT username, user_fullname
+        FROM (
+            SELECT username, user_fullname FROM audit_logs WHERE COALESCE(username, '') != ''
+            UNION
+            SELECT username, full_name AS user_fullname FROM users WHERE COALESCE(username, '') != ''
+        )
+        ORDER BY LOWER(username) ASC
+    """)
+    user_map = {}
+    for row in cursor.fetchall():
+        u = row["username"]
+        if u not in user_map or (row["user_fullname"] and row["user_fullname"] != "Sistema"):
+            user_map[u] = row["user_fullname"] or u
     conn.close()
-
-    import csv
-    buf = io.StringIO()
-    buf.write("\ufeff")
-    writer = csv.writer(buf)
-    writer.writerow(["ID", "Fecha/Hora", "Categoría", "Acción", "Usuario", "Nombre", "Rol", "Módulo", "Referencia", "Monto (COP)", "Motivo / Observaciones", "Detalle", "Estado", "IP"])
-    for l in logs:
-        writer.writerow([
-            l.get("id", ""),
-            l.get("timestamp", ""),
-            l.get("event_category", ""),
-            l.get("action", ""),
-            l.get("username", ""),
-            l.get("user_fullname", ""),
-            l.get("user_role", ""),
-            l.get("module", ""),
-            l.get("target_ref", ""),
-            l.get("amount", 0),
-            l.get("reason", ""),
-            l.get("details", ""),
-            l.get("status", ""),
-            l.get("ip_address", ""),
-        ])
-    fname = f"Auditoria_Playa_Paisa_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
-    return StreamingResponse(
-        io.BytesIO(buf.getvalue().encode("utf-8")),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename={fname}"},
-    )
+    return {
+        "users": [{"username": u, "full_name": fn} for u, fn in user_map.items()],
+        "event_types": [
+            {"value": "todos", "label": "Todos los eventos"},
+            {"value": "APERTURA", "label": "Apertura de caja"},
+            {"value": "CIERRE", "label": "Cierre / Arqueo de caja"},
+            {"value": "ANULACION", "label": "Anulación de cuentas / ítems"},
+            {"value": "ELIMINACION", "label": "Eliminación de ítems / registros"},
+            {"value": "DESCUENTO", "label": "Descuentos manuales"},
+            {"value": "PRECIO", "label": "Cambios de precio"},
+            {"value": "PROPINAS", "label": "Liquidación de propinas"},
+            {"value": "IMAGEN", "label": "Gestión de imágenes"},
+            {"value": "VENTA", "label": "Ventas y cobros"},
+        ],
+    }
 
 
-# ----------------- IMAGE UPLOAD & CLEANUP ENDPOINTS -----------------
+# ----------------- IMAGE UPLOAD & REMOVAL ENDPOINTS -----------------
 @app.post("/api/upload-image")
 async def upload_image(request: Request, file: UploadFile = File(...)):
+    """Validate and upload a JPG, PNG, or WEBP product image to disk."""
     cur_user = get_current_user(request, required_role="superadmin")
     filename = (file.filename or "").strip()
     ext = os.path.splitext(filename)[1].lower()
     if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
-        raise HTTPException(status_code=400, detail="Formato no admitido. Usa imágenes JPG, PNG o WEBP.")
+        raise HTTPException(status_code=400, detail="Formato no admitido. Usa JPG, PNG o WEBP.")
 
     content = await file.read()
     max_bytes = 5 * 1024 * 1024
@@ -1408,208 +1176,75 @@ async def upload_image(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="El archivo de imagen está vacío.")
     if len(content) > max_bytes:
         raise HTTPException(status_code=400, detail="La imagen supera el tamaño máximo permitido de 5 MB.")
-    if not is_valid_image_bytes(ext, content):
-        raise HTTPException(status_code=400, detail="El archivo no corresponde a una imagen válida JPG, PNG o WEBP.")
+    if not _validate_image_magic(ext, content):
+        raise HTTPException(status_code=400, detail="El contenido del archivo no corresponde a una imagen JPG, PNG o WEBP válida.")
 
     unique_name = f"{uuid.uuid4().hex[:12]}{ext}"
     save_path = os.path.join(UPLOADS_DIR, unique_name)
     with open(save_path, "wb") as buffer:
         buffer.write(content)
 
-    log_audit("IMAGEN_SUBIDA", "Carta & Stock", f"Subió imagen '{unique_name}' ({len(content)} bytes)", user=cur_user, request=request, target_ref=unique_name)
-    return {"url": f"/uploads/{unique_name}", "filename": unique_name, "size_bytes": len(content)}
+    log_audit(
+        "IMAGEN_SUBIDA",
+        "Carta & Stock",
+        f"Subió imagen '{unique_name}' ({len(content)} bytes)",
+        user=cur_user,
+        request=request,
+        event_type="IMAGEN",
+        metadata={"filename": unique_name, "url": f"/uploads/{unique_name}", "size_bytes": len(content)},
+    )
+    return {"url": f"/uploads/{unique_name}", "filename": unique_name}
 
 
 @app.delete("/api/upload-image")
-def delete_temp_uploaded_image(request: Request, url: str = ""):
-    get_current_user(request, required_role="superadmin")
-    conn = get_db()
-    cursor = conn.cursor()
-    deleted = delete_uploaded_file_if_unused(url, cursor)
-    conn.close()
-    return {"success": True, "deleted_file": deleted}
-
-
-# ----------------- ENDPOINTS: WAITER PERFORMANCE & TIPS -----------------
-@app.get("/api/waiters/performance")
-def get_waiters_performance(
-    request: Request,
-    preset: Optional[str] = "hoy",
-    date_from: Optional[str] = None,
-    date_to: Optional[str] = None,
-):
-    get_current_user(request, required_role="superadmin")
-    resolved_from, resolved_to = resolve_waiter_date_range(preset, date_from, date_to)
-    conn = get_db()
-    cursor = conn.cursor()
-    perf = query_waiter_performance(cursor, resolved_from, resolved_to)
-    cursor.execute("SELECT * FROM waiter_tip_settlements ORDER BY id DESC LIMIT 30")
-    settlements = [dict(r) for r in cursor.fetchall()]
-    conn.close()
-    return {
-        "preset": (preset or "hoy").lower(),
-        "date_from": resolved_from,
-        "date_to": resolved_to,
-        **perf,
-        "settlements": settlements,
-    }
-
-
-@app.post("/api/waiters/tips/settle")
-def settle_waiter_tips(req: WaiterTipSettleRequest, request: Request):
+def delete_temp_uploaded_image(request: Request, url: Optional[str] = None, body: Optional[DeleteUploadedImageRequest] = None):
+    """Delete an unlinked uploaded image file safely inside UPLOADS_DIR."""
     cur_user = get_current_user(request, required_role="superadmin")
-    wname = (req.waiter_name or "").strip()
-    if not wname and req.waiter_id is None:
-        raise HTTPException(status_code=400, detail="Debes especificar el mesero a liquidar.")
-
-    conn = get_db()
-    cursor = conn.cursor()
-    try:
-        query = """
-            SELECT s.*, COALESCE(s.waiter_id, to2.waiter_id) as resolved_waiter_id,
-                   COALESCE(NULLIF(TRIM(s.waiter_name), ''), to2.waiter_name, '') as resolved_waiter_name
-            FROM sales s
-            LEFT JOIN table_orders to2 ON s.table_order_id = to2.id
-            WHERE (s.status != 'Devuelta' OR s.status IS NULL)
-              AND COALESCE(s.tip_amount, 0) > 0
-              AND COALESCE(s.tip_status, 'PENDIENTE') != 'ENTREGADA'
-        """
-        params = []
-        if req.waiter_id is not None:
-            query += " AND (COALESCE(s.waiter_id, to2.waiter_id) = ? OR LOWER(TRIM(COALESCE(NULLIF(TRIM(s.waiter_name), ''), to2.waiter_name, ''))) = LOWER(?))"
-            params.extend([req.waiter_id, wname])
-        else:
-            query += " AND LOWER(TRIM(COALESCE(NULLIF(TRIM(s.waiter_name), ''), to2.waiter_name, ''))) = LOWER(?)"
-            params.append(wname)
-
-        d_from = (req.date_from or "").strip()[:10]
-        d_to = (req.date_to or "").strip()[:10]
-        if d_from:
-            query += " AND substr(s.sale_date, 1, 10) >= ?"
-            params.append(d_from)
-        if d_to:
-            query += " AND substr(s.sale_date, 1, 10) <= ?"
-            params.append(d_to)
-
-        cursor.execute(query, tuple(params))
-        rows = cursor.fetchall()
-        if not rows:
-            raise HTTPException(status_code=400, detail=f"'{wname}' no tiene propinas pendientes por liquidar en el rango seleccionado.")
-
-        total_tips = 0.0
-        tips_cash = 0.0
-        tips_elec = 0.0
-        sale_ids = []
-        resolved_name = wname or rows[0]["resolved_waiter_name"]
-        resolved_wid = req.waiter_id if req.waiter_id is not None else rows[0]["resolved_waiter_id"]
-        for r in rows:
-            tc, te = compute_sale_tip_split(r)
-            total_tips = round(total_tips + float(r["tip_amount"] or 0), 2)
-            tips_cash = round(tips_cash + tc, 2)
-            tips_elec = round(tips_elec + te, 2)
-            sale_ids.append(r["id"])
-
-        cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM waiter_tip_settlements")
-        next_sid = cursor.fetchone()[0]
-        settlement_no = f"LIQ-{1000 + next_sid}"
-        payout_method = (req.payout_method or "Efectivo / Caja").strip()
-        notes = (req.notes or "").strip()
-
-        cursor.execute("""
-            INSERT INTO waiter_tip_settlements (
-                settlement_no, waiter_id, waiter_name, date_from, date_to,
-                sales_count, total_tips, tips_cash, tips_electronic,
-                payout_method, notes, settled_by_id, settled_by_name, settled_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
-        """, (
-            settlement_no, resolved_wid, resolved_name, d_from, d_to,
-            len(sale_ids), total_tips, tips_cash, tips_elec,
-            payout_method, notes, cur_user["id"], cur_user["full_name"]
-        ))
-        settlement_id = cursor.lastrowid
-
-        placeholders = ",".join("?" for _ in sale_ids)
-        cursor.execute(f"""
-            UPDATE sales
-            SET tip_status = 'ENTREGADA', tip_settlement_id = ?, tip_settled_at = datetime('now', 'localtime')
-            WHERE id IN ({placeholders})
-        """, (settlement_id, *sale_ids))
-
-        bump_sync_version(conn)
-        conn.commit()
-        cursor.execute("SELECT * FROM waiter_tip_settlements WHERE id = ?", (settlement_id,))
-        settlement = dict(cursor.fetchone())
-    except HTTPException:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
-
+    target_url = (body.url if body else None) or url or ""
+    if not target_url.startswith("/uploads/"):
+        raise HTTPException(status_code=400, detail="Ruta de imagen inválida.")
+    deleted = _safe_delete_upload(target_url)
     log_audit(
-        "LIQUIDACION_PROPINAS",
-        "Meseros & Propinas",
-        f"Liquidó propinas #{settlement_no} para {resolved_name} por ${total_tips:,.0f} COP (Efectivo: ${tips_cash:,.0f} / Electrónico: ${tips_elec:,.0f}) • {len(sale_ids)} ticket(s)",
+        "IMAGEN_ELIMINADA",
+        "Carta & Stock",
+        f"Eliminó imagen temporal '{os.path.basename(target_url)}'",
         user=cur_user,
         request=request,
-        target_ref=f"{resolved_name} (#{settlement_no})",
-        amount=total_tips,
-        reason=notes or payout_method,
-        metadata={
-            "settlement_no": settlement_no,
-            "waiter_name": resolved_name,
-            "tips_cash": tips_cash,
-            "tips_electronic": tips_elec,
-            "sales_count": len(sale_ids),
-            "payout_method": payout_method,
-        },
+        event_type="IMAGEN",
+        metadata={"url": target_url, "deleted_file": deleted},
     )
-    return {"success": True, "settlement": settlement, "message": f"Propinas liquidadas (#{settlement_no}) para {resolved_name}: ${total_tips:,.0f} COP"}
+    return {"success": True, "deleted_file": deleted, "message": "Imagen temporal eliminada"}
 
 
-@app.get("/api/waiters/tips/export")
-def export_waiter_tips_report(
-    request: Request,
-    preset: Optional[str] = "hoy",
-    date_from: Optional[str] = None,
-    date_to: Optional[str] = None,
-    waiter_name: Optional[str] = None,
-):
-    get_current_user(request, required_role="superadmin")
-    resolved_from, resolved_to = resolve_waiter_date_range(preset, date_from, date_to)
+@app.delete("/api/products/{product_id}/image")
+def delete_product_image(product_id: int, request: Request):
+    """Remove product image reference in DB and delete the physical file from uploads if unused."""
+    cur_user = get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    perf = query_waiter_performance(cursor, resolved_from, resolved_to)
+    cursor.execute("SELECT id, code, name, image_url FROM products WHERE id = ?", (product_id,))
+    prod = cursor.fetchone()
+    if not prod:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+
+    old_url = prod["image_url"] or ""
+    cursor.execute("UPDATE products SET image_url = '' WHERE id = ?", (product_id,))
+    bump_sync_version(conn)
+    conn.commit()
     conn.close()
 
-    rows = perf["waiters"]
-    if waiter_name and waiter_name.strip():
-        target = waiter_name.strip().lower()
-        rows = [w for w in rows if w["waiter_name"].lower() == target]
-
-    import csv
-    buf = io.StringIO()
-    buf.write("\ufeff")
-    writer = csv.writer(buf)
-    writer.writerow([
-        "Mesero", "Usuario", "Mesas / Órdenes", "Tickets",
-        "Ventas Netas (COP)", "Facturado Total (COP)", "Ticket Promedio (COP)",
-        "Propinas Total (COP)", "Propina Efectivo (COP)", "Propina Electrónica (COP)",
-        "Propinas Pendientes (COP)", "Propinas Entregadas (COP)", "Estado Propinas"
-    ])
-    for w in rows:
-        writer.writerow([
-            w["waiter_name"], w["username"], w["tables_served"], w["tickets_count"],
-            w["total_sales"], w["total_billed"], w["avg_ticket"],
-            w["tips_total"], w["tips_cash"], w["tips_electronic"],
-            w["tips_pending"], w["tips_delivered"], w["tip_status_summary"]
-        ])
-    fname = f"Reporte_Meseros_Propinas_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
-    return StreamingResponse(
-        io.BytesIO(buf.getvalue().encode("utf-8")),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename={fname}"},
+    deleted_file = _safe_delete_upload(old_url, exclude_product_id=product_id) if old_url else False
+    log_audit(
+        "IMAGEN_ELIMINADA",
+        "Carta & Stock",
+        f"Eliminó imagen del producto '{prod['name']}' ({prod['code']})",
+        user=cur_user,
+        request=request,
+        event_type="IMAGEN",
+        metadata={"product_id": product_id, "product_name": prod["name"], "old_url": old_url, "deleted_file": deleted_file},
     )
+    return {"success": True, "deleted_file": deleted_file, "message": "Imagen del producto eliminada correctamente"}
 
 
 # ----------------- ENDPOINTS: DASHBOARD -----------------
@@ -1897,9 +1532,9 @@ def update_product(product_id: int, product: ProductUpdate, request: Request):
         conn.close()
         raise HTTPException(status_code=404, detail="Producto no encontrado")
 
-    old_sale = float(existing["sale_price"] or 0.0)
-    old_cost = float(existing["cost_price"] or 0.0)
-    old_image = (existing["image_url"] or "").strip()
+    old_sale_price = float(existing["sale_price"] or 0)
+    old_cost_price = float(existing["cost_price"] or 0)
+    old_img = existing["image_url"] or ""
 
     updates = []
     params = []
@@ -1922,100 +1557,46 @@ def update_product(product_id: int, product: ProductUpdate, request: Request):
             updates.append(f"{k} = ?")
             params.append(v)
 
-    deleted_old_file = False
     if updates:
         params.append(product_id)
         cursor.execute(f"UPDATE products SET {', '.join(updates)} WHERE id = ?", params)
         bump_sync_version(conn)
         conn.commit()
-        if product.image_url is not None and old_image and product.image_url.strip() != old_image:
-            deleted_old_file = delete_uploaded_file_if_unused(old_image, cursor, exclude_product_id=None)
 
-    cursor.execute("SELECT * FROM products WHERE id = ?", (product_id,))
-    updated_prod = cursor.fetchone()
     conn.close()
 
-    target_name = f"{existing['code']} — {updated_prod['name'] if updated_prod else existing['name']}"
-    new_sale = float(updated_prod["sale_price"] or 0.0) if updated_prod else old_sale
-    new_cost = float(updated_prod["cost_price"] or 0.0) if updated_prod else old_cost
-    price_changed = (abs(new_sale - old_sale) > 0.01) or (abs(new_cost - old_cost) > 0.01)
+    # Delete replaced/removed image from disk if no longer used
+    if product.image_url is not None and old_img and old_img != (product.image_url or "").strip():
+        _safe_delete_upload(old_img, exclude_product_id=product_id)
 
-    if price_changed:
-        parts = []
-        if abs(new_sale - old_sale) > 0.01:
-            parts.append(f"Venta ${old_sale:,.0f} → ${new_sale:,.0f}")
-        if abs(new_cost - old_cost) > 0.01:
-            parts.append(f"Costo ${old_cost:,.0f} → ${new_cost:,.0f}")
+    # Audit price adjustments critically
+    prod_name = (product.name.strip() if product.name is not None else existing["name"])
+    new_sale_price = float(product.sale_price) if product.sale_price is not None else old_sale_price
+    new_cost_price = float(product.cost_price) if product.cost_price is not None else old_cost_price
+    if abs(new_sale_price - old_sale_price) > 0.01 or abs(new_cost_price - old_cost_price) > 0.01:
         log_audit(
             "CAMBIO_PRECIO",
             "Carta & Stock",
-            f"Cambio de precio en '{target_name}': {', '.join(parts)}",
+            (
+                f"Cambió precio de '{prod_name}' ({existing['code']}): "
+                f"Venta ${old_sale_price:,.0f} -> ${new_sale_price:,.0f} COP • "
+                f"Costo ${old_cost_price:,.0f} -> ${new_cost_price:,.0f} COP"
+            ),
             user=cur_user,
             request=request,
-            event_category="PRECIO",
-            target_ref=target_name,
-            amount=new_sale,
+            event_type="PRECIO",
             metadata={
-                "old_sale_price": old_sale,
-                "new_sale_price": new_sale,
-                "old_cost_price": old_cost,
-                "new_cost_price": new_cost,
+                "product_id": product_id,
+                "code": existing["code"],
+                "product_name": prod_name,
+                "old_price": old_sale_price,
+                "new_price": new_sale_price,
+                "old_cost": old_cost_price,
+                "new_cost": new_cost_price,
             },
-        )
-    elif updates:
-        log_audit(
-            "PRODUCTO_MODIFICADO",
-            "Carta & Stock",
-            f"Actualizó ficha de producto '{target_name}'",
-            user=cur_user,
-            request=request,
-            target_ref=target_name,
-        )
-
-    if product.image_url is not None and old_image and product.image_url.strip() == "":
-        log_audit(
-            "IMAGEN_ELIMINADA",
-            "Carta & Stock",
-            f"Eliminó foto del producto '{target_name}' (archivo físico eliminado={deleted_old_file})",
-            user=cur_user,
-            request=request,
-            event_category="ELIMINACION",
-            target_ref=target_name,
         )
 
     return {"success": True, "message": "Producto actualizado"}
-
-
-@app.delete("/api/products/{product_id}/image")
-def delete_product_image(product_id: int, request: Request):
-    cur_user = get_current_user(request, required_role="superadmin")
-    conn = get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, code, name, image_url FROM products WHERE id = ?", (product_id,))
-    prod = cursor.fetchone()
-    if not prod:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Producto no encontrado")
-
-    old_url = (prod["image_url"] or "").strip()
-    cursor.execute("UPDATE products SET image_url = '' WHERE id = ?", (product_id,))
-    bump_sync_version(conn)
-    conn.commit()
-    deleted_file = delete_uploaded_file_if_unused(old_url, cursor, exclude_product_id=None)
-    conn.close()
-
-    target_name = f"{prod['code']} — {prod['name']}"
-    log_audit(
-        "IMAGEN_ELIMINADA",
-        "Carta & Stock",
-        f"Eliminó imagen del producto '{target_name}' (archivo físico eliminado={deleted_file})",
-        user=cur_user,
-        request=request,
-        event_category="ELIMINACION",
-        target_ref=target_name,
-        metadata={"previous_url": old_url, "deleted_file": deleted_file},
-    )
-    return {"success": True, "deleted_file": deleted_file, "message": "Imagen eliminada correctamente del producto"}
 
 
 @app.post("/api/products/{product_id}/toggle-availability")
@@ -2050,6 +1631,7 @@ def delete_product(product_id: int, request: Request):
         conn.close()
         raise HTTPException(status_code=404, detail="Producto no encontrado")
 
+    old_img = prod["image_url"] or ""
     try:
         cursor.execute("DELETE FROM products WHERE id = ?", (product_id,))
         bump_sync_version(conn)
@@ -2061,11 +1643,18 @@ def delete_product(product_id: int, request: Request):
             status_code=400,
             detail="Este producto ya tiene historial en ventas, comandas o compras. Usa 'Pausar' para desactivarlo sin afectar reportes."
         )
-    if prod["image_url"]:
-        delete_uploaded_file_if_unused(prod["image_url"], cursor, exclude_product_id=None)
     conn.close()
-    target_ref = f"{prod['code']} — {prod['name']}"
-    log_audit("PRODUCTO_ELIMINADO", "Carta & Stock", f"Eliminó producto '{target_ref}'", user=cur_user, request=request, event_category="ELIMINACION", target_ref=target_ref)
+    if old_img:
+        _safe_delete_upload(old_img, exclude_product_id=product_id)
+    log_audit(
+        "PRODUCTO_ELIMINADO",
+        "Carta & Stock",
+        f"Eliminó producto '{prod['name']}' ({prod['code']})",
+        user=cur_user,
+        request=request,
+        event_type="ELIMINACION",
+        metadata={"product_id": product_id, "code": prod["code"], "product_name": prod["name"]},
+    )
     return {"success": True, "message": "Producto eliminado"}
 
 
@@ -2574,8 +2163,10 @@ def update_table_item_status(item_id: int, req: TableItemStatusUpdate, request: 
             raise HTTPException(status_code=400, detail="Este ítem ya fue cancelado anteriormente.")
 
         if new_status == "CANCELADO":
+            # Reject explicit blank string reason if provided
             if req.reason is not None and not req.reason.strip():
-                raise HTTPException(status_code=400, detail="Debes indicar el motivo de anulación del producto.")
+                raise HTTPException(status_code=400, detail="Debes indicar el motivo de anulación del ítem.")
+            reason_text = (req.reason or "").strip() or "Eliminación de ítem de comanda abierta"
             # Waiter can cancel only while PENDIENTE; admin/cajero anytime before checkout
             if cur_user["role"] == "mesero" and item["prep_status"] != "PENDIENTE":
                 raise HTTPException(status_code=403, detail="El plato ya está en preparación. Solicita a Caja o Admin para anularlo.")
@@ -2595,27 +2186,21 @@ def update_table_item_status(item_id: int, req: TableItemStatusUpdate, request: 
                     )
             if item["track_stock"] == 1:
                 cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (item["quantity"], item["product_id"]))
-            item_reason = (req.reason or "").strip() or "Eliminado/anulado de comanda abierta"
-            ord_no = ord_row["order_no"] if ord_row else ""
-            target_ref = f"{item['table_name']} ({ord_no})" if ord_no else item["table_name"]
-            affected_str = f"{item['quantity']}x {item['product_name']}"
-            item_amount = round(float(item["subtotal_sale"] or 0.0), 2)
+            ord_no = ord_row["order_no"] if ord_row else f"#{item['table_order_id']}"
+            canceled_amt = float(item["subtotal_sale"] or 0.0)
             log_audit(
                 "ITEM_CANCELADO",
                 "Cocina & Barra",
-                f"Eliminó/anuló {affected_str} de {target_ref} por ${item_amount:,.0f} COP. Motivo: {item_reason}",
+                f"Eliminó {item['quantity']}x {item['product_name']} (${canceled_amt:,.0f} COP) de {item['table_name']} (Cuenta {ord_no}). Motivo: {reason_text}",
                 user=cur_user,
                 request=request,
-                event_category="ELIMINACION",
-                target_ref=target_ref,
-                amount=item_amount,
-                reason=item_reason,
+                event_type="ELIMINACION",
                 metadata={
-                    "table_name": item["table_name"],
                     "order_no": ord_no,
-                    "affected_items": affected_str,
-                    "quantity": item["quantity"],
-                    "unit_price": float(item["unit_price"] or 0.0),
+                    "table_name": item["table_name"],
+                    "amount": canceled_amt,
+                    "reason": reason_text,
+                    "items": [{"product_name": item["product_name"], "quantity": int(item["quantity"]), "subtotal_sale": canceled_amt}],
                 },
             )
 
@@ -2702,9 +2287,10 @@ def transfer_table(table_id: int, req: TableTransferRequest, request: Request):
 @app.post("/api/tables/{table_id}/cancel-order")
 def cancel_table_order(table_id: int, req: TableCancelRequest, request: Request):
     cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
-    clean_reason = (req.reason or "").strip()
-    if not clean_reason:
+    reason_text = (req.reason or "").strip()
+    if not reason_text:
         raise HTTPException(status_code=400, detail="El motivo de anulación de la cuenta es obligatorio.")
+
     conn = get_db()
     cursor = conn.cursor()
     try:
@@ -2732,34 +2318,35 @@ def cancel_table_order(table_id: int, req: TableCancelRequest, request: Request)
             WHERE toi.table_order_id = ? AND toi.prep_status != 'CANCELADO'
         """, (order["id"],))
         items = cursor.fetchall()
-        void_amount = round(sum(float(it["subtotal_sale"] or 0.0) for it in items), 2)
-        affected_items = ", ".join(f"{it['quantity']}x {it['product_name']}" for it in items)
+        affected_items = []
+        canceled_amount = 0.0
         for it in items:
             if it["track_stock"] == 1:
                 cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
+            sub = float(it["subtotal_sale"] or 0.0)
+            canceled_amount += sub
+            affected_items.append({"product_name": it["product_name"], "quantity": int(it["quantity"]), "subtotal_sale": sub})
 
         cursor.execute("UPDATE table_order_items SET prep_status = 'CANCELADO' WHERE table_order_id = ? AND prep_status != 'CANCELADO'", (order["id"],))
-        cursor.execute("UPDATE table_orders SET status = 'CANCELADA', closed_at = datetime('now', 'localtime'), notes = ? WHERE id = ?", (clean_reason, order["id"]))
+        cursor.execute("UPDATE table_orders SET status = 'CANCELADA', closed_at = datetime('now', 'localtime'), notes = ? WHERE id = ?", (reason_text, order["id"]))
         cursor.execute("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = ?", (table_id,))
         bump_sync_version(conn)
         conn.commit()
 
-        target_ref = f"{table['name']} ({order['order_no']})"
+        items_summary = ", ".join(f"{i['quantity']}x {i['product_name']}" for i in affected_items) or "Sin ítems"
         log_audit(
             "MESA_CANCELADA",
             "Mesas",
-            f"Anuló cuenta abierta {target_ref} por ${void_amount:,.0f} COP ({affected_items or 'Sin ítems'}). Motivo: {clean_reason}",
+            f"Anuló cuenta {order['order_no']} de {table['name']} por ${canceled_amount:,.0f} COP ({items_summary}). Motivo: {reason_text}",
             user=cur_user,
             request=request,
-            event_category="ANULACION",
-            target_ref=target_ref,
-            amount=void_amount,
-            reason=clean_reason,
+            event_type="ANULACION",
             metadata={
-                "table_name": table["name"],
                 "order_no": order["order_no"],
-                "affected_items": affected_items,
-                "items_count": len(items),
+                "table_name": table["name"],
+                "amount": round(canceled_amount, 2),
+                "reason": reason_text,
+                "items": affected_items,
             },
         )
         return {"success": True, "message": f"Cuenta de {table['name']} anulada y mesa liberada."}
@@ -3018,12 +2605,12 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
                 ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit,
                 notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct,
                 tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
-                table_id, table_name, waiter_id, waiter_name, order_type, tip_amount, tip_status, discount_amount,
+                table_id, table_name, waiter_name, order_type, tip_amount, discount_amount,
                 cash_amount, card_amount, transfer_amount, payment_breakdown,
                 card_voucher, card_brand, card_last4, dataphone_tx_ref,
                 table_order_id, payer_label, split_type, settled_items_json
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, 'PENDIENTE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             ticket_no,
             pay_alloc["payment_method"],
@@ -3042,7 +2629,6 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             active_cr_id,
             table["id"],
             table["name"],
-            order["waiter_id"],
             waiter_name,
             tip_amt,
             discount_amt,
@@ -3130,27 +2716,32 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             f"Cobró {table['name']}{split_audit} (#{ticket_no}) por ${total_final_sale:,.0f} COP ({pay_alloc['payment_method']}{voucher_note}) • Mesero: {waiter_name} • Cajero: {seller_name}",
             user=cur_user,
             request=request,
-            target_ref=f"{table['name']} (#{ticket_no})",
-            amount=total_final_sale,
+            event_type="VENTA",
+            metadata={
+                "sale_id": sale_id,
+                "ticket_no": ticket_no,
+                "table_name": table["name"],
+                "waiter_name": waiter_name,
+                "amount": total_final_sale,
+                "tip_amount": tip_amt,
+                "discount_amount": discount_amt,
+            },
         )
         if discount_amt > 0:
-            disc_reason = (req.notes or "").strip() or "Descuento manual aplicado en cobro de mesa"
             log_audit(
                 "DESCUENTO_MANUAL",
-                "Ventas",
-                f"Aplicó descuento manual de ${discount_amt:,.0f} COP en {table['name']} (#{ticket_no}) • Subtotal: ${subtotal_sale:,.0f} → Neto: ${net_subtotal:,.0f}",
+                "Mesas",
+                f"Aplicó descuento manual de ${discount_amt:,.0f} COP en {table['name']} (#{ticket_no}) sobre consumo ${subtotal_sale:,.0f} COP",
                 user=cur_user,
                 request=request,
-                event_category="DESCUENTO",
-                target_ref=f"{table['name']} (#{ticket_no})",
-                amount=discount_amt,
-                reason=disc_reason,
+                event_type="DESCUENTO",
                 metadata={
+                    "sale_id": sale_id,
                     "ticket_no": ticket_no,
                     "table_name": table["name"],
-                    "subtotal": subtotal_sale,
                     "discount_amount": discount_amt,
-                    "net_subtotal": net_subtotal,
+                    "subtotal": subtotal_sale,
+                    "total_sale": total_final_sale,
                 },
             )
 
@@ -3429,27 +3020,31 @@ def create_sale(sale: SaleCreate, request: Request):
             f"Venta #{ticket_no} ({order_type}) cobrada por ${total_final_sale:,.0f} COP ({pay_alloc['payment_method']}{voucher_note}) - Atendido por {seller}",
             user=cur_user,
             request=request,
-            target_ref=f"Ticket #{ticket_no} ({order_type})",
-            amount=total_final_sale,
+            event_type="VENTA",
+            metadata={
+                "sale_id": sale_id,
+                "ticket_no": ticket_no,
+                "order_type": order_type,
+                "amount": total_final_sale,
+                "tip_amount": tip_amt,
+                "discount_amount": discount_amt,
+            },
         )
         if discount_amt > 0:
-            disc_reason = (sale.notes or "").strip() or "Descuento manual aplicado en POS Rápido"
             log_audit(
                 "DESCUENTO_MANUAL",
-                "Ventas",
-                f"Aplicó descuento manual de ${discount_amt:,.0f} COP en {order_type} (#{ticket_no}) • Subtotal: ${subtotal_sale:,.0f} → Neto: ${net_subtotal:,.0f}",
+                "POS Rápido",
+                f"Aplicó descuento manual de ${discount_amt:,.0f} COP en venta #{ticket_no} sobre subtotal ${subtotal_sale:,.0f} COP",
                 user=cur_user,
                 request=request,
-                event_category="DESCUENTO",
-                target_ref=f"Ticket #{ticket_no}",
-                amount=discount_amt,
-                reason=disc_reason,
+                event_type="DESCUENTO",
                 metadata={
+                    "sale_id": sale_id,
                     "ticket_no": ticket_no,
                     "order_type": order_type,
-                    "subtotal": subtotal_sale,
                     "discount_amount": discount_amt,
-                    "net_subtotal": net_subtotal,
+                    "subtotal": subtotal_sale,
+                    "total_sale": total_final_sale,
                 },
             )
 
@@ -3531,9 +3126,9 @@ def get_sale(sale_id: int, request: Request):
 @app.post("/api/sales/{sale_id}/refund")
 def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
     cur_user = get_current_user(request, required_role="superadmin")
-    clean_reason = (refund.reason or "").strip()
-    if not clean_reason:
-        raise HTTPException(status_code=400, detail="El motivo de anulación / devolución es obligatorio.")
+    reason_text = (refund.reason or "").strip()
+    if not reason_text:
+        raise HTTPException(status_code=400, detail="El motivo de anulación o devolución de la venta es obligatorio.")
     conn = get_db()
     cursor = conn.cursor()
 
@@ -3545,9 +3140,17 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
         if sale["status"] == "Devuelta":
             raise HTTPException(status_code=400, detail="Esta venta ya fue devuelta / anulada anteriormente")
 
-        cursor.execute("SELECT product_name, quantity FROM sale_items WHERE sale_id = ?", (sale_id,))
-        sale_item_rows = cursor.fetchall()
-        affected_summary = ", ".join(f"{r['quantity']}x {r['product_name']}" for r in sale_item_rows)
+        cursor.execute("""
+            SELECT si.*, p.track_stock
+            FROM sale_items si
+            LEFT JOIN products p ON si.product_id = p.id
+            WHERE si.sale_id = ?
+        """, (sale_id,))
+        sale_items = cursor.fetchall()
+        affected_items = [
+            {"product_name": it["product_name"], "quantity": int(it["quantity"]), "subtotal_sale": float(it["subtotal_sale"] or 0.0)}
+            for it in sale_items
+        ]
 
         table_order_id = sale["table_order_id"] if "table_order_id" in sale.keys() else None
         open_table_order = None
@@ -3589,15 +3192,7 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
             fin_after = compute_order_financials(cursor, refreshed_ord)
             cursor.execute("UPDATE table_orders SET paid_amount = ? WHERE id = ?", (fin_after["paid_amount"], open_table_order["id"]))
         else:
-            cursor.execute("""
-                SELECT si.*, p.track_stock
-                FROM sale_items si
-                LEFT JOIN products p ON si.product_id = p.id
-                WHERE si.sale_id = ?
-            """, (sale_id,))
-            items = cursor.fetchall()
-
-            for it in items:
+            for it in sale_items:
                 if it["track_stock"] == 1:
                     cursor.execute("UPDATE products SET stock_current = stock_current + ? WHERE id = ?", (it["quantity"], it["product_id"]))
                     restored_items.append(f"{it['product_name']} (+{it['quantity']})")
@@ -3610,27 +3205,27 @@ def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
             UPDATE sales
             SET status = 'Devuelta', refund_date = datetime('now', 'localtime'), refund_reason = ?, refund_cash_register_id = ?
             WHERE id = ?
-        """, (clean_reason, refund_reg_id, sale_id))
+        """, (reason_text, refund_reg_id, sale_id))
 
         bump_sync_version(conn)
         conn.commit()
 
-        target_ref = f"Ticket #{sale['ticket_no']}" + (f" ({sale['table_name']})" if sale["table_name"] else "")
+        items_summary = ", ".join(f"{i['quantity']}x {i['product_name']}" for i in affected_items) or "Sin detalle"
+        table_label = sale["table_name"] or sale["order_type"] or "Mostrador"
         log_audit(
             "VENTA_DEVUELTA",
             "Ventas",
-            f"Anuló venta {target_ref} por ${sale['total_sale']:,.0f} COP ({affected_summary or sale['order_type'] or 'Venta'}). Motivo: {clean_reason}",
+            f"Anuló ticket #{sale['ticket_no']} ({table_label}) por ${sale['total_sale']:,.0f} COP [{items_summary}]. Motivo: {reason_text}",
             user=cur_user,
             request=request,
-            event_category="ANULACION",
-            target_ref=target_ref,
-            amount=float(sale["total_sale"] or 0.0),
-            reason=clean_reason,
+            event_type="ANULACION",
             metadata={
+                "sale_id": sale_id,
                 "ticket_no": sale["ticket_no"],
-                "table_name": sale["table_name"] or "",
-                "affected_items": affected_summary,
-                "payment_method": sale["payment_method"] or "",
+                "table_name": table_label,
+                "amount": float(sale["total_sale"] or 0.0),
+                "reason": reason_text,
+                "items": affected_items,
             },
         )
 
@@ -3788,12 +3383,26 @@ def create_expense(exp: ExpenseCreate, request: Request):
 
 @app.delete("/api/expenses/{expense_id}")
 def delete_expense(expense_id: int, request: Request):
-    get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
+    cursor.execute("SELECT id, category, concept, amount FROM expenses WHERE id = ?", (expense_id,))
+    exp = cursor.fetchone()
+    if not exp:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Gasto no encontrado")
     cursor.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
     conn.commit()
     conn.close()
+    log_audit(
+        "GASTO_ELIMINADO",
+        "Gastos",
+        f"Eliminó gasto {exp['category']}: {exp['concept']} (${float(exp['amount'] or 0):,.0f} COP)",
+        user=cur_user,
+        request=request,
+        event_type="ELIMINACION",
+        metadata={"expense_id": expense_id, "category": exp["category"], "concept": exp["concept"], "amount": float(exp["amount"] or 0)},
+    )
     return {"success": True, "message": "Gasto eliminado"}
 
 
@@ -3937,6 +3546,410 @@ def export_excel(request: Request):
     )
 
 
+# ----------------- WAITER PERFORMANCE & TIPS ENDPOINTS -----------------
+def _resolve_waiter_date_range(preset: Optional[str], date_from: Optional[str], date_to: Optional[str]) -> tuple[str, str, str]:
+    """Resolve preset or custom date bounds into normalized (preset, YYYY-MM-DD, YYYY-MM-DD)."""
+    today = datetime.now().date()
+    clean_preset = (preset or "today").strip().lower()
+    if clean_preset == "week":
+        start = today - timedelta(days=today.weekday())
+        end = today
+    elif clean_preset == "month":
+        start = today.replace(day=1)
+        end = today
+    elif clean_preset == "custom" or (date_from and date_from.strip()) or (date_to and date_to.strip()):
+        clean_preset = "custom"
+        df = (date_from or "").strip()[:10]
+        dt = (date_to or "").strip()[:10]
+        if df and dt:
+            return clean_preset, min(df, dt), max(df, dt)
+        if df:
+            return clean_preset, df, today.strftime("%Y-%m-%d")
+        if dt:
+            return clean_preset, dt, dt
+        start = today.replace(day=1)
+        end = today
+    else:
+        clean_preset = "today"
+        start = today
+        end = today
+    return clean_preset, start.strftime("%Y-%m-%d"), end.strftime("%Y-%m-%d")
+
+
+def _split_tip_cash_electronic(sale_row) -> tuple[float, float]:
+    """Split a sale's tip_amount cleanly between cash and electronic tenders."""
+    tip = float(sale_row["tip_amount"] or 0.0)
+    if tip <= 0:
+        return 0.0, 0.0
+    cash_amt = float(sale_row["cash_amount"] or 0.0)
+    elec_amt = float(sale_row["card_amount"] or 0.0) + float(sale_row["transfer_amount"] or 0.0)
+    denom = cash_amt + elec_amt
+    if denom > 0.01:
+        cash_tip = round(tip * (cash_amt / denom), 2)
+        elec_tip = round(tip - cash_tip, 2)
+        return cash_tip, elec_tip
+    pm = (sale_row["payment_method"] or "").lower()
+    if "efectivo" in pm:
+        return round(tip, 2), 0.0
+    return 0.0, round(tip, 2)
+
+
+def _build_waiters_report_data(cursor, preset: str, d_from: str, d_to: str) -> dict:
+    """Aggregate closed/billed sales and tip breakdown per waiter within a date range."""
+    waiters_map = {}
+
+    def ensure_waiter(name: str, is_registered_waiter: bool = False):
+        key = name.strip()
+        if key not in waiters_map:
+            waiters_map[key] = {
+                "waiter_name": key,
+                "is_registered_waiter": is_registered_waiter,
+                "accounts_set": set(),
+                "tickets_count": 0,
+                "total_sales": 0.0,
+                "total_collected": 0.0,
+                "total_tips": 0.0,
+                "cash_tips": 0.0,
+                "electronic_tips": 0.0,
+                "pending_tips": 0.0,
+                "pending_cash_tips": 0.0,
+                "pending_electronic_tips": 0.0,
+                "settled_tips": 0.0,
+                "last_settled_at": "",
+            }
+        elif is_registered_waiter:
+            waiters_map[key]["is_registered_waiter"] = True
+        return waiters_map[key]
+
+    cursor.execute("SELECT full_name FROM users WHERE role = 'mesero' AND is_active = 1 ORDER BY full_name ASC")
+    for u in cursor.fetchall():
+        if (u["full_name"] or "").strip():
+            ensure_waiter(u["full_name"], is_registered_waiter=True)
+
+    cursor.execute("""
+        SELECT s.id, s.ticket_no, s.sale_date, s.waiter_name, s.subtotal, s.total_sale,
+               s.tip_amount, s.cash_amount, s.card_amount, s.transfer_amount, s.payment_method,
+               s.table_order_id, s.table_name,
+               COALESCE(NULLIF(TRIM(s.tip_status), ''), 'PENDIENTE') AS tip_status,
+               COALESCE(s.tip_settled_at, '') AS tip_settled_at
+        FROM sales s
+        LEFT JOIN table_orders to2 ON s.table_order_id = to2.id
+        WHERE s.status = 'Completada'
+          AND TRIM(COALESCE(s.waiter_name, '')) != ''
+          AND (s.table_order_id IS NULL OR COALESCE(to2.status, '') != 'CANCELADA')
+          AND substr(s.sale_date, 1, 10) >= ?
+          AND substr(s.sale_date, 1, 10) <= ?
+        ORDER BY s.id DESC
+    """, (d_from, d_to))
+
+    for row in cursor.fetchall():
+        entry = ensure_waiter(row["waiter_name"])
+        acc_key = f"TO:{row['table_order_id']}" if row["table_order_id"] else f"S:{row['id']}"
+        entry["accounts_set"].add(acc_key)
+        entry["tickets_count"] += 1
+
+        total_collected = float(row["total_sale"] or 0.0)
+        tip = float(row["tip_amount"] or 0.0)
+        net_sale = max(0.0, round(total_collected - tip, 2))
+        cash_tip, elec_tip = _split_tip_cash_electronic(row)
+
+        entry["total_collected"] = round(entry["total_collected"] + total_collected, 2)
+        entry["total_sales"] = round(entry["total_sales"] + net_sale, 2)
+        entry["total_tips"] = round(entry["total_tips"] + tip, 2)
+        entry["cash_tips"] = round(entry["cash_tips"] + cash_tip, 2)
+        entry["electronic_tips"] = round(entry["electronic_tips"] + elec_tip, 2)
+
+        if row["tip_status"].upper() == "ENTREGADA":
+            entry["settled_tips"] = round(entry["settled_tips"] + tip, 2)
+            if row["tip_settled_at"] and row["tip_settled_at"] > entry["last_settled_at"]:
+                entry["last_settled_at"] = row["tip_settled_at"]
+        else:
+            entry["pending_tips"] = round(entry["pending_tips"] + tip, 2)
+            entry["pending_cash_tips"] = round(entry["pending_cash_tips"] + cash_tip, 2)
+            entry["pending_electronic_tips"] = round(entry["pending_electronic_tips"] + elec_tip, 2)
+
+    waiter_rows = []
+    for raw in waiters_map.values():
+        accounts_count = len(raw["accounts_set"])
+        avg_ticket = round(raw["total_sales"] / accounts_count, 2) if accounts_count > 0 else 0.0
+        if raw["total_tips"] <= 0.01:
+            tip_state = "SIN_PROPINAS"
+        elif raw["pending_tips"] <= 0.01:
+            tip_state = "ENTREGADA"
+        elif raw["settled_tips"] > 0.01:
+            tip_state = "PARCIAL"
+        else:
+            tip_state = "PENDIENTE"
+
+        waiter_rows.append({
+            "waiter_name": raw["waiter_name"],
+            "is_registered_waiter": raw["is_registered_waiter"],
+            "accounts_count": accounts_count,
+            "tickets_count": raw["tickets_count"],
+            "total_sales": raw["total_sales"],
+            "total_collected": raw["total_collected"],
+            "avg_ticket": avg_ticket,
+            "total_tips": raw["total_tips"],
+            "cash_tips": raw["cash_tips"],
+            "electronic_tips": raw["electronic_tips"],
+            "pending_tips": raw["pending_tips"],
+            "pending_cash_tips": raw["pending_cash_tips"],
+            "pending_electronic_tips": raw["pending_electronic_tips"],
+            "settled_tips": raw["settled_tips"],
+            "tip_status": tip_state,
+            "last_settled_at": raw["last_settled_at"],
+        })
+
+    waiter_rows.sort(key=lambda w: (-w["total_sales"], -w["total_tips"], w["waiter_name"].lower()))
+
+    top_by_sales = [
+        {**w, "rank": idx + 1}
+        for idx, w in enumerate(sorted([x for x in waiter_rows if x["total_sales"] > 0], key=lambda x: (-x["total_sales"], -x["accounts_count"]))[:3])
+    ]
+    top_by_avg_ticket = [
+        {**w, "rank": idx + 1}
+        for idx, w in enumerate(sorted([x for x in waiter_rows if x["accounts_count"] > 0], key=lambda x: (-x["avg_ticket"], -x["total_sales"]))[:3])
+    ]
+
+    total_sales_all = round(sum(w["total_sales"] for w in waiter_rows), 2)
+    total_accounts_all = sum(w["accounts_count"] for w in waiter_rows)
+    avg_ticket_all = round(total_sales_all / total_accounts_all, 2) if total_accounts_all > 0 else 0.0
+
+    cursor.execute("""
+        SELECT id, waiter_name, date_from, date_to, total_tips, cash_tips, electronic_tips, sales_count, settled_by, notes, settled_at
+        FROM tip_settlements
+        ORDER BY id DESC
+        LIMIT 20
+    """)
+    settlements = [dict(s) for s in cursor.fetchall()]
+
+    return {
+        "period": {"preset": preset, "date_from": d_from, "date_to": d_to},
+        "summary": {
+            "total_sales": total_sales_all,
+            "total_accounts": total_accounts_all,
+            "avg_ticket": avg_ticket_all,
+            "total_tips": round(sum(w["total_tips"] for w in waiter_rows), 2),
+            "cash_tips": round(sum(w["cash_tips"] for w in waiter_rows), 2),
+            "electronic_tips": round(sum(w["electronic_tips"] for w in waiter_rows), 2),
+            "pending_tips": round(sum(w["pending_tips"] for w in waiter_rows), 2),
+            "settled_tips": round(sum(w["settled_tips"] for w in waiter_rows), 2),
+            "top_sales_waiter": top_by_sales[0]["waiter_name"] if top_by_sales else "",
+            "top_avg_ticket_waiter": top_by_avg_ticket[0]["waiter_name"] if top_by_avg_ticket else "",
+        },
+        "waiters": waiter_rows,
+        "top_by_sales": top_by_sales,
+        "top_by_avg_ticket": top_by_avg_ticket,
+        "recent_settlements": settlements,
+    }
+
+
+@app.get("/api/reports/waiters")
+def get_waiters_report(
+    request: Request,
+    preset: Optional[str] = "today",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+):
+    """Return waiter sales metrics, Top 3 ranking, and tip breakdown (Admin only)."""
+    get_current_user(request, required_role="superadmin")
+    resolved_preset, d_from, d_to = _resolve_waiter_date_range(preset, date_from, date_to)
+    conn = get_db()
+    cursor = conn.cursor()
+    report = _build_waiters_report_data(cursor, resolved_preset, d_from, d_to)
+    conn.close()
+    return report
+
+
+@app.post("/api/reports/waiters/settle-tips")
+def settle_waiter_tips(req: SettleTipsRequest, request: Request):
+    """Mark pending tips for a waiter as delivered/settled and log an immutable settlement record."""
+    cur_user = get_current_user(request, required_role="superadmin")
+    waiter_name = (req.waiter_name or "").strip()
+    if not waiter_name:
+        raise HTTPException(status_code=400, detail="Debes indicar el nombre del mesero.")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        query = """
+            SELECT id, ticket_no, tip_amount, cash_amount, card_amount, transfer_amount, payment_method, sale_date
+            FROM sales
+            WHERE status = 'Completada'
+              AND LOWER(TRIM(COALESCE(waiter_name, ''))) = LOWER(?)
+              AND COALESCE(tip_amount, 0) > 0
+              AND UPPER(COALESCE(tip_status, 'PENDIENTE')) != 'ENTREGADA'
+        """
+        params = [waiter_name]
+        d_from = (req.date_from or "").strip()[:10]
+        d_to = (req.date_to or "").strip()[:10]
+        if d_from:
+            query += " AND substr(sale_date, 1, 10) >= ?"
+            params.append(d_from)
+        if d_to:
+            query += " AND substr(sale_date, 1, 10) <= ?"
+            params.append(d_to)
+
+        cursor.execute(query, tuple(params))
+        rows = cursor.fetchall()
+        if not rows:
+            raise HTTPException(status_code=400, detail=f"{waiter_name} no tiene propinas pendientes por liquidar en el período seleccionado.")
+
+        total_tips = 0.0
+        cash_tips = 0.0
+        elec_tips = 0.0
+        sale_ids = []
+        for r in rows:
+            c_tip, e_tip = _split_tip_cash_electronic(r)
+            total_tips = round(total_tips + float(r["tip_amount"] or 0.0), 2)
+            cash_tips = round(cash_tips + c_tip, 2)
+            elec_tips = round(elec_tips + e_tip, 2)
+            sale_ids.append(r["id"])
+
+        settler = cur_user.get("full_name") or cur_user.get("username") or "Admin"
+        notes_clean = (req.notes or "").strip()
+        cursor.execute("""
+            INSERT INTO tip_settlements (
+                waiter_name, date_from, date_to, total_tips, cash_tips, electronic_tips,
+                sales_count, settled_by, notes, settled_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
+        """, (waiter_name, d_from, d_to, total_tips, cash_tips, elec_tips, len(sale_ids), settler, notes_clean))
+        settlement_id = cursor.lastrowid
+
+        placeholders = ",".join("?" for _ in sale_ids)
+        cursor.execute(f"""
+            UPDATE sales
+            SET tip_status = 'ENTREGADA',
+                tip_settled_at = datetime('now', 'localtime'),
+                tip_settled_by = ?,
+                tip_settlement_id = ?
+            WHERE id IN ({placeholders})
+        """, (settler, settlement_id, *sale_ids))
+
+        bump_sync_version(conn)
+        conn.commit()
+    except HTTPException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+    log_audit(
+        "PROPINAS_LIQUIDADAS",
+        "Meseros y Propinas",
+        f"Liquidó propinas a {waiter_name} por ${total_tips:,.0f} COP (Efectivo ${cash_tips:,.0f} / Electrónico ${elec_tips:,.0f} • {len(sale_ids)} tickets)",
+        user=cur_user,
+        request=request,
+        event_type="PROPINAS",
+        metadata={
+            "settlement_id": settlement_id,
+            "waiter_name": waiter_name,
+            "total_tips": total_tips,
+            "cash_tips": cash_tips,
+            "electronic_tips": elec_tips,
+            "sales_count": len(sale_ids),
+            "date_from": d_from,
+            "date_to": d_to,
+            "notes": notes_clean,
+        },
+    )
+    return {
+        "success": True,
+        "message": f"Propinas liquidadas a {waiter_name}: ${total_tips:,.0f} COP",
+        "settlement": {
+            "id": settlement_id,
+            "waiter_name": waiter_name,
+            "total_tips": total_tips,
+            "cash_tips": cash_tips,
+            "electronic_tips": elec_tips,
+            "sales_count": len(sale_ids),
+            "settled_by": settler,
+        },
+    }
+
+
+@app.get("/api/reports/waiters/export")
+def export_waiters_report(
+    request: Request,
+    preset: Optional[str] = "today",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+):
+    """Export waiter performance, tip breakdown, and settlement history to Excel (.xlsx)."""
+    get_current_user(request, required_role="superadmin")
+    resolved_preset, d_from, d_to = _resolve_waiter_date_range(preset, date_from, date_to)
+    conn = get_db()
+    cursor = conn.cursor()
+    report = _build_waiters_report_data(cursor, resolved_preset, d_from, d_to)
+    conn.close()
+
+    wb = openpyxl.Workbook()
+    f_header = Font(name="Segoe UI", size=11, bold=True, color="FFFFFF")
+    fill_header = PatternFill(start_color="0F293A", end_color="0F293A", fill_type="solid")
+
+    ws1 = wb.active
+    ws1.title = "Rendimiento y Propinas"
+    headers1 = [
+        "Mesero", "Cuentas / Mesas", "Tickets Cobrados", "Total Vendido (COP)",
+        "Ticket Promedio (COP)", "Total Propinas (COP)", "Propina Efectivo (COP)",
+        "Propina Electrónica (COP)", "Pendiente Entregar (COP)", "Entregado / Liquidado (COP)",
+        "Estado Propinas", "Período"
+    ]
+    ws1.append(headers1)
+    for col_num in range(1, len(headers1) + 1):
+        cell = ws1.cell(row=1, column=col_num)
+        cell.font = f_header
+        cell.fill = fill_header
+
+    period_label = f"{d_from} a {d_to}"
+    for w in report["waiters"]:
+        ws1.append([
+            w["waiter_name"], w["accounts_count"], w["tickets_count"], w["total_sales"],
+            w["avg_ticket"], w["total_tips"], w["cash_tips"], w["electronic_tips"],
+            w["pending_tips"], w["settled_tips"], w["tip_status"], period_label
+        ])
+    for row in range(2, ws1.max_row + 1):
+        for col_idx in [4, 5, 6, 7, 8, 9, 10]:
+            ws1.cell(row=row, column=col_idx).number_format = '"$"#,##0'
+
+    ws2 = wb.create_sheet(title="Historial Liquidaciones")
+    headers2 = [
+        "ID", "Fecha Liquidación", "Mesero", "Rango Desde", "Rango Hasta",
+        "Total Liquidado (COP)", "Efectivo (COP)", "Electrónico (COP)", "Tickets", "Autorizado Por", "Notas"
+    ]
+    ws2.append(headers2)
+    for col_num in range(1, len(headers2) + 1):
+        cell = ws2.cell(row=1, column=col_num)
+        cell.font = f_header
+        cell.fill = fill_header
+
+    for s in report["recent_settlements"]:
+        ws2.append([
+            s["id"], s["settled_at"], s["waiter_name"], s["date_from"] or "-", s["date_to"] or "-",
+            s["total_tips"], s["cash_tips"], s["electronic_tips"], s["sales_count"], s["settled_by"], s["notes"] or ""
+        ])
+    for row in range(2, ws2.max_row + 1):
+        for col_idx in [6, 7, 8]:
+            ws2.cell(row=row, column=col_idx).number_format = '"$"#,##0'
+
+    for sheet in [ws1, ws2]:
+        for col in sheet.columns:
+            max_len = max(len(str(cell.value or "")) for cell in col)
+            col_letter = openpyxl.utils.get_column_letter(col[0].column)
+            sheet.column_dimensions[col_letter].width = max(max_len + 3, 14)
+
+    file_stream = io.BytesIO()
+    wb.save(file_stream)
+    file_stream.seek(0)
+    filename = f"Reporte_Meseros_Propinas_{d_from}_{d_to}.xlsx"
+    return StreamingResponse(
+        file_stream,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
 # ----------------- CASH REGISTER & SHIFTS -----------------
 @app.get("/api/cash-register/current")
 def get_current_cash_register(request: Request):
@@ -3984,31 +3997,24 @@ def open_cash_register(data: CashRegisterOpen, request: Request):
         raise HTTPException(status_code=400, detail="Ya existe un turno de caja abierto. Ciérrelo antes de abrir uno nuevo.")
 
     opener = user["full_name"] if user else (data.opened_by or "Cajero")
+    open_notes = (data.notes or "").strip()
     cursor.execute("""
         INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes)
         VALUES (datetime('now', 'localtime'), ?, ?, 'ABIERTA', ?)
-    """, (opener, data.initial_cash, data.notes or ""))
+    """, (opener, data.initial_cash, open_notes))
     reg_id = cursor.lastrowid
     conn.commit()
     conn.close()
 
-    open_notes = (data.notes or "").strip()
+    note_suffix = f" • Nota: {open_notes}" if open_notes else ""
     log_audit(
         "APERTURA_CAJA",
         "Caja",
-        f"Apertura de turno de caja #{reg_id} por {opener} • Base inicial: ${data.initial_cash:,.0f} COP" + (f" • Obs: {open_notes}" if open_notes else ""),
+        f"Apertura Turno #{reg_id} por {opener} • Base inicial: ${data.initial_cash:,.0f} COP{note_suffix}",
         user=user,
         request=request,
-        event_category="APERTURA",
-        target_ref=f"Turno #{reg_id}",
-        amount=data.initial_cash,
-        reason=open_notes,
-        metadata={
-            "shift_id": reg_id,
-            "opened_by": opener,
-            "initial_cash": data.initial_cash,
-            "observations": open_notes,
-        },
+        event_type="APERTURA",
+        metadata={"register_id": reg_id, "shift": f"Turno #{reg_id}", "opened_by": opener, "initial_cash": float(data.initial_cash), "notes": open_notes},
     )
     return {"success": True, "register_id": reg_id, "message": "Turno de caja abierto correctamente."}
 
@@ -4038,18 +4044,7 @@ def add_cash_movement(data: CashMovementCreate, request: Request):
     conn.commit()
     conn.close()
 
-    log_audit(
-        "MOVIMIENTO_CAJA",
-        "Caja",
-        f"Movimiento de caja #{reg['id']}: {data.movement_type} por ${data.amount:,.0f} COP - {data.concept}",
-        user=user,
-        request=request,
-        event_category="CAJA",
-        target_ref=f"Turno #{reg['id']}",
-        amount=data.amount,
-        reason=(data.concept or "").strip(),
-        metadata={"shift_id": reg["id"], "movement_type": data.movement_type},
-    )
+    log_audit("MOVIMIENTO_CAJA", "Caja", f"Movimiento de caja #{reg['id']}: {data.movement_type} por ${data.amount:,.0f} COP - {data.concept}", user=user, request=request)
     return {"success": True, "movement_id": mov_id, "message": "Movimiento registrado con éxito."}
 
 
@@ -4117,32 +4112,30 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     conn.close()
 
     close_obs = (data.notes or "").strip()
-    diff_tag = "Cuadre exacto" if abs(difference) < 1 else (f"Sobrante +${difference:,.0f}" if difference > 0 else f"Faltante -${abs(difference):,.0f}")
+    diff_tag = "Cuadre exacto" if abs(difference) < 0.01 else ("Sobrante" if difference > 0 else "Faltante")
+    obs_suffix = f" • Obs: {close_obs}" if close_obs else ""
     log_audit(
         "CIERRE_CAJA",
         "Caja",
         (
-            f"Cierre de turno #{reg_id} por {closer} • Efectivo Esp/Cont/Dif: "
-            f"${metrics['expected_cash']:,.0f}/${counted_cash:,.0f}/${difference:,.0f} ({diff_tag}) • "
-            f"Datáfono Lote Esp/Cont/Dif: ${metrics['card_sales']:,.0f}/${counted_card:,.0f}/${card_difference:,.0f}"
-            + (f" • Obs: {close_obs}" if close_obs else "")
+            f"Cierre Turno #{reg_id} por {closer} • Efectivo Esperado ${metrics['expected_cash']:,.0f} vs Contado ${counted_cash:,.0f} "
+            f"(Dif: ${difference:,.0f} / {diff_tag}) • Datáfono Lote Esperado ${metrics['card_sales']:,.0f} vs Contado ${counted_card:,.0f} "
+            f"(Dif: ${card_difference:,.0f}){obs_suffix}"
         ),
         user=user,
         request=request,
-        event_category="CIERRE",
-        target_ref=f"Turno #{reg_id}",
-        amount=counted_cash,
-        reason=close_obs or diff_tag,
+        event_type="CIERRE",
         metadata={
-            "shift_id": reg_id,
+            "register_id": reg_id,
+            "shift": f"Turno #{reg_id}",
             "closed_by": closer,
-            "expected_cash": round(metrics["expected_cash"], 2),
-            "counted_cash": round(counted_cash, 2),
-            "difference": round(difference, 2),
-            "expected_card": round(metrics["card_sales"], 2),
-            "counted_card": round(counted_card, 2),
-            "card_difference": round(card_difference, 2),
-            "observations": close_obs,
+            "expected_cash": float(metrics["expected_cash"]),
+            "counted_cash": float(counted_cash),
+            "difference": float(difference),
+            "expected_card": float(metrics["card_sales"]),
+            "counted_card": float(counted_card),
+            "card_difference": float(card_difference),
+            "notes": close_obs,
         },
     )
 

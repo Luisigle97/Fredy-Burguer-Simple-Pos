@@ -192,6 +192,137 @@ html:not(.dark) .pp-hero-banner {
   }
 
   /* --------------------------------------------------------------------------
+     Responsive Card-List Layout for Admin Tables (< 1200px, Zero Horizontal Scroll)
+     -------------------------------------------------------------------------- */
+  .pp-cards-table-wrap {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .pp-cards-table-scroll {
+    overflow-x: visible !important;
+  }
+
+  table.pp-responsive-cards {
+    display: block;
+    width: 100%;
+  }
+
+  table.pp-responsive-cards thead {
+    display: none;
+  }
+
+  table.pp-responsive-cards tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    border-top-width: 0 !important;
+  }
+
+  table.pp-responsive-cards tbody tr.pp-empty-row {
+    grid-column: 1 / -1;
+    display: block;
+    background-color: var(--pp-surface);
+    border: 1px solid var(--pp-border) !important;
+    border-radius: 1rem;
+    padding: 1.5rem 1rem;
+    text-align: center;
+  }
+
+  table.pp-responsive-cards tbody tr:not(.pp-empty-row) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.625rem 0.625rem;
+    padding: 0.875rem 1rem;
+    background-color: var(--pp-surface);
+    border: 1px solid var(--pp-border) !important;
+    border-radius: 1rem;
+    box-shadow: 0 4px 14px -4px rgba(2, 6, 23, 0.14);
+    align-items: start;
+  }
+
+  table.pp-responsive-cards td.pp-card-head-left {
+    grid-column: 1 / 5;
+    grid-row: 1;
+    align-self: stretch;
+    margin-right: -0.625rem;
+    padding: 0 0.75rem 0.625rem 0 !important;
+    border-bottom: 1px solid var(--pp-border);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  table.pp-responsive-cards td.pp-card-head-right {
+    grid-column: 5 / 7;
+    grid-row: 1;
+    align-self: stretch;
+    padding: 0 0 0.625rem 0 !important;
+    border-bottom: 1px solid var(--pp-border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  table.pp-responsive-cards td.pp-card-meta {
+    grid-column: span 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.5rem 0.625rem !important;
+    background-color: var(--pp-surface-alt);
+    border: 1px solid var(--pp-border);
+    border-radius: 0.625rem;
+    text-align: left !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  table.pp-responsive-cards td.pp-card-meta.pp-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  table.pp-responsive-cards td.pp-card-meta[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    line-height: 1.15;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pp-text-muted);
+  }
+
+  table.pp-responsive-cards td.pp-card-actions {
+    grid-column: 1 / -1;
+    padding: 0.625rem 0 0 0 !important;
+    margin-top: 0.125rem;
+    border-top: 1px solid var(--pp-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+
+  table.pp-responsive-cards td.pp-card-actions > button {
+    flex: 1 1 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem !important;
+    border-radius: 0.75rem !important;
+    font-size: 0.75rem !important;
+    margin: 0 !important;
+  }
+
+  /* --------------------------------------------------------------------------
      view-inventory: Card-List Layout (< 1200px, Zero Horizontal Scroll)
      -------------------------------------------------------------------------- */
   #inventory-table-wrap {
@@ -331,25 +462,22 @@ html:not(.dark) .pp-hero-banner {
 }
 
 @media screen and (min-width: 768px) and (max-width: 1199px) {
-  #inventory-table-body {
+  #inventory-table-body,
+  table.pp-responsive-cards tbody {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.875rem;
   }
+}
+
+.pp-dropzone-active {
+  border-color: #f97316 !important;
+  background-color: rgba(249, 115, 22, 0.1) !important;
 }
 
 @media screen and (min-width: 960px) and (max-width: 1199px) {
   #inventory-table-body td.inv-cell-actions > button {
     flex: 1 1 0%;
   }
-}
-
-.pp-dropzone {
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
-}
-.pp-dropzone-active {
-  border-color: #f97316 !important;
-  background-color: rgba(249, 115, 22, 0.12) !important;
-  transform: scale(0.995);
 }
 
 /* ============================================================================
@@ -395,7 +523,8 @@ html:not(.dark) .pp-hero-banner {
     min-height: 0 !important;
   }
 
-  .inv-card-only {
+  .inv-card-only,
+  .pp-card-only {
     display: none !important;
   }
 
