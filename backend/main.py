@@ -3,6 +3,14 @@ import sqlite3
 import io
 import uuid
 import socket
+import json
+import hmac
+import hashlib
+import re
+import time
+import urllib.request
+import urllib.error
+import urllib.parse
 from datetime import datetime
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, UploadFile, File, Request
@@ -97,9 +105,18 @@ class CartItem(BaseModel):
     quantity: int
 
 
-class SaleCreate(BaseModel):
-    items: List[CartItem]
+class PaymentSplitItem(BaseModel):
+    method: str
+    amount: float
+
+
+class BaseCheckoutPayload(BaseModel):
     payment_method: str
+    payment_splits: Optional[List[PaymentSplitItem]] = None
+    card_voucher: Optional[str] = ""
+    card_brand: Optional[str] = ""
+    card_last4: Optional[str] = ""
+    dataphone_tx_ref: Optional[str] = ""
     notes: Optional[str] = None
     customer_email: Optional[str] = None
     customer_phone: Optional[str] = None
@@ -109,6 +126,10 @@ class SaleCreate(BaseModel):
     impoconsumo_pct: float = 8.0
     tip_amount: float = 0.0
     discount_amount: float = 0.0
+
+
+class SaleCreate(BaseCheckoutPayload):
+    items: List[CartItem]
     order_type: Optional[str] = "Mostrador"
     seller_name: Optional[str] = None
 
@@ -159,17 +180,8 @@ class TableCancelRequest(BaseModel):
     reason: Optional[str] = "Orden cancelada en mesa"
 
 
-class TableCheckoutRequest(BaseModel):
-    payment_method: str
-    notes: Optional[str] = None
-    customer_email: Optional[str] = None
-    customer_phone: Optional[str] = None
-    apply_iva: bool = False
-    iva_pct: float = 19.0
-    apply_impoconsumo: bool = False
-    impoconsumo_pct: float = 8.0
-    tip_amount: float = 0.0
-    discount_amount: float = 0.0
+class TableCheckoutRequest(BaseCheckoutPayload):
+    pass
 
 
 class LoginRequest(BaseModel):
@@ -235,8 +247,46 @@ class CashMovementCreate(BaseModel):
 
 class CashRegisterClose(BaseModel):
     counted_cash: float = 0.0
+    counted_card: Optional[float] = None
     notes: Optional[str] = None
     closed_by: Optional[str] = None
+
+
+class DataphoneSettingsUpdate(BaseModel):
+    dataphone_provider: Optional[str] = None
+    dataphone_terminal_name: Optional[str] = None
+    dataphone_webhook_url: Optional[str] = None
+    dataphone_api_key: Optional[str] = None
+    dataphone_commission_pct: Optional[float] = None
+    dataphone_retention_pct: Optional[float] = None
+    dataphone_voucher_required: Optional[bool] = None
+    dataphone_auto_send: Optional[bool] = None
+
+
+class DataphoneIntentCreate(BaseModel):
+    amount: float
+    source_type: str = "POS"
+    table_id: Optional[int] = None
+    card_brand_hint: Optional[str] = ""
+
+
+class DataphoneSimulateRequest(BaseModel):
+    action: str = "APPROVE"
+    card_brand: Optional[str] = "Visa"
+    card_last4: Optional[str] = "4582"
+    approval_code: Optional[str] = None
+    voucher_no: Optional[str] = None
+    reason: Optional[str] = "Transacción declinada por el banco emisor"
+
+
+class DataphoneWebhookCallback(BaseModel):
+    tx_ref: str
+    status: str
+    approval_code: Optional[str] = ""
+    voucher_no: Optional[str] = ""
+    card_brand: Optional[str] = ""
+    card_last4: Optional[str] = ""
+    error_message: Optional[str] = ""
 
 
 # ----------------- AUTHENTICATION HELPERS -----------------
@@ -321,6 +371,312 @@ def log_audit(action: str, module: str, details: str, user: Optional[dict] = Non
         conn.close()
     except Exception as e:
         print(f"[AUDIT LOG ERROR] {e}")
+
+
+# ----------------- PAYMENT SPLIT, DATAPHONE & CAJA HELPERS -----------------
+def validate_webhook_url(url: str) -> str:
+    clean = (url or "").strip()
+    if not clean:
+        return ""
+    parsed = urllib.parse.urlparse(clean)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(status_code=400, detail="La URL del webhook debe iniciar por http:// o https:// y tener un host válido.")
+    if any(ch in clean for ch in ("\r", "\n", " ")):
+        raise HTTPException(status_code=400, detail="La URL del webhook contiene caracteres no permitidos.")
+    return clean
+
+
+def get_dataphone_settings(cursor) -> dict:
+    cursor.execute("SELECT key, value FROM app_settings WHERE key LIKE 'dataphone_%'")
+    raw = {row["key"]: row["value"] for row in cursor.fetchall()}
+
+    def _flt(k: str, default: float) -> float:
+        try:
+            return round(max(0.0, float(raw.get(k, default))), 4)
+        except Exception:
+            return default
+
+    provider = (raw.get("dataphone_provider") or "SIMULATOR").upper()
+    if provider not in ("SIMULATOR", "WEBHOOK", "ASSISTED"):
+        provider = "SIMULATOR"
+
+    return {
+        "dataphone_provider": provider,
+        "dataphone_terminal_name": raw.get("dataphone_terminal_name") or "Datáfono Caja Principal",
+        "dataphone_webhook_url": raw.get("dataphone_webhook_url") or "",
+        "dataphone_api_key": raw.get("dataphone_api_key") or "",
+        "dataphone_commission_pct": _flt("dataphone_commission_pct", 2.9),
+        "dataphone_retention_pct": _flt("dataphone_retention_pct", 0.0),
+        "dataphone_voucher_required": raw.get("dataphone_voucher_required", "0") == "1",
+        "dataphone_auto_send": raw.get("dataphone_auto_send", "1") == "1",
+    }
+
+
+def serialize_dataphone_settings(settings: dict, is_admin: bool) -> dict:
+    key = settings.get("dataphone_api_key", "") or ""
+    masked = ""
+    if key:
+        masked = ("••••" + key[-4:]) if len(key) >= 4 else "••••"
+    return {
+        "dataphone_provider": settings["dataphone_provider"],
+        "dataphone_terminal_name": settings["dataphone_terminal_name"],
+        "dataphone_commission_pct": settings["dataphone_commission_pct"],
+        "dataphone_retention_pct": settings["dataphone_retention_pct"],
+        "dataphone_voucher_required": settings["dataphone_voucher_required"],
+        "dataphone_auto_send": settings["dataphone_auto_send"],
+        "has_api_key": bool(key),
+        "api_key_masked": masked if is_admin else ("Configurada" if key else ""),
+        "has_webhook_url": bool(settings.get("dataphone_webhook_url")),
+        "dataphone_webhook_url": settings.get("dataphone_webhook_url", "") if is_admin else "",
+    }
+
+
+def classify_payment_bucket(method_name: str) -> str:
+    m = (method_name or "").strip().lower()
+    if "efectivo" in m:
+        return "cash"
+    if any(k in m for k in ("tarjeta", "datáfono", "datafono", "card")):
+        return "card"
+    return "transfer"
+
+
+def resolve_payment_allocation(
+    cursor,
+    payment_method: str,
+    total_final_sale: float,
+    payment_splits: Optional[List[PaymentSplitItem]],
+    card_voucher: Optional[str],
+    card_brand: Optional[str],
+    card_last4: Optional[str],
+    dataphone_tx_ref: Optional[str],
+) -> dict:
+    settings = get_dataphone_settings(cursor)
+    total_rounded = round(float(total_final_sale), 2)
+    cash_amount = 0.0
+    card_amount = 0.0
+    transfer_amount = 0.0
+    breakdown = []
+
+    if payment_splits:
+        labels = []
+        split_sum = 0.0
+        for sp in payment_splits:
+            m_clean = (sp.method or "").strip()
+            amt = round(float(sp.amount), 2)
+            if not m_clean:
+                raise HTTPException(status_code=400, detail="Cada método en pago mixto debe tener nombre válido.")
+            if amt <= 0:
+                raise HTTPException(status_code=400, detail=f"El monto para '{m_clean}' en pago mixto debe ser mayor a 0.")
+            split_sum += amt
+            bucket = classify_payment_bucket(m_clean)
+            if bucket == "cash":
+                cash_amount += amt
+            elif bucket == "card":
+                card_amount += amt
+            else:
+                transfer_amount += amt
+            if m_clean not in labels:
+                labels.append(m_clean)
+            breakdown.append({"method": m_clean, "bucket": bucket, "amount": amt})
+
+        if abs(split_sum - total_rounded) > 1.0:
+            raise HTTPException(
+                status_code=400,
+                detail=f"La suma del pago mixto (${split_sum:,.0f}) no coincide con el total a cobrar (${total_rounded:,.0f})."
+            )
+        canonical_method = labels[0] if len(labels) == 1 else f"Mixto ({' + '.join(labels)})"
+    else:
+        pm_clean = (payment_method or "").strip()
+        if not pm_clean:
+            raise HTTPException(status_code=400, detail="Debes seleccionar un método de pago.")
+        if pm_clean.lower() == "mixto":
+            raise HTTPException(status_code=400, detail="Para pago mixto debes especificar los montos divididos.")
+        bucket = classify_payment_bucket(pm_clean)
+        if bucket == "cash":
+            cash_amount = total_rounded
+        elif bucket == "card":
+            card_amount = total_rounded
+        else:
+            transfer_amount = total_rounded
+        canonical_method = pm_clean
+        breakdown = [{"method": canonical_method, "bucket": bucket, "amount": total_rounded}]
+
+    clean_voucher = (card_voucher or "").strip()[:48]
+    clean_brand = (card_brand or "").strip()[:32]
+    clean_last4 = re.sub(r"\D", "", (card_last4 or ""))[-4:]
+    clean_tx_ref = (dataphone_tx_ref or "").strip()[:64]
+
+    if card_amount > 0:
+        if settings["dataphone_voucher_required"] and not clean_voucher:
+            raise HTTPException(
+                status_code=400,
+                detail="El N° de voucher / aprobación de datáfono es obligatorio según la configuración de Caja."
+            )
+        if clean_tx_ref:
+            cursor.execute("SELECT status, approval_code, voucher_no, card_brand, card_last4 FROM dataphone_transactions WHERE tx_ref = ?", (clean_tx_ref,))
+            tx_row = cursor.fetchone()
+            if tx_row:
+                if tx_row["status"] in ("RECHAZADA", "CANCELADA", "ERROR"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"La transacción de datáfono {clean_tx_ref} figura como {tx_row['status']}."
+                    )
+                if not clean_voucher:
+                    clean_voucher = (tx_row["voucher_no"] or tx_row["approval_code"] or "")[:48]
+                if not clean_brand:
+                    clean_brand = (tx_row["card_brand"] or "")[:32]
+                if not clean_last4:
+                    clean_last4 = re.sub(r"\D", "", (tx_row["card_last4"] or ""))[-4:]
+    else:
+        clean_voucher = ""
+        clean_brand = ""
+        clean_last4 = ""
+        clean_tx_ref = ""
+
+    return {
+        "payment_method": canonical_method,
+        "cash_amount": round(cash_amount, 2),
+        "card_amount": round(card_amount, 2),
+        "transfer_amount": round(transfer_amount, 2),
+        "payment_breakdown": json.dumps(breakdown, ensure_ascii=False),
+        "breakdown_list": breakdown,
+        "card_voucher": clean_voucher,
+        "card_brand": clean_brand,
+        "card_last4": clean_last4,
+        "dataphone_tx_ref": clean_tx_ref,
+    }
+
+
+def compute_cash_register_metrics(cursor, reg_row, settings: dict) -> dict:
+    reg_id = reg_row["id"]
+    opened_at = reg_row["opened_at"]
+
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(CASE
+                WHEN (COALESCE(cash_amount, 0) + COALESCE(card_amount, 0) + COALESCE(transfer_amount, 0)) > 0 THEN cash_amount
+                WHEN payment_method LIKE '%Efectivo%' THEN total_sale
+                ELSE 0 END), 0) as cash_sales,
+            COALESCE(SUM(CASE
+                WHEN (COALESCE(cash_amount, 0) + COALESCE(card_amount, 0) + COALESCE(transfer_amount, 0)) > 0 THEN card_amount
+                WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Datafono%' OR payment_method LIKE '%Card%' THEN total_sale
+                ELSE 0 END), 0) as card_sales,
+            COALESCE(SUM(CASE
+                WHEN (COALESCE(cash_amount, 0) + COALESCE(card_amount, 0) + COALESCE(transfer_amount, 0)) > 0 THEN transfer_amount
+                WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Datafono%' AND payment_method NOT LIKE '%Card%' THEN total_sale
+                ELSE 0 END), 0) as transfer_sales,
+            COALESCE(SUM(total_sale), 0) as total_sales,
+            COUNT(*) as sales_count,
+            COALESCE(SUM(CASE
+                WHEN COALESCE(card_amount, 0) > 0 OR payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Datafono%' OR payment_method LIKE '%Card%' THEN 1
+                ELSE 0 END), 0) as card_tx_count
+        FROM sales
+        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
+          AND status = 'Completada'
+    """, (reg_id, opened_at))
+    sales_stats = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT COALESCE(SUM(CASE
+            WHEN (COALESCE(cash_amount, 0) + COALESCE(card_amount, 0) + COALESCE(transfer_amount, 0)) > 0 THEN cash_amount
+            WHEN payment_method LIKE '%Efectivo%' THEN total_sale
+            ELSE 0 END), 0) as cash_refunds
+        FROM sales
+        WHERE status = 'Devuelta'
+          AND refund_date >= ?
+          AND NOT (
+              cash_register_id = ?
+              OR (cash_register_id IS NULL AND sale_date >= ?)
+          )
+    """, (opened_at, reg_id, opened_at))
+    refunds_row = cursor.fetchone()
+    cash_refunds = float(refunds_row["cash_refunds"] or 0.0) if refunds_row else 0.0
+
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
+            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
+        FROM cash_movements
+        WHERE cash_register_id = ?
+    """, (reg_id,))
+    mov_stats = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT COALESCE(SUM(amount), 0) as cash_expenses
+        FROM expenses
+        WHERE expense_date >= ? AND payment_method = 'Efectivo'
+    """, (opened_at,))
+    exp_row = cursor.fetchone()
+    cash_expenses = float(exp_row["cash_expenses"] or 0.0) if exp_row else 0.0
+
+    cash_sales = float(sales_stats["cash_sales"] or 0.0)
+    card_sales = float(sales_stats["card_sales"] or 0.0)
+    transfer_sales = float(sales_stats["transfer_sales"] or 0.0)
+    total_sales = float(sales_stats["total_sales"] or 0.0)
+    sales_count = int(sales_stats["sales_count"] or 0)
+    card_tx_count = int(sales_stats["card_tx_count"] or 0)
+    cash_in = float(mov_stats["cash_in"] or 0.0)
+    cash_out = float(mov_stats["cash_out"] or 0.0)
+    initial_cash = float(reg_row["initial_cash"] or 0.0)
+    expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
+
+    commission_pct = float(settings.get("dataphone_commission_pct", 0.0))
+    retention_pct = float(settings.get("dataphone_retention_pct", 0.0))
+    est_commission = round(card_sales * (commission_pct / 100.0), 2)
+    est_retention = round(card_sales * (retention_pct / 100.0), 2)
+    est_card_net = max(0.0, round(card_sales - est_commission - est_retention, 2))
+
+    return {
+        "cash_sales": cash_sales,
+        "card_sales": card_sales,
+        "transfer_sales": transfer_sales,
+        "total_sales": total_sales,
+        "sales_count": sales_count,
+        "card_tx_count": card_tx_count,
+        "cash_in": cash_in,
+        "cash_out": cash_out,
+        "cash_expenses": cash_expenses,
+        "cash_refunds": cash_refunds,
+        "initial_cash": initial_cash,
+        "expected_cash": expected_cash,
+        "commission_pct": commission_pct,
+        "retention_pct": retention_pct,
+        "estimated_card_commission": est_commission,
+        "estimated_card_retention": est_retention,
+        "estimated_card_net": est_card_net,
+    }
+
+
+def dispatch_dataphone_webhook(webhook_url: str, api_key: str, payload: dict):
+    url = validate_webhook_url(webhook_url)
+    body_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": "PlayaPaisa-POS-DataphoneBridge/2.1",
+    }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+        sig = hmac.new(api_key.encode("utf-8"), body_bytes, hashlib.sha256).hexdigest()
+        headers["X-PlayaPaisa-Signature"] = sig
+
+    req = urllib.request.Request(url, data=body_bytes, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            raw_text = resp.read(65536).decode("utf-8", errors="replace")
+            try:
+                parsed = json.loads(raw_text) if raw_text else {}
+            except Exception:
+                parsed = {"raw": raw_text[:500]}
+            return True, int(resp.status), raw_text[:2000], parsed, ""
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read(65536).decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(err_body) if err_body else {}
+        except Exception:
+            parsed = {"raw": err_body[:500]}
+        return False, int(exc.code), err_body[:2000], parsed, f"HTTP {exc.code}"
+    except Exception as exc:
+        return False, 0, "", {}, str(exc)[:300]
 
 
 # ----------------- SYNC VERSION ENDPOINT -----------------
@@ -720,6 +1076,27 @@ def get_dashboard(request: Request):
         cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (s["id"],))
         s["items"] = [dict(it) for it in cursor.fetchall()]
 
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(CASE
+                WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0)) > 0 THEN cash_amount
+                WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_total,
+            COALESCE(SUM(CASE
+                WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0)) > 0 THEN card_amount
+                WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Datafono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_total,
+            COALESCE(SUM(CASE
+                WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0)) > 0 THEN transfer_amount
+                WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Datafono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_total
+        FROM sales
+        WHERE status != 'Devuelta' OR status IS NULL
+    """)
+    bucket_totals = dict(cursor.fetchone())
+    dp_settings = get_dataphone_settings(cursor)
+    card_total = float(bucket_totals.get("card_total") or 0.0)
+    est_comm = round(card_total * (dp_settings["dataphone_commission_pct"] / 100.0), 2)
+    est_ret = round(card_total * (dp_settings["dataphone_retention_pct"] / 100.0), 2)
+    est_card_net = max(0.0, round(card_total - est_comm - est_ret, 2))
+
     cursor.execute("SELECT * FROM expenses ORDER BY id DESC LIMIT 5")
     recent_expenses = [dict(row) for row in cursor.fetchall()]
 
@@ -735,6 +1112,12 @@ def get_dashboard(request: Request):
             "gross_margin": round(gross_margin, 1),
             "total_orders": sales_kpi["total_orders"],
             "total_tips": sales_kpi["total_tips"],
+            "cash_sales_total": float(bucket_totals.get("cash_total") or 0.0),
+            "card_sales_total": card_total,
+            "transfer_sales_total": float(bucket_totals.get("transfer_total") or 0.0),
+            "estimated_card_commission": est_comm,
+            "estimated_card_retention": est_ret,
+            "estimated_card_net": est_card_net,
             "inventory_cost": inv_kpi["inventory_cost"],
             "inventory_projected": inv_kpi["inventory_projected"],
             "out_of_stock": inv_kpi["out_of_stock"],
@@ -1628,6 +2011,17 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
         active_cr = cursor.fetchone()
         active_cr_id = active_cr["id"] if active_cr else None
 
+        pay_alloc = resolve_payment_allocation(
+            cursor=cursor,
+            payment_method=req.payment_method,
+            total_final_sale=total_final_sale,
+            payment_splits=req.payment_splits,
+            card_voucher=req.card_voucher,
+            card_brand=req.card_brand,
+            card_last4=req.card_last4,
+            dataphone_tx_ref=req.dataphone_tx_ref,
+        )
+
         seller_name = cur_user["full_name"]
         waiter_name = order["waiter_name"]
         notes_final = (req.notes or "").strip()
@@ -1639,12 +2033,14 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
                 ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit,
                 notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct,
                 tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
-                table_id, table_name, waiter_name, order_type, tip_amount, discount_amount
+                table_id, table_name, waiter_name, order_type, tip_amount, discount_amount,
+                cash_amount, card_amount, transfer_amount, payment_breakdown,
+                card_voucher, card_brand, card_last4, dataphone_tx_ref
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             ticket_no,
-            req.payment_method,
+            pay_alloc["payment_method"],
             total_final_sale,
             total_cost,
             total_profit,
@@ -1662,9 +2058,24 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             table["name"],
             waiter_name,
             tip_amt,
-            discount_amt
+            discount_amt,
+            pay_alloc["cash_amount"],
+            pay_alloc["card_amount"],
+            pay_alloc["transfer_amount"],
+            pay_alloc["payment_breakdown"],
+            pay_alloc["card_voucher"],
+            pay_alloc["card_brand"],
+            pay_alloc["card_last4"],
+            pay_alloc["dataphone_tx_ref"],
         ))
         sale_id = cursor.lastrowid
+
+        if pay_alloc["dataphone_tx_ref"]:
+            cursor.execute("""
+                UPDATE dataphone_transactions
+                SET sale_id = ?, updated_at = datetime('now', 'localtime')
+                WHERE tx_ref = ?
+            """, (sale_id, pay_alloc["dataphone_tx_ref"]))
 
         for sit in sale_items_data:
             cursor.execute("""
@@ -1692,10 +2103,11 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
         bump_sync_version(conn)
         conn.commit()
 
+        voucher_note = f" • Voucher #{pay_alloc['card_voucher']}" if pay_alloc["card_voucher"] else ""
         log_audit(
             "VENTA_REGISTRADA",
             "Ventas",
-            f"Cobró {table['name']} (#{ticket_no}) por ${total_final_sale:,.0f} COP ({req.payment_method}) • Mesero: {waiter_name} • Cajero: {seller_name}",
+            f"Cobró {table['name']} (#{ticket_no}) por ${total_final_sale:,.0f} COP ({pay_alloc['payment_method']}{voucher_note}) • Mesero: {waiter_name} • Cajero: {seller_name}",
             user=cur_user,
             request=request
         )
@@ -1720,7 +2132,15 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
             "items_count": len(sale_items_data),
             "items": sale_items_data,
             "sale_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "payment_method": req.payment_method,
+            "payment_method": pay_alloc["payment_method"],
+            "cash_amount": pay_alloc["cash_amount"],
+            "card_amount": pay_alloc["card_amount"],
+            "transfer_amount": pay_alloc["transfer_amount"],
+            "payment_breakdown": pay_alloc["breakdown_list"],
+            "card_voucher": pay_alloc["card_voucher"],
+            "card_brand": pay_alloc["card_brand"],
+            "card_last4": pay_alloc["card_last4"],
+            "dataphone_tx_ref": pay_alloc["dataphone_tx_ref"],
             "customer_email": req.customer_email or "",
             "customer_phone": req.customer_phone or "",
             "message": f"¡{table['name']} cobrada y liberada! Ticket #{ticket_no}"
@@ -1873,17 +2293,30 @@ def create_sale(sale: SaleCreate, request: Request):
         active_cr = cursor.fetchone()
         active_cr_id = active_cr["id"] if active_cr else None
 
+        pay_alloc = resolve_payment_allocation(
+            cursor=cursor,
+            payment_method=sale.payment_method,
+            total_final_sale=total_final_sale,
+            payment_splits=sale.payment_splits,
+            card_voucher=sale.card_voucher,
+            card_brand=sale.card_brand,
+            card_last4=sale.card_last4,
+            dataphone_tx_ref=sale.dataphone_tx_ref,
+        )
+
         cursor.execute("""
             INSERT INTO sales (
                 ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit,
                 notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct,
                 tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
-                table_name, waiter_name, order_type, tip_amount, discount_amount
+                table_name, waiter_name, order_type, tip_amount, discount_amount,
+                cash_amount, card_amount, transfer_amount, payment_breakdown,
+                card_voucher, card_brand, card_last4, dataphone_tx_ref
             )
-            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?)
+            VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             ticket_no,
-            sale.payment_method,
+            pay_alloc["payment_method"],
             total_final_sale,
             total_cost,
             total_profit,
@@ -1899,9 +2332,24 @@ def create_sale(sale: SaleCreate, request: Request):
             active_cr_id,
             order_type,
             tip_amt,
-            discount_amt
+            discount_amt,
+            pay_alloc["cash_amount"],
+            pay_alloc["card_amount"],
+            pay_alloc["transfer_amount"],
+            pay_alloc["payment_breakdown"],
+            pay_alloc["card_voucher"],
+            pay_alloc["card_brand"],
+            pay_alloc["card_last4"],
+            pay_alloc["dataphone_tx_ref"],
         ))
         sale_id = cursor.lastrowid
+
+        if pay_alloc["dataphone_tx_ref"]:
+            cursor.execute("""
+                UPDATE dataphone_transactions
+                SET sale_id = ?, updated_at = datetime('now', 'localtime')
+                WHERE tx_ref = ?
+            """, (sale_id, pay_alloc["dataphone_tx_ref"]))
 
         for sit in sale_items_data:
             cursor.execute("""
@@ -1916,10 +2364,11 @@ def create_sale(sale: SaleCreate, request: Request):
         bump_sync_version(conn)
         conn.commit()
 
+        voucher_note = f" • Voucher #{pay_alloc['card_voucher']}" if pay_alloc["card_voucher"] else ""
         log_audit(
             "VENTA_REGISTRADA",
             "Ventas",
-            f"Venta #{ticket_no} ({order_type}) cobrada por ${total_final_sale:,.0f} COP ({sale.payment_method}) - Atendido por {seller}",
+            f"Venta #{ticket_no} ({order_type}) cobrada por ${total_final_sale:,.0f} COP ({pay_alloc['payment_method']}{voucher_note}) - Atendido por {seller}",
             user=cur_user,
             request=request
         )
@@ -1944,7 +2393,15 @@ def create_sale(sale: SaleCreate, request: Request):
             "items_count": len(sale_items_data),
             "items": sale_items_data,
             "sale_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "payment_method": sale.payment_method,
+            "payment_method": pay_alloc["payment_method"],
+            "cash_amount": pay_alloc["cash_amount"],
+            "card_amount": pay_alloc["card_amount"],
+            "transfer_amount": pay_alloc["transfer_amount"],
+            "payment_breakdown": pay_alloc["breakdown_list"],
+            "card_voucher": pay_alloc["card_voucher"],
+            "card_brand": pay_alloc["card_brand"],
+            "card_last4": pay_alloc["card_last4"],
+            "dataphone_tx_ref": pay_alloc["dataphone_tx_ref"],
             "customer_email": sale.customer_email or "",
             "customer_phone": sale.customer_phone or "",
             "message": f"¡Venta registrada con éxito! Ticket #{ticket_no}"
@@ -1972,6 +2429,10 @@ def get_sale(sale_id: int, request: Request):
         raise HTTPException(status_code=404, detail="Venta no encontrada")
 
     sale_data = dict(sale)
+    try:
+        sale_data["payment_breakdown"] = json.loads(sale_data.get("payment_breakdown") or "[]")
+    except Exception:
+        sale_data["payment_breakdown"] = []
     cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (sale_id,))
     sale_data["items"] = [dict(r) for r in cursor.fetchall()]
     if not is_admin:
@@ -2084,6 +2545,10 @@ def list_sales(request: Request, limit: int = 100):
     sales = [dict(r) for r in cursor.fetchall()]
 
     for s in sales:
+        try:
+            s["payment_breakdown"] = json.loads(s.get("payment_breakdown") or "[]")
+        except Exception:
+            s["payment_breakdown"] = []
         cursor.execute("SELECT * FROM sale_items WHERE sale_id = ?", (s["id"],))
         s["items"] = [dict(it) for it in cursor.fetchall()]
         if not is_admin:
@@ -2228,7 +2693,12 @@ def export_excel(request: Request):
 
     # 2. Sheet Ventas
     ws2 = wb.create_sheet(title="Ventas y Mesas COP")
-    headers2 = ["Ticket", "Fecha", "Tipo", "Mesa", "Mesero", "Cajero", "Método de Pago", "Subtotal (COP)", "Descuento (COP)", "IVA (COP)", "INC (COP)", "Propina (COP)", "Total Cobrado (COP)", "Costo (COP)", "Ganancia Bruta (COP)", "Estado", "Notas"]
+    headers2 = [
+        "Ticket", "Fecha", "Tipo", "Mesa", "Mesero", "Cajero", "Método de Pago",
+        "Efectivo (COP)", "Datáfono (COP)", "Nequi/Transfer (COP)", "Voucher / Ref Datáfono",
+        "Subtotal (COP)", "Descuento (COP)", "IVA (COP)", "INC (COP)", "Propina (COP)",
+        "Total Cobrado (COP)", "Costo (COP)", "Ganancia Bruta (COP)", "Estado", "Notas"
+    ]
     ws2.append(headers2)
     for col_num in range(1, len(headers2) + 1):
         cell = ws2.cell(row=1, column=col_num)
@@ -2237,16 +2707,24 @@ def export_excel(request: Request):
 
     cursor.execute("SELECT * FROM sales ORDER BY id DESC")
     for r in cursor.fetchall():
+        voucher_str = " ".join(p for p in [
+            r["card_voucher"] or "",
+            r["card_brand"] or "",
+            f"****{r['card_last4']}" if r["card_last4"] else "",
+            r["dataphone_tx_ref"] or "",
+        ] if p).strip()
         ws2.append([
             r["ticket_no"], r["sale_date"], r["order_type"] or "Mostrador",
             r["table_name"] or "-", r["waiter_name"] or "-", r["seller_name"] or "Cajero",
-            r["payment_method"], r["subtotal"] or r["total_sale"], r["discount_amount"] or 0,
+            r["payment_method"],
+            r["cash_amount"] or 0, r["card_amount"] or 0, r["transfer_amount"] or 0, voucher_str,
+            r["subtotal"] or r["total_sale"], r["discount_amount"] or 0,
             r["tax_iva"] or 0, r["tax_impoconsumo"] or 0, r["tip_amount"] or 0,
             r["total_sale"], r["total_cost"], r["total_profit"],
             r["status"] or "Completada", r["notes"] or ""
         ])
     for row in range(2, ws2.max_row + 1):
-        for col_idx in [8, 9, 10, 11, 12, 13, 14, 15]:
+        for col_idx in [8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19]:
             ws2.cell(row=row, column=col_idx).number_format = '"$"#,##0'
 
     # 3. Sheet Gastos
@@ -2264,7 +2742,38 @@ def export_excel(request: Request):
     for row in range(2, ws3.max_row + 1):
         ws3.cell(row=row, column=4).number_format = '"$"#,##0'
 
-    for sheet in [ws1, ws2, ws3]:
+    # 4. Sheet Cierres de Caja Z & Arqueo Datáfono
+    ws4 = wb.create_sheet(title="Cierres de Caja Z COP")
+    headers4 = [
+        "Turno #", "Apertura", "Cierre", "Cajero", "Estado",
+        "Base Inicial", "Ventas Efectivo", "Ventas Datáfono", "Nequi/Transfer",
+        "Efectivo Esperado", "Efectivo Contado", "Dif. Efectivo",
+        "Lote Datáfono Contado", "Dif. Datáfono", "Comisión %", "Comisión Est.",
+        "Retención Est.", "Neto Banco Est.", "Notas"
+    ]
+    ws4.append(headers4)
+    for col_num in range(1, len(headers4) + 1):
+        cell = ws4.cell(row=1, column=col_num)
+        cell.font = f_header
+        cell.fill = fill_header
+
+    cursor.execute("SELECT * FROM cash_registers ORDER BY id DESC")
+    for r in cursor.fetchall():
+        ws4.append([
+            r["id"], r["opened_at"], r["closed_at"] or "", r["closed_by"] or r["opened_by"], r["status"],
+            r["initial_cash"] or 0, r["cash_sales"] or 0, r["card_sales"] or 0, r["transfer_sales"] or 0,
+            r["expected_cash"] or 0, r["counted_cash"] or 0, r["difference"] or 0,
+            r["counted_card"] or 0, r["card_difference"] or 0,
+            (r["commission_pct"] or 0) / 100.0, r["estimated_card_commission"] or 0,
+            r["estimated_card_retention"] or 0, r["estimated_card_net"] or 0,
+            r["notes"] or ""
+        ])
+    for row in range(2, ws4.max_row + 1):
+        for col_idx in [6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18]:
+            ws4.cell(row=row, column=col_idx).number_format = '"$"#,##0'
+        ws4.cell(row=row, column=15).number_format = '0.00%'
+
+    for sheet in [ws1, ws2, ws3, ws4]:
         for col in sheet.columns:
             max_len = max(len(str(cell.value or "")) for cell in col)
             col_letter = openpyxl.utils.get_column_letter(col[0].column)
@@ -2290,67 +2799,17 @@ def get_current_cash_register(request: Request):
     get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     conn = get_db()
     cursor = conn.cursor()
+    settings = get_dataphone_settings(cursor)
     cursor.execute("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
     reg = cursor.fetchone()
     if not reg:
         conn.close()
-        return {"is_open": False, "register": None}
+        return {"is_open": False, "register": None, "dataphone_settings": serialize_dataphone_settings(settings, False)}
 
-    reg_id = reg["id"]
-    opened_at = reg["opened_at"]
-
-    cursor.execute("""
-        SELECT
-            COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
-            COALESCE(SUM(total_sale), 0) as total_sales,
-            COUNT(*) as sales_count
-        FROM sales
-        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
-          AND status = 'Completada'
-    """, (reg_id, opened_at))
-    sales_stats = cursor.fetchone()
-
-    cursor.execute("""
-        SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
-        FROM sales
-        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
-          AND status = 'Devuelta' AND payment_method LIKE '%Efectivo%'
-    """, (reg_id, opened_at))
-    refunds_row = cursor.fetchone()
-    cash_refunds = refunds_row["cash_refunds"] if refunds_row else 0.0
-
-    cursor.execute("""
-        SELECT
-            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
-            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
-        FROM cash_movements
-        WHERE cash_register_id = ?
-    """, (reg_id,))
-    mov_stats = cursor.fetchone()
-
-    cursor.execute("""
-        SELECT COALESCE(SUM(amount), 0) as cash_expenses
-        FROM expenses
-        WHERE expense_date >= ? AND payment_method = 'Efectivo'
-    """, (opened_at,))
-    exp_row = cursor.fetchone()
-    cash_expenses = exp_row["cash_expenses"] if exp_row else 0.0
-
-    cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id DESC", (reg_id,))
+    metrics = compute_cash_register_metrics(cursor, reg, settings)
+    cursor.execute("SELECT * FROM cash_movements WHERE cash_register_id = ? ORDER BY id DESC", (reg["id"],))
     movements = [dict(r) for r in cursor.fetchall()]
     conn.close()
-
-    cash_sales = sales_stats["cash_sales"] or 0.0
-    card_sales = sales_stats["card_sales"] or 0.0
-    transfer_sales = sales_stats["transfer_sales"] or 0.0
-    total_sales = sales_stats["total_sales"] or 0.0
-    sales_count = sales_stats["sales_count"] or 0
-    cash_in = mov_stats["cash_in"] or 0.0
-    cash_out = mov_stats["cash_out"] or 0.0
-    initial_cash = reg["initial_cash"] or 0.0
-    expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
 
     return {
         "is_open": True,
@@ -2358,19 +2817,11 @@ def get_current_cash_register(request: Request):
             "id": reg["id"],
             "opened_at": reg["opened_at"],
             "opened_by": reg["opened_by"],
-            "initial_cash": initial_cash,
             "status": reg["status"],
             "notes": reg["notes"],
-            "cash_sales": cash_sales,
-            "card_sales": card_sales,
-            "transfer_sales": transfer_sales,
-            "total_sales": total_sales,
-            "sales_count": sales_count,
-            "cash_in": cash_in,
-            "cash_out": cash_out,
-            "cash_expenses": cash_expenses,
-            "cash_refunds": cash_refunds,
-            "expected_cash": expected_cash,
+            **metrics,
+            "dataphone_provider": settings["dataphone_provider"],
+            "dataphone_terminal_name": settings["dataphone_terminal_name"],
             "movements": movements
         }
     }
@@ -2435,6 +2886,9 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     if data.counted_cash < 0:
         raise HTTPException(status_code=400, detail="El efectivo contado no puede ser negativo.")
+    if data.counted_card is not None and data.counted_card < 0:
+        raise HTTPException(status_code=400, detail="El total del cierre de lote de datáfono no puede ser negativo.")
+
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
@@ -2446,57 +2900,13 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     reg_id = reg["id"]
     opened_at = reg["opened_at"]
     closer = user["full_name"] if user else (data.closed_by or "Cajero")
+    settings = get_dataphone_settings(cursor)
+    metrics = compute_cash_register_metrics(cursor, reg, settings)
 
-    cursor.execute("""
-        SELECT
-            COALESCE(SUM(CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END), 0) as cash_sales,
-            COALESCE(SUM(CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as card_sales,
-            COALESCE(SUM(CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END), 0) as transfer_sales,
-            COALESCE(SUM(total_sale), 0) as total_sales,
-            COUNT(*) as sales_count
-        FROM sales
-        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND sale_date >= ?))
-          AND status = 'Completada'
-    """, (reg_id, opened_at))
-    sales_stats = cursor.fetchone()
-
-    cursor.execute("""
-        SELECT COALESCE(SUM(total_sale), 0) as cash_refunds
-        FROM sales
-        WHERE (cash_register_id = ? OR (cash_register_id IS NULL AND refund_date >= ?))
-          AND status = 'Devuelta' AND payment_method LIKE '%Efectivo%'
-    """, (reg_id, opened_at))
-    refunds_row = cursor.fetchone()
-    cash_refunds = refunds_row["cash_refunds"] if refunds_row else 0.0
-
-    cursor.execute("""
-        SELECT
-            COALESCE(SUM(CASE WHEN movement_type = 'INGRESO' THEN amount ELSE 0 END), 0) as cash_in,
-            COALESCE(SUM(CASE WHEN movement_type = 'RETIRO' THEN amount ELSE 0 END), 0) as cash_out
-        FROM cash_movements
-        WHERE cash_register_id = ?
-    """, (reg_id,))
-    mov_stats = cursor.fetchone()
-
-    cursor.execute("""
-        SELECT COALESCE(SUM(amount), 0) as cash_expenses
-        FROM expenses
-        WHERE expense_date >= ? AND payment_method = 'Efectivo'
-    """, (opened_at,))
-    exp_row = cursor.fetchone()
-    cash_expenses = exp_row["cash_expenses"] if exp_row else 0.0
-
-    cash_sales = sales_stats["cash_sales"] or 0.0
-    card_sales = sales_stats["card_sales"] or 0.0
-    transfer_sales = sales_stats["transfer_sales"] or 0.0
-    total_sales = sales_stats["total_sales"] or 0.0
-    sales_count = sales_stats["sales_count"] or 0
-    cash_in = mov_stats["cash_in"] or 0.0
-    cash_out = mov_stats["cash_out"] or 0.0
-    initial_cash = reg["initial_cash"] or 0.0
-    expected_cash = initial_cash + cash_sales + cash_in - cash_out - cash_expenses - cash_refunds
     counted_cash = float(data.counted_cash)
-    difference = counted_cash - expected_cash
+    difference = counted_cash - metrics["expected_cash"]
+    counted_card = float(data.counted_card) if data.counted_card is not None else metrics["card_sales"]
+    card_difference = counted_card - metrics["card_sales"]
 
     notes = reg["notes"] or ""
     if data.notes:
@@ -2511,13 +2921,20 @@ def close_cash_register(data: CashRegisterClose, request: Request):
             cash_sales = ?, card_sales = ?, transfer_sales = ?,
             cash_in = ?, cash_out = ?, cash_expenses = ?, cash_refunds = ?,
             expected_cash = ?, counted_cash = ?, difference = ?,
+            counted_card = ?, card_difference = ?,
+            commission_pct = ?, retention_pct = ?,
+            estimated_card_commission = ?, estimated_card_retention = ?, estimated_card_net = ?,
             total_sales_count = ?, notes = ?
         WHERE id = ?
     """, (
-        closer, cash_sales, card_sales, transfer_sales,
-        cash_in, cash_out, cash_expenses, cash_refunds,
-        expected_cash, counted_cash, difference,
-        sales_count, notes, reg_id
+        closer,
+        metrics["cash_sales"], metrics["card_sales"], metrics["transfer_sales"],
+        metrics["cash_in"], metrics["cash_out"], metrics["cash_expenses"], metrics["cash_refunds"],
+        metrics["expected_cash"], counted_cash, difference,
+        counted_card, card_difference,
+        metrics["commission_pct"], metrics["retention_pct"],
+        metrics["estimated_card_commission"], metrics["estimated_card_retention"], metrics["estimated_card_net"],
+        metrics["sales_count"], notes, reg_id
     ))
     conn.commit()
 
@@ -2527,9 +2944,27 @@ def close_cash_register(data: CashRegisterClose, request: Request):
     movements = [dict(r) for r in cursor.fetchall()]
     conn.close()
 
-    log_audit("CIERRE_CAJA", "Caja", f"Cierre de turno #{reg_id} por {closer} - Esperado: ${expected_cash:,.0f}, Contado: ${counted_cash:,.0f}, Dif: ${difference:,.0f}", user=user, request=request)
+    log_audit(
+        "CIERRE_CAJA",
+        "Caja",
+        (
+            f"Cierre de turno #{reg_id} por {closer} • Efectivo Esp/Cont/Dif: "
+            f"${metrics['expected_cash']:,.0f}/${counted_cash:,.0f}/${difference:,.0f} • "
+            f"Datáfono Lote Esp/Cont/Dif: ${metrics['card_sales']:,.0f}/${counted_card:,.0f}/${card_difference:,.0f}"
+        ),
+        user=user,
+        request=request
+    )
 
-    return {"success": True, "report": {**closed_reg, "total_sales": total_sales, "movements": movements}}
+    return {
+        "success": True,
+        "report": {
+            **closed_reg,
+            "total_sales": metrics["total_sales"],
+            "card_tx_count": metrics["card_tx_count"],
+            "movements": movements
+        }
+    }
 
 
 @app.get("/api/cash-register/history")
@@ -2561,6 +2996,380 @@ def get_shift_report(shift_id: int, request: Request):
     reg_dict = dict(reg)
     total_sales = (reg_dict["cash_sales"] or 0) + (reg_dict["card_sales"] or 0) + (reg_dict["transfer_sales"] or 0)
     return {**reg_dict, "total_sales": total_sales, "movements": movements}
+
+
+# ----------------- DATAPHONE CONNECTOR, SIMULATOR & SETTINGS -----------------
+@app.get("/api/settings/dataphone")
+def api_get_dataphone_settings(request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    is_admin = user["role"] == "superadmin"
+    conn = get_db()
+    cursor = conn.cursor()
+    settings = get_dataphone_settings(cursor)
+    conn.close()
+    return serialize_dataphone_settings(settings, is_admin=is_admin)
+
+
+@app.put("/api/settings/dataphone")
+def api_update_dataphone_settings(data: DataphoneSettingsUpdate, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    is_admin = user["role"] == "superadmin"
+
+    admin_only_fields = (
+        data.dataphone_provider,
+        data.dataphone_terminal_name,
+        data.dataphone_webhook_url,
+        data.dataphone_api_key,
+        data.dataphone_voucher_required,
+        data.dataphone_auto_send,
+    )
+    if not is_admin and any(v is not None for v in admin_only_fields):
+        raise HTTPException(
+            status_code=403,
+            detail="Solo el Super Admin puede modificar el proveedor, webhook, credenciales o reglas de voucher del datáfono."
+        )
+
+    updates = []
+    if data.dataphone_commission_pct is not None:
+        if data.dataphone_commission_pct < 0 or data.dataphone_commission_pct > 30:
+            raise HTTPException(status_code=400, detail="El porcentaje de comisión debe estar entre 0% y 30%.")
+        updates.append(("dataphone_commission_pct", str(round(float(data.dataphone_commission_pct), 2))))
+
+    if data.dataphone_retention_pct is not None:
+        if data.dataphone_retention_pct < 0 or data.dataphone_retention_pct > 30:
+            raise HTTPException(status_code=400, detail="El porcentaje de retención debe estar entre 0% y 30%.")
+        updates.append(("dataphone_retention_pct", str(round(float(data.dataphone_retention_pct), 2))))
+
+    if is_admin:
+        if data.dataphone_provider is not None:
+            prov = data.dataphone_provider.strip().upper()
+            if prov not in ("SIMULATOR", "WEBHOOK", "ASSISTED"):
+                raise HTTPException(status_code=400, detail="Modo de datáfono inválido. Use SIMULATOR, WEBHOOK o ASSISTED.")
+            updates.append(("dataphone_provider", prov))
+        if data.dataphone_terminal_name is not None:
+            t_name = data.dataphone_terminal_name.strip()[:80] or "Datáfono Caja Principal"
+            updates.append(("dataphone_terminal_name", t_name))
+        if data.dataphone_webhook_url is not None:
+            clean_url = validate_webhook_url(data.dataphone_webhook_url)
+            updates.append(("dataphone_webhook_url", clean_url))
+        if data.dataphone_api_key is not None and not data.dataphone_api_key.startswith("••••"):
+            updates.append(("dataphone_api_key", data.dataphone_api_key.strip()[:256]))
+        if data.dataphone_voucher_required is not None:
+            updates.append(("dataphone_voucher_required", "1" if data.dataphone_voucher_required else "0"))
+        if data.dataphone_auto_send is not None:
+            updates.append(("dataphone_auto_send", "1" if data.dataphone_auto_send else "0"))
+
+    conn = get_db()
+    cursor = conn.cursor()
+    for key, val in updates:
+        cursor.execute("""
+            INSERT INTO app_settings (key, value, updated_at)
+            VALUES (?, ?, datetime('now', 'localtime'))
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', 'localtime')
+        """, (key, val))
+    conn.commit()
+    settings = get_dataphone_settings(cursor)
+    conn.close()
+
+    log_audit(
+        "CONFIG_DATAFONO",
+        "Caja",
+        f"Actualizó configuración Datáfono (Modo: {settings['dataphone_provider']}, Comisión: {settings['dataphone_commission_pct']}%, Retención: {settings['dataphone_retention_pct']}%)",
+        user=user,
+        request=request
+    )
+    return {"success": True, "settings": serialize_dataphone_settings(settings, is_admin=is_admin), "message": "Configuración de datáfono guardada."}
+
+
+@app.post("/api/dataphone/test")
+def test_dataphone_connection(request: Request):
+    user = get_current_user(request, required_role="superadmin")
+    conn = get_db()
+    cursor = conn.cursor()
+    settings = get_dataphone_settings(cursor)
+    conn.close()
+
+    provider = settings["dataphone_provider"]
+    if provider == "SIMULATOR":
+        return {
+            "success": True,
+            "provider": provider,
+            "message": f"Terminal '{settings['dataphone_terminal_name']}' en modo Simulador Local listo para pruebas."
+        }
+    if provider == "ASSISTED":
+        return {
+            "success": True,
+            "provider": provider,
+            "message": f"Terminal '{settings['dataphone_terminal_name']}' en modo Asistido (independiente) activo."
+        }
+    if not settings["dataphone_webhook_url"]:
+        raise HTTPException(status_code=400, detail="Configura primero la URL Webhook antes de probar la conexión.")
+
+    t0 = time.perf_counter()
+    ok, http_status, raw_text, parsed, err_msg = dispatch_dataphone_webhook(
+        settings["dataphone_webhook_url"],
+        settings["dataphone_api_key"],
+        {
+            "event": "ping",
+            "restaurant": "Playa Paisa",
+            "terminal": settings["dataphone_terminal_name"],
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        }
+    )
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    log_audit("PRUEBA_DATAFONO", "Caja", f"Prueba Webhook Datáfono -> ok={ok}, status={http_status}, latencia={latency_ms}ms", user=user, request=request)
+    if not ok:
+        raise HTTPException(
+            status_code=502,
+            detail=f"El webhook no respondió correctamente ({err_msg or 'sin conexión'}, {latency_ms} ms)."
+        )
+    return {
+        "success": True,
+        "provider": provider,
+        "http_status": http_status,
+        "latency_ms": latency_ms,
+        "response": parsed,
+        "message": f"Conexión Webhook exitosa (HTTP {http_status} en {latency_ms} ms)."
+    }
+
+
+@app.post("/api/dataphone/intents")
+def create_dataphone_intent(data: DataphoneIntentCreate, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    if data.amount <= 0:
+        raise HTTPException(status_code=400, detail="El monto a cobrar en datáfono debe ser mayor a 0.")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    settings = get_dataphone_settings(cursor)
+    provider = settings["dataphone_provider"]
+    terminal_name = settings["dataphone_terminal_name"]
+    amount = round(float(data.amount), 2)
+    tx_ref = f"TX-PP-{datetime.now().strftime('%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
+
+    if provider == "WEBHOOK" and not settings["dataphone_webhook_url"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="El modo WEBHOOK requiere configurar una URL Webhook en Caja.")
+
+    status = "PENDIENTE"
+    approval_code = ""
+    voucher_no = ""
+    card_brand = (data.card_brand_hint or "")[:32]
+    card_last4 = ""
+    response_payload = ""
+    error_message = ""
+    webhook_url = settings["dataphone_webhook_url"] if provider == "WEBHOOK" else ""
+
+    if provider == "WEBHOOK":
+        ok, http_status, raw_text, parsed, err_msg = dispatch_dataphone_webhook(
+            webhook_url,
+            settings["dataphone_api_key"],
+            {
+                "event": "payment_intent",
+                "tx_ref": tx_ref,
+                "amount": amount,
+                "currency": "COP",
+                "source_type": data.source_type,
+                "table_id": data.table_id,
+                "terminal": terminal_name,
+                "cashier": user["full_name"],
+            }
+        )
+        response_payload = raw_text
+        if not ok:
+            status = "ERROR"
+            error_message = err_msg or "Error de conexión con Webhook"
+        else:
+            remote_status = str(parsed.get("status") or "").strip().upper()
+            if remote_status in ("APROBADA", "APPROVED", "PAID", "SUCCESS"):
+                status = "APROBADA"
+                approval_code = str(parsed.get("approval_code") or parsed.get("auth_code") or "")[:32]
+                voucher_no = str(parsed.get("voucher_no") or approval_code)[:48]
+                card_brand = str(parsed.get("card_brand") or card_brand)[:32]
+                card_last4 = re.sub(r"\D", "", str(parsed.get("card_last4") or ""))[-4:]
+            elif remote_status in ("RECHAZADA", "DECLINED", "FAILED", "REJECTED"):
+                status = "RECHAZADA"
+                error_message = str(parsed.get("error_message") or parsed.get("message") or "Transacción rechazada por la pasarela")[:200]
+            else:
+                status = "PROCESANDO"
+
+    cursor.execute("""
+        INSERT INTO dataphone_transactions (
+            tx_ref, provider, terminal_name, amount, currency, source_type, table_id,
+            status, approval_code, voucher_no, card_brand, card_last4, webhook_url,
+            response_payload, error_message, created_by
+        ) VALUES (?, ?, ?, ?, 'COP', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        tx_ref, provider, terminal_name, amount, (data.source_type or "POS")[:16], data.table_id,
+        status, approval_code, voucher_no, card_brand, card_last4, webhook_url,
+        response_payload, error_message, user["full_name"]
+    ))
+    conn.commit()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (tx_ref,))
+    tx_row = dict(cursor.fetchone())
+    conn.close()
+
+    log_audit(
+        "DATAFONO_INTENT",
+        "Caja",
+        f"Envió cobro datáfono {tx_ref} por ${amount:,.0f} COP ({provider}) -> {status}",
+        user=user,
+        request=request
+    )
+    return {"success": status != "ERROR", "transaction": tx_row}
+
+
+@app.post("/api/dataphone/intents/{tx_ref}/simulate")
+def simulate_dataphone_intent(tx_ref: str, data: DataphoneSimulateRequest, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (tx_ref,))
+    tx = cursor.fetchone()
+    if not tx:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Transacción de datáfono no encontrada.")
+    if tx["provider"] != "SIMULATOR":
+        conn.close()
+        raise HTTPException(status_code=400, detail="Solo las transacciones en modo SIMULATOR pueden simularse.")
+    if tx["sale_id"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Esta transacción ya está asociada a una venta completada.")
+
+    act = (data.action or "APPROVE").strip().upper()
+    if act == "APPROVE":
+        rand_num = uuid.uuid4().hex[:6].upper()
+        approval_code = (data.approval_code or f"AP{rand_num}")[:32]
+        voucher_no = (data.voucher_no or f"V-{rand_num}")[:48]
+        brand = (data.card_brand or "Visa")[:32]
+        last4 = re.sub(r"\D", "", (data.card_last4 or "4582"))[-4:] or "4582"
+        cursor.execute("""
+            UPDATE dataphone_transactions
+            SET status = 'APROBADA', approval_code = ?, voucher_no = ?, card_brand = ?, card_last4 = ?,
+                error_message = '', updated_at = datetime('now', 'localtime')
+            WHERE tx_ref = ?
+        """, (approval_code, voucher_no, brand, last4, tx_ref))
+        audit_detail = f"Simulación APROBADA {tx_ref} (${tx['amount']:,.0f} COP) • {brand} ****{last4} • Voucher {voucher_no}"
+    elif act == "DECLINE":
+        reason = (data.reason or "Fondos insuficientes / Rechazada")[:200]
+        cursor.execute("""
+            UPDATE dataphone_transactions
+            SET status = 'RECHAZADA', error_message = ?, updated_at = datetime('now', 'localtime')
+            WHERE tx_ref = ?
+        """, (reason, tx_ref))
+        audit_detail = f"Simulación RECHAZADA {tx_ref}: {reason}"
+    elif act == "CANCEL":
+        cursor.execute("""
+            UPDATE dataphone_transactions
+            SET status = 'CANCELADA', updated_at = datetime('now', 'localtime')
+            WHERE tx_ref = ?
+        """, (tx_ref,))
+        audit_detail = f"Simulación CANCELADA {tx_ref}"
+    else:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Acción de simulación inválida. Use APPROVE, DECLINE o CANCEL.")
+
+    conn.commit()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (tx_ref,))
+    updated = dict(cursor.fetchone())
+    conn.close()
+
+    log_audit("DATAFONO_SIMULACION", "Caja", audit_detail, user=user, request=request)
+    return {"success": True, "transaction": updated}
+
+
+@app.post("/api/dataphone/intents/{tx_ref}/cancel")
+def cancel_dataphone_intent(tx_ref: str, request: Request):
+    user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (tx_ref,))
+    tx = cursor.fetchone()
+    if not tx:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Transacción de datáfono no encontrada.")
+    if tx["sale_id"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="No se puede cancelar una transacción ya cobrada en un ticket.")
+    cursor.execute("""
+        UPDATE dataphone_transactions
+        SET status = 'CANCELADA', updated_at = datetime('now', 'localtime')
+        WHERE tx_ref = ?
+    """, (tx_ref,))
+    conn.commit()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (tx_ref,))
+    updated = dict(cursor.fetchone())
+    conn.close()
+    log_audit("DATAFONO_CANCELADA", "Caja", f"Canceló intento datáfono {tx_ref}", user=user, request=request)
+    return {"success": True, "transaction": updated}
+
+
+@app.get("/api/dataphone/intents/{tx_ref}")
+def get_dataphone_intent(tx_ref: str, request: Request):
+    get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (tx_ref,))
+    tx = cursor.fetchone()
+    conn.close()
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transacción no encontrada.")
+    return {"transaction": dict(tx)}
+
+
+@app.get("/api/dataphone/transactions")
+def list_dataphone_transactions(request: Request, limit: int = 30):
+    get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM dataphone_transactions ORDER BY id DESC LIMIT ?", (limit,))
+    rows = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return rows
+
+
+@app.post("/api/dataphone/webhook/callback")
+def dataphone_webhook_callback(data: DataphoneWebhookCallback, request: Request):
+    conn = get_db()
+    cursor = conn.cursor()
+    settings = get_dataphone_settings(cursor)
+    expected_secret = settings.get("dataphone_api_key", "")
+    provided_secret = (request.headers.get("X-Webhook-Secret") or request.headers.get("Authorization", "").replace("Bearer ", "")).strip()
+
+    if not expected_secret or not provided_secret or not hmac.compare_digest(expected_secret, provided_secret):
+        conn.close()
+        raise HTTPException(status_code=401, detail="Firma o secreto de webhook inválido.")
+
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (data.tx_ref,))
+    tx = cursor.fetchone()
+    if not tx:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Referencia tx_ref no encontrada.")
+
+    st_upper = (data.status or "").strip().upper()
+    new_status = "APROBADA" if st_upper in ("APROBADA", "APPROVED", "PAID", "SUCCESS") else "RECHAZADA"
+    last4 = re.sub(r"\D", "", (data.card_last4 or ""))[-4:]
+    cursor.execute("""
+        UPDATE dataphone_transactions
+        SET status = ?, approval_code = ?, voucher_no = ?, card_brand = ?, card_last4 = ?,
+            error_message = ?, updated_at = datetime('now', 'localtime')
+        WHERE tx_ref = ?
+    """, (
+        new_status,
+        (data.approval_code or "")[:32],
+        (data.voucher_no or data.approval_code or "")[:48],
+        (data.card_brand or "")[:32],
+        last4,
+        (data.error_message or "")[:200],
+        data.tx_ref,
+    ))
+    conn.commit()
+    cursor.execute("SELECT * FROM dataphone_transactions WHERE tx_ref = ?", (data.tx_ref,))
+    updated = dict(cursor.fetchone())
+    conn.close()
+
+    log_audit("DATAFONO_CALLBACK", "Caja", f"Callback Webhook {data.tx_ref} -> {new_status}", request=request)
+    return {"success": True, "transaction": updated}
 
 
 # ----------------- SYSTEM INFO & NETWORK -----------------

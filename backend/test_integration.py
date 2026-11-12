@@ -398,7 +398,232 @@ def run_suite():
     assert elapsed_ms < 2000.0, f"API read latency too high: {elapsed_ms:.1f}ms"
     print(f"   OK: Usuarios CRUD, Audit timestamps y SLA ({elapsed_ms:.1f}ms total 4 endpoints) OK")
 
-    print("\nALL 13 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
+    print("[14/15] Datáfono (Voucher, Simulador, Webhook HMAC) y RBAC de Configuración...")
+    # RBAC checks on new Dataphone endpoints
+    for mth, pth, body in [
+        ("GET", "/api/settings/dataphone", None),
+        ("PUT", "/api/settings/dataphone", {"dataphone_commission_pct": 3.5}),
+        ("POST", "/api/dataphone/intents", {"amount": 20000}),
+        ("GET", "/api/dataphone/transactions", None),
+        ("POST", "/api/dataphone/test", {}),
+    ]:
+        c401, _ = request_json(mth, pth, body)
+        assert c401 == 401, f"Unauth {mth} {pth} returned {c401}"
+        c403, _ = request_json(mth, pth, body, token=mesero_token)
+        assert c403 == 403, f"Mesero {mth} {pth} returned {c403}"
+
+    # Cajero (vendedor) must be blocked from altering webhook/provider/secret
+    c_ven_blk, _ = request_json("PUT", "/api/settings/dataphone", {"dataphone_provider": "WEBHOOK", "dataphone_webhook_url": "http://127.0.0.1:9999/hook"}, token=cajero_token)
+    assert c_ven_blk == 403, f"Vendedor altered webhook/provider: {c_ven_blk}"
+    c_ven_test, _ = request_json("POST", "/api/dataphone/test", {}, token=cajero_token)
+    assert c_ven_test == 403, f"Vendedor called test endpoint: {c_ven_test}"
+
+    # Cajero CAN update commission & retention %
+    c_ven_ok, cfg_res = request_json("PUT", "/api/settings/dataphone", {"dataphone_commission_pct": 3.0, "dataphone_retention_pct": 1.5}, token=cajero_token)
+    assert c_ven_ok == 200 and cfg_res["settings"]["dataphone_commission_pct"] == 3.0 and cfg_res["settings"]["dataphone_retention_pct"] == 1.5
+
+    # Ensure simulator mode active and test voucher optional vs mandatory
+    c_adm_cfg, _ = request_json("PUT", "/api/settings/dataphone", {
+        "dataphone_provider": "SIMULATOR",
+        "dataphone_voucher_required": True
+    }, token=admin_token)
+    assert c_adm_cfg == 200
+
+    # Datáfono sale without voucher must return 400 when required=True
+    c_vreq, _ = request_json("POST", "/api/sales", {
+        "items": [{"product_id": bar_drink["id"], "quantity": 1}],
+        "payment_method": "Datáfono"
+    }, token=cajero_token)
+    assert c_vreq == 400, f"Voucher required allowed missing voucher: {c_vreq}"
+
+    # Turn back voucher optional (user default) and test Simulator DECLINE vs APPROVE
+    request_json("PUT", "/api/settings/dataphone", {"dataphone_voucher_required": False}, token=admin_token)
+    c_dec, dec_tx = request_json("POST", "/api/dataphone/intents", {"amount": bar_drink["sale_price"], "source_type": "POS"}, token=cajero_token)
+    assert c_dec == 200 and dec_tx["transaction"]["tx_ref"]
+    dec_ref = dec_tx["transaction"]["tx_ref"]
+    c_dec_sim, _ = request_json("POST", f"/api/dataphone/intents/{dec_ref}/simulate", {"action": "DECLINE"}, token=cajero_token)
+    assert c_dec_sim == 200
+    c_use_dec, _ = request_json("POST", "/api/sales", {
+        "items": [{"product_id": bar_drink["id"], "quantity": 1}],
+        "payment_method": "Datáfono",
+        "dataphone_tx_ref": dec_ref
+    }, token=cajero_token)
+    assert c_use_dec == 400, f"Allowed checkout with declined tx_ref: {c_use_dec}"
+
+    # Test callback endpoint rejects invalid secret (401)
+    c_cb_bad, _ = request_json("POST", "/api/dataphone/webhook/callback", {"tx_ref": dec_ref, "status": "APROBADA"})
+    assert c_cb_bad == 401, f"Callback without secret returned {c_cb_bad}"
+
+    # Simulator APPROVE + Webhook local mock roundtrip
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    received_hooks = []
+
+    class MockHookHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            received_hooks.append((dict(self.headers), json.loads(raw.decode("utf-8"))))
+            payload = received_hooks[-1][1]
+            resp = {"status": "APROBADA", "approval_code": "WH9901", "voucher_no": "V-WH9901", "card_brand": "Mastercard", "card_last4": "8899"}
+            if payload.get("event") == "ping":
+                resp = {"ok": True, "terminal": "MockOnline"}
+            out = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, format, *args):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), MockHookHandler)
+    hook_port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        secret_key = "pp_qa_secret_2026"
+        request_json("PUT", "/api/settings/dataphone", {
+            "dataphone_provider": "WEBHOOK",
+            "dataphone_webhook_url": f"http://127.0.0.1:{hook_port}/charge",
+            "dataphone_api_key": secret_key
+        }, token=admin_token)
+        c_t, res_t = request_json("POST", "/api/dataphone/test", {}, token=admin_token)
+        assert c_t == 200 and res_t["success"] and len(received_hooks) >= 1
+
+        c_wh, wh_tx = request_json("POST", "/api/dataphone/intents", {"amount": bar_drink["sale_price"], "source_type": "POS"}, token=cajero_token)
+        assert c_wh == 200 and wh_tx["transaction"]["status"] == "APROBADA" and wh_tx["transaction"]["voucher_no"] == "V-WH9901"
+        assert any(h[0].get("X-Playapaisa-Signature") for h in received_hooks), "Missing HMAC signature header on webhook"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # Restore clean Simulator mode for remaining QA
+    request_json("PUT", "/api/settings/dataphone", {
+        "dataphone_provider": "SIMULATOR",
+        "dataphone_webhook_url": "",
+        "dataphone_api_key": ""
+    }, token=admin_token)
+    print("   OK: Datáfono Simulator, Webhook HMAC, Voucher opcional/obligatorio y RBAC OK")
+
+    print("[15/15] Pago Mixto (Efectivo + Datáfono), Arqueo Cierre de Lote Z y Devolución Mixta...")
+    c, _ = request_json("POST", "/api/cash-register/open", {"initial_cash": 100000, "notes": "Turno QA Mixto/Lote"}, token=cajero_token)
+    assert c == 200
+
+    # Simulator approve tx for POS mixed sale
+    mixed_price = bar_drink["sale_price"] * 2
+    cash_part = round(mixed_price * 0.4)
+    card_part = mixed_price - cash_part
+
+    # Mismatched splits must fail with 400
+    c_bad_split, _ = request_json("POST", "/api/sales", {
+        "items": [{"product_id": bar_drink["id"], "quantity": 2}],
+        "payment_method": "Mixto",
+        "payment_splits": [{"method": "Efectivo", "amount": 100}, {"method": "Datáfono", "amount": 100}]
+    }, token=cajero_token)
+    assert c_bad_split == 400, f"Mismatched payment splits returned {c_bad_split}"
+
+    # Valid simulator approval linked to mixed sale
+    _, sim_tx = request_json("POST", "/api/dataphone/intents", {"amount": card_part, "source_type": "POS"}, token=cajero_token)
+    sim_ref = sim_tx["transaction"]["tx_ref"]
+    _, sim_app = request_json("POST", f"/api/dataphone/intents/{sim_ref}/simulate", {
+        "action": "APPROVE", "card_brand": "Visa", "card_last4": "4582"
+    }, token=cajero_token)
+    assert sim_app["transaction"]["status"] == "APROBADA"
+
+    c_mix, mix_sale = request_json("POST", "/api/sales", {
+        "items": [{"product_id": bar_drink["id"], "quantity": 2}],
+        "payment_method": "Mixto",
+        "payment_splits": [
+            {"method": "Efectivo", "amount": cash_part},
+            {"method": "Datáfono", "amount": card_part}
+        ],
+        "dataphone_tx_ref": sim_ref
+    }, token=cajero_token)
+    assert c_mix == 200 and mix_sale["cash_amount"] == cash_part and mix_sale["card_amount"] == card_part
+    assert mix_sale["card_voucher"] == sim_app["transaction"]["voucher_no"]
+
+    # Verify dataphone transaction is now linked to sale_id
+    _, tx_chk = request_json("GET", f"/api/dataphone/intents/{sim_ref}", token=cajero_token)
+    assert tx_chk["transaction"]["sale_id"] == mix_sale["sale_id"]
+
+    # Also test Table checkout in Datáfono mode
+    request_json("POST", f"/api/tables/{t_p1['id']}/items", {
+        "items": [{"product_id": kitchen_dish["id"], "quantity": 1}]
+    }, token=mesero_token)
+    table_card_amt = kitchen_dish["sale_price"]
+    c_tc, tc_sale = request_json("POST", f"/api/tables/{t_p1['id']}/checkout", {
+        "payment_method": "Datáfono",
+        "card_voucher": "V-MESA-777",
+        "card_brand": "Mastercard",
+        "card_last4": "1122"
+    }, token=cajero_token)
+    assert c_tc == 200 and tc_sale["card_amount"] == table_card_amt and tc_sale["card_voucher"] == "V-MESA-777"
+
+    # Check live Caja metrics (commission 3.0% + retention 1.5%)
+    _, cr_live = request_json("GET", "/api/cash-register/current", token=cajero_token)
+    reg_live = cr_live["register"]
+    expected_card_sales = card_part + table_card_amt
+    assert reg_live["cash_sales"] == cash_part
+    assert reg_live["card_sales"] == expected_card_sales
+    assert reg_live["expected_cash"] == 100000 + cash_part
+    assert abs(reg_live["estimated_card_commission"] - round(expected_card_sales * 0.03, 2)) <= 1.0
+
+    # Same-shift refund of the mixed sale -> net cash_sales drops to 0 without double-subtracting (expected_cash == 100000)
+    c_ref_mix, _ = request_json("POST", f"/api/sales/{mix_sale['sale_id']}/refund", {"reason": "Devolución mixta QA"}, token=admin_token)
+    assert c_ref_mix == 200
+    _, cr_after_ref = request_json("GET", "/api/cash-register/current", token=cajero_token)
+    reg_after = cr_after_ref["register"]
+    assert reg_after["cash_refunds"] == 0, f"Double-counted same-shift cash refund: {reg_after['cash_refunds']}"
+    assert reg_after["cash_sales"] == 0
+    assert reg_after["card_sales"] == table_card_amt
+    assert reg_after["expected_cash"] == 100000, f"Expected 100000, got {reg_after['expected_cash']}"
+
+    # Record a completed mixed sale to test cross-shift mixed refund in the next shift
+    c_mix2, mix_sale2 = request_json("POST", "/api/sales", {
+        "items": [{"product_id": bar_drink["id"], "quantity": 2}],
+        "payment_method": "Mixto",
+        "payment_splits": [
+            {"method": "Efectivo", "amount": cash_part},
+            {"method": "Datáfono", "amount": card_part}
+        ]
+    }, token=cajero_token)
+    assert c_mix2 == 200
+
+    # Close shift with counted_card difference check (-1000 diff on lote)
+    c_close_z, close_z = request_json("POST", "/api/cash-register/close", {
+        "counted_cash": 100000 + cash_part,
+        "counted_card": (table_card_amt + card_part) - 1000,
+        "notes": "Cierre Lote QA"
+    }, token=cajero_token)
+    assert c_close_z == 200
+    rep = close_z["report"]
+    assert rep["card_difference"] == -1000
+    assert rep["commission_pct"] == 3.0 and rep["retention_pct"] == 1.5
+    assert rep["estimated_card_net"] < rep["card_sales"]
+
+    # Cross-shift refund: open next shift and refund mix_sale2 -> ONLY cash_part reduces expected_cash via cash_refunds
+    time.sleep(1.1)  # ensure new shift opened_at > closed sale_date (SQLite second resolution)
+    c_op2, _ = request_json("POST", "/api/cash-register/open", {"initial_cash": 50000, "notes": "Turno Cross-Refund"}, token=cajero_token)
+    assert c_op2 == 200
+    c_xref, _ = request_json("POST", f"/api/sales/{mix_sale2['sale_id']}/refund", {"reason": "Devolución turno anterior"}, token=admin_token)
+    assert c_xref == 200
+    _, cr_x = request_json("GET", "/api/cash-register/current", token=cajero_token)
+    assert cr_x["register"]["cash_refunds"] == cash_part, f"Expected cross-shift cash_refunds={cash_part}, got {cr_x['register']['cash_refunds']}"
+    assert cr_x["register"]["expected_cash"] == 50000 - cash_part
+    c_close2, _ = request_json("POST", "/api/cash-register/close", {"counted_cash": 50000 - cash_part, "counted_card": 0}, token=cajero_token)
+    assert c_close2 == 200
+
+    # Excel export still valid with 4 sheets
+    c_x4, xlsx4 = request_json("GET", "/api/export/excel", token=admin_token)
+    assert c_x4 == 200 and xlsx4[:2] == b"PK"
+
+    # Restore default settings cleanly (2.9% / 0.0%)
+    request_json("PUT", "/api/settings/dataphone", {"dataphone_commission_pct": 2.9, "dataphone_retention_pct": 0.0}, token=admin_token)
+    print("   OK: Pago Mixto, Cierre de Lote Datáfono, Comisiones Z, Devolución Mixta y Excel 4 hojas OK")
+
+    print("\nALL 15 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
 
 
 if __name__ == "__main__":

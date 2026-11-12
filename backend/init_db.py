@@ -136,7 +136,15 @@ def init_database():
         waiter_name TEXT DEFAULT '',
         order_type TEXT DEFAULT 'Mostrador',
         tip_amount REAL DEFAULT 0,
-        discount_amount REAL DEFAULT 0
+        discount_amount REAL DEFAULT 0,
+        cash_amount REAL DEFAULT 0,
+        card_amount REAL DEFAULT 0,
+        transfer_amount REAL DEFAULT 0,
+        payment_breakdown TEXT DEFAULT '',
+        card_voucher TEXT DEFAULT '',
+        card_brand TEXT DEFAULT '',
+        card_last4 TEXT DEFAULT '',
+        dataphone_tx_ref TEXT DEFAULT ''
     );
     """)
 
@@ -161,10 +169,28 @@ def init_database():
         ("order_type", "TEXT DEFAULT 'Mostrador'"),
         ("tip_amount", "REAL DEFAULT 0"),
         ("discount_amount", "REAL DEFAULT 0"),
+        ("cash_amount", "REAL DEFAULT 0"),
+        ("card_amount", "REAL DEFAULT 0"),
+        ("transfer_amount", "REAL DEFAULT 0"),
+        ("payment_breakdown", "TEXT DEFAULT ''"),
+        ("card_voucher", "TEXT DEFAULT ''"),
+        ("card_brand", "TEXT DEFAULT ''"),
+        ("card_last4", "TEXT DEFAULT ''"),
+        ("dataphone_tx_ref", "TEXT DEFAULT ''"),
     ]
     for col_name, col_def in alter_sales:
         if col_name not in s_cols:
             cursor.execute(f"ALTER TABLE sales ADD COLUMN {col_name} {col_def};")
+
+    # Backfill payment allocation columns for historical sales without explicit split values
+    cursor.execute("""
+        UPDATE sales
+        SET
+            cash_amount = CASE WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END,
+            card_amount = CASE WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Datafono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END,
+            transfer_amount = CASE WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Datafono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END
+        WHERE COALESCE(cash_amount, 0) = 0 AND COALESCE(card_amount, 0) = 0 AND COALESCE(transfer_amount, 0) = 0 AND total_sale > 0;
+    """)
 
     # 6. Sale items table
     cursor.execute("""
@@ -275,10 +301,32 @@ def init_database():
         expected_cash REAL DEFAULT 0,
         counted_cash REAL DEFAULT 0,
         difference REAL DEFAULT 0,
+        counted_card REAL DEFAULT 0,
+        card_difference REAL DEFAULT 0,
+        commission_pct REAL DEFAULT 0,
+        retention_pct REAL DEFAULT 0,
+        estimated_card_commission REAL DEFAULT 0,
+        estimated_card_retention REAL DEFAULT 0,
+        estimated_card_net REAL DEFAULT 0,
         notes TEXT,
         total_sales_count INTEGER DEFAULT 0
     );
     """)
+
+    cursor.execute("PRAGMA table_info(cash_registers);")
+    cr_cols = [col[1] for col in cursor.fetchall()]
+    alter_cr = [
+        ("counted_card", "REAL DEFAULT 0"),
+        ("card_difference", "REAL DEFAULT 0"),
+        ("commission_pct", "REAL DEFAULT 0"),
+        ("retention_pct", "REAL DEFAULT 0"),
+        ("estimated_card_commission", "REAL DEFAULT 0"),
+        ("estimated_card_retention", "REAL DEFAULT 0"),
+        ("estimated_card_net", "REAL DEFAULT 0"),
+    ]
+    for col_name, col_def in alter_cr:
+        if col_name not in cr_cols:
+            cursor.execute(f"ALTER TABLE cash_registers ADD COLUMN {col_name} {col_def};")
 
     # 13. Cash movements table
     cursor.execute("""
@@ -304,9 +352,56 @@ def init_database():
     """)
     cursor.execute("INSERT OR IGNORE INTO sync_meta (key, version) VALUES ('global', 1)")
 
+    # 15. Application & Dataphone Settings table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+    default_settings = [
+        ("dataphone_provider", "SIMULATOR"),
+        ("dataphone_terminal_name", "Datáfono Caja Principal"),
+        ("dataphone_webhook_url", ""),
+        ("dataphone_api_key", ""),
+        ("dataphone_commission_pct", "2.9"),
+        ("dataphone_retention_pct", "0.0"),
+        ("dataphone_voucher_required", "0"),
+        ("dataphone_auto_send", "1"),
+    ]
+    cursor.executemany("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)", default_settings)
+
+    # 16. Dataphone transactions / terminal connector log
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS dataphone_transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tx_ref TEXT UNIQUE NOT NULL,
+        provider TEXT NOT NULL,
+        terminal_name TEXT NOT NULL,
+        amount REAL NOT NULL,
+        currency TEXT DEFAULT 'COP',
+        source_type TEXT DEFAULT 'POS',
+        table_id INTEGER,
+        sale_id INTEGER,
+        status TEXT NOT NULL DEFAULT 'PENDIENTE',
+        approval_code TEXT DEFAULT '',
+        voucher_no TEXT DEFAULT '',
+        card_brand TEXT DEFAULT '',
+        card_last4 TEXT DEFAULT '',
+        webhook_url TEXT DEFAULT '',
+        response_payload TEXT DEFAULT '',
+        error_message TEXT DEFAULT '',
+        created_by TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
     # Useful indexes
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_table_orders_status ON table_orders(table_id, status);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_table_items_status ON table_order_items(table_order_id, prep_status);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_dataphone_tx_ref ON dataphone_transactions(tx_ref);")
 
     # Default users
     default_users = [

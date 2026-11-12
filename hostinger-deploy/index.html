@@ -441,8 +441,58 @@
               <div class="grid grid-cols-2 gap-1.5" id="pos-payment-methods">
                 <button type="button" onclick="selectPOSPayment('Efectivo')" data-pm="Efectivo" class="pos-pm-btn py-2 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-300 font-bold text-xs">💵 Efectivo</button>
                 <button type="button" onclick="selectPOSPayment('Nequi / Daviplata')" data-pm="Nequi / Daviplata" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">📱 Nequi / Davi</button>
-                <button type="button" onclick="selectPOSPayment('Tarjeta')" data-pm="Tarjeta" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">💳 Tarjeta</button>
+                <button type="button" onclick="selectPOSPayment('Datáfono')" data-pm="Datáfono" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">💳 Datáfono</button>
                 <button type="button" onclick="selectPOSPayment('Transferencia')" data-pm="Transferencia" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">🏦 Transferencia</button>
+                <button type="button" onclick="selectPOSPayment('Mixto')" data-pm="Mixto" class="pos-pm-btn col-span-2 py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">🔀 Pago Mixto (Efectivo + Datáfono / Otros)</button>
+              </div>
+            </div>
+
+            <!-- Pago Mixto POS -->
+            <div id="pos-mixed-box" class="hidden pp-subpanel border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-indigo-300">🔀 Dividir Pago</span>
+                <span id="pos-mix-remaining" class="font-mono font-black text-emerald-400">Falta: $0</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-24 text-[11px] font-bold text-slate-300 shrink-0">💵 Efectivo</span>
+                <input id="pos-mix-cash" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
+                <button type="button" onclick="fillSplitRemainder('pos','cash')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-orange-500/30 text-[10px] font-bold shrink-0">Resto</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-24 text-[11px] font-bold text-cyan-300 shrink-0">💳 Datáfono</span>
+                <input id="pos-mix-card" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
+                <button type="button" onclick="fillSplitRemainder('pos','card')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-cyan-500/30 text-[10px] font-bold shrink-0">Resto</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="pos-mix-transfer-method" class="pp-input w-24 px-1.5 py-1 rounded-lg border text-[10px] font-bold shrink-0">
+                  <option value="Nequi / Daviplata">📱 Nequi/Davi</option>
+                  <option value="Transferencia">🏦 Transfer</option>
+                </select>
+                <input id="pos-mix-transfer" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
+                <button type="button" onclick="fillSplitRemainder('pos','transfer')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-indigo-500/30 text-[10px] font-bold shrink-0">Resto</button>
+              </div>
+            </div>
+
+            <!-- Datáfono POS -->
+            <div id="pos-card-box" class="hidden pp-subpanel border border-cyan-500/40 rounded-xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-cyan-300">💳 Datáfono (<span id="pos-dp-mode-badge">Simulador</span>)</span>
+                <button type="button" id="pos-dp-send-btn" onclick="openDataphoneTerminal('pos')" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[11px] shrink-0">
+                  📡 Enviar al Datáfono
+                </button>
+              </div>
+              <div id="pos-dp-tx-badge" class="hidden text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"></div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <input id="pos-card-voucher" type="text" maxlength="48" placeholder="N° Voucher / Aprob." class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] col-span-3" />
+                <select id="pos-card-brand" class="pp-input px-2 py-1.5 rounded-lg border text-[11px] col-span-2">
+                  <option value="">Franquicia (opc.)</option>
+                  <option value="Visa">Visa</option>
+                  <option value="Mastercard">Mastercard</option>
+                  <option value="Débito Maestro">Débito / Chip</option>
+                  <option value="Amex">Amex</option>
+                  <option value="Otro">Otra tarjeta</option>
+                </select>
+                <input id="pos-card-last4" type="text" maxlength="4" placeholder="Últ. 4" class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] text-center" />
               </div>
             </div>
 
@@ -521,7 +571,7 @@
       <div id="cash-status-container"></div>
       <div class="pp-panel border rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="font-display font-bold text-base text-white-adaptive">Historial de Turnos Cerrados (Reportes Z)</h3>
+          <h3 class="font-display font-bold text-base text-white-adaptive">Historial de Turnos Cerrados (Reportes Z &amp; Arqueo Datáfono)</h3>
           <button onclick="loadCashRegister()" class="px-3 py-1.5 rounded-xl pp-subpanel border text-xs font-bold">Refrescar</button>
         </div>
         <div class="overflow-x-auto">
@@ -531,14 +581,88 @@
                 <th class="p-2.5">Turno</th>
                 <th class="p-2.5">Apertura / Cierre</th>
                 <th class="p-2.5">Cajero</th>
-                <th class="p-2.5 text-right">Esperado</th>
-                <th class="p-2.5 text-right">Contado</th>
-                <th class="p-2.5 text-right">Diferencia</th>
+                <th class="p-2.5 text-right">Efectivo Esp / Cont</th>
+                <th class="p-2.5 text-right">Dif. Efectivo</th>
+                <th class="p-2.5 text-right">Lote Datáfono Esp / Cont</th>
+                <th class="p-2.5 text-right">Dif. Datáfono</th>
                 <th class="p-2.5 text-right">Reporte</th>
               </tr>
             </thead>
             <tbody id="cash-history-body" class="divide-y divide-slate-500/15"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Configuración Datáfono, Comisiones y Conector Webhook/Simulador -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <form id="form-dataphone-settings" onsubmit="saveDataphoneSettings(event)" class="lg:col-span-6 pp-panel border rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-base text-white-adaptive">⚙️ Configuración Datáfono &amp; Comisiones</h3>
+              <p class="text-[11px] text-slate-400">Tasas informativas para Reporte Z y conexión con terminal físico o simulador.</p>
+            </div>
+            <span id="dp-settings-status-pill" class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-black">SIMULATOR</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">% Comisión Datáfono (Informativo)</label>
+              <input id="dp-cfg-commission" type="number" step="0.1" min="0" max="30" required class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">% Retención Bancaria (Opcional)</label>
+              <input id="dp-cfg-retention" type="number" step="0.1" min="0" max="30" required class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs" />
+            </div>
+
+            <div class="admin-only">
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Modo Conector Datáfono</label>
+              <select id="dp-cfg-provider" onchange="toggleDataphoneWebhookFields()" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
+                <option value="SIMULATOR">Simulador Local Interactivo (Pruebas)</option>
+                <option value="WEBHOOK">Webhook / API Externa (Bold, Redeban, Puente LAN)</option>
+                <option value="ASSISTED">Datáfono Independiente (Asistido Manual)</option>
+              </select>
+            </div>
+            <div class="admin-only">
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Nombre del Terminal</label>
+              <input id="dp-cfg-terminal" type="text" placeholder="Datáfono Caja Principal" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+            </div>
+
+            <div id="dp-cfg-webhook-wrap" class="admin-only sm:col-span-2 space-y-2 pp-subpanel border rounded-xl p-3">
+              <div>
+                <label class="block text-[11px] font-bold text-cyan-300 mb-1">URL Webhook / Puente Local Datáfono</label>
+                <input id="dp-cfg-webhook" type="url" placeholder="https://tu-puente-datafono.local/api/charge" class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">API Key / Secreto HMAC-SHA256 (opcional)</label>
+                <input id="dp-cfg-apikey" type="password" placeholder="Dejar en blanco para conservar actual" class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs" />
+              </div>
+            </div>
+
+            <label class="admin-only sm:col-span-2 inline-flex items-center gap-2 font-semibold cursor-pointer">
+              <input id="dp-cfg-voucher-req" type="checkbox" class="accent-orange-500" />
+              Exigir N° de Voucher / Aprobación obligatorio al cobrar con Datáfono
+            </label>
+          </div>
+
+          <div class="flex flex-wrap justify-between gap-2 pt-1">
+            <button type="button" onclick="testDataphoneConnector()" class="admin-only px-3.5 py-2 rounded-xl pp-subpanel border hover:border-cyan-400 text-xs font-bold">
+              🔌 Probar Conector
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-black text-xs ml-auto">
+              Guardar Configuración Datáfono
+            </button>
+          </div>
+        </form>
+
+        <div class="lg:col-span-6 pp-panel border rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-base text-white-adaptive">📟 Monitor Conector Datáfono</h3>
+              <p class="text-[11px] text-slate-400">Últimos intentos enviados desde POS Rápido o Cobrar Mesa.</p>
+            </div>
+            <button onclick="loadDataphoneTransactions()" class="px-3 py-1.5 rounded-xl pp-subpanel border text-xs font-bold">Actualizar</button>
+          </div>
+          <div id="dp-tx-list" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
         </div>
       </div>
     </section>
@@ -919,8 +1043,58 @@
           <div class="grid grid-cols-2 gap-1.5" id="tc-payment-methods">
             <button type="button" onclick="selectTableCheckoutPM('Efectivo')" data-pm="Efectivo" class="tc-pm-btn py-2 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-300 font-bold">💵 Efectivo</button>
             <button type="button" onclick="selectTableCheckoutPM('Nequi / Daviplata')" data-pm="Nequi / Daviplata" class="tc-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold">📱 Nequi / Davi</button>
-            <button type="button" onclick="selectTableCheckoutPM('Tarjeta')" data-pm="Tarjeta" class="tc-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold">💳 Tarjeta</button>
+            <button type="button" onclick="selectTableCheckoutPM('Datáfono')" data-pm="Datáfono" class="tc-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold">💳 Datáfono</button>
             <button type="button" onclick="selectTableCheckoutPM('Transferencia')" data-pm="Transferencia" class="tc-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold">🏦 Transferencia</button>
+            <button type="button" onclick="selectTableCheckoutPM('Mixto')" data-pm="Mixto" class="tc-pm-btn col-span-2 py-2 px-2.5 rounded-xl border pp-subpanel font-bold">🔀 Pago Mixto (Efectivo + Datáfono / Otros)</button>
+          </div>
+        </div>
+
+        <!-- Pago Mixto Cobrar Mesa -->
+        <div id="tc-mixed-box" class="hidden pp-subpanel border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-indigo-300">🔀 Dividir Pago de Mesa</span>
+            <span id="tc-mix-remaining" class="font-mono font-black text-emerald-400">Falta: $0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-24 text-[11px] font-bold text-slate-300 shrink-0">💵 Efectivo</span>
+            <input id="tc-mix-cash" type="number" min="0" value="0" oninput="recalcTableCheckout()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
+            <button type="button" onclick="fillSplitRemainder('tc','cash')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-orange-500/30 text-[10px] font-bold shrink-0">Resto</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-24 text-[11px] font-bold text-cyan-300 shrink-0">💳 Datáfono</span>
+            <input id="tc-mix-card" type="number" min="0" value="0" oninput="recalcTableCheckout()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
+            <button type="button" onclick="fillSplitRemainder('tc','card')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-cyan-500/30 text-[10px] font-bold shrink-0">Resto</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="tc-mix-transfer-method" class="pp-input w-24 px-1.5 py-1 rounded-lg border text-[10px] font-bold shrink-0">
+              <option value="Nequi / Daviplata">📱 Nequi/Davi</option>
+              <option value="Transferencia">🏦 Transfer</option>
+            </select>
+            <input id="tc-mix-transfer" type="number" min="0" value="0" oninput="recalcTableCheckout()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
+            <button type="button" onclick="fillSplitRemainder('tc','transfer')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-indigo-500/30 text-[10px] font-bold shrink-0">Resto</button>
+          </div>
+        </div>
+
+        <!-- Datáfono Cobrar Mesa -->
+        <div id="tc-card-box" class="hidden pp-subpanel border border-cyan-500/40 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-cyan-300">💳 Datáfono (<span id="tc-dp-mode-badge">Simulador</span>)</span>
+            <button type="button" id="tc-dp-send-btn" onclick="openDataphoneTerminal('tc')" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[11px] shrink-0">
+              📡 Enviar al Datáfono
+            </button>
+          </div>
+          <div id="tc-dp-tx-badge" class="hidden text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"></div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <input id="tc-card-voucher" type="text" maxlength="48" placeholder="N° Voucher / Aprobación (opcional)" class="pp-input px-2.5 py-1.5 rounded-lg border font-mono text-[11px] col-span-3" />
+            <select id="tc-card-brand" class="pp-input px-2 py-1.5 rounded-lg border text-[11px] col-span-2">
+              <option value="">Franquicia (opcional)</option>
+              <option value="Visa">Visa</option>
+              <option value="Mastercard">Mastercard</option>
+              <option value="Débito Maestro">Débito / Chip</option>
+              <option value="Amex">Amex</option>
+              <option value="Otro">Otra tarjeta</option>
+            </select>
+            <input id="tc-card-last4" type="text" maxlength="4" placeholder="Últ. 4" class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] text-center" />
           </div>
         </div>
 
@@ -947,6 +1121,70 @@
 
         <button id="btn-confirm-table-checkout" onclick="submitTableCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm shadow-lg touch-target">
           Confirmar Cobro &amp; Imprimir Ticket
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: TERMINAL DATÁFONO (SIMULADOR / WEBHOOK) ================= -->
+  <div id="modal-dataphone-terminal" class="hidden fixed inset-0 z-[85] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="pp-panel border border-cyan-500/40 rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between border-b border-slate-500/15 pb-3">
+        <div>
+          <h3 class="font-display font-black text-base text-white-adaptive">💳 Terminal Datáfono</h3>
+          <p id="dpt-terminal-sub" class="text-[11px] text-cyan-400 font-semibold"></p>
+        </div>
+        <button type="button" onclick="closeDataphoneTerminalModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="pp-subpanel border rounded-2xl p-4 text-center space-y-1">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Monto a Cobrar</div>
+        <div id="dpt-amount" class="font-mono font-black text-3xl text-cyan-400">$0</div>
+        <div id="dpt-tx-ref" class="font-mono text-[11px] text-slate-400"></div>
+        <div class="pt-1">
+          <span id="dpt-status-badge" class="inline-block px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/20 text-amber-300">INICIANDO...</span>
+        </div>
+      </div>
+
+      <div id="dpt-sim-controls" class="hidden space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Franquicia / Tarjeta</label>
+            <select id="dpt-sim-brand" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
+              <option value="Visa">Visa</option>
+              <option value="Mastercard">Mastercard</option>
+              <option value="Débito Maestro">Débito / Chip</option>
+              <option value="Amex">Amex</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Últimos 4 dígitos</label>
+            <input id="dpt-sim-last4" type="text" maxlength="4" value="4582" class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs text-center" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="simulateDataphoneAction('APPROVE')" class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs touch-target">
+            ✅ Simular Aprobación
+          </button>
+          <button type="button" onclick="simulateDataphoneAction('DECLINE')" class="py-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 hover:bg-rose-500/30 font-black text-xs touch-target">
+            ❌ Simular Rechazo
+          </button>
+        </div>
+      </div>
+
+      <div id="dpt-webhook-controls" class="hidden space-y-2 text-xs">
+        <p id="dpt-webhook-msg" class="text-slate-300 pp-subpanel border rounded-xl p-3 font-mono text-[11px] break-all"></p>
+        <button type="button" onclick="pollDataphoneIntentOnce()" class="w-full py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold text-xs">
+          🔄 Consultar Estado en Pasarela
+        </button>
+      </div>
+
+      <div id="dpt-result-box" class="hidden pp-subpanel border rounded-xl p-3 space-y-1 text-xs"></div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="dpt-btn-cancel" type="button" onclick="cancelActiveDataphoneIntent()" class="px-3.5 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cancelar Intento</button>
+        <button id="dpt-btn-apply" type="button" onclick="applyApprovedDataphoneToCheckout()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 text-xs font-black">
+          Usar Voucher en Cobro
         </button>
       </div>
     </div>
@@ -1183,11 +1421,30 @@
     </form>
   </div>
 
-  <div id="modal-cash-close" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <form onsubmit="submitCloseCash(event)" class="pp-panel border rounded-2xl w-full max-w-sm p-5 space-y-3">
-      <h3 class="font-display font-bold text-base">Cierre de Turno (Arqueo Z)</h3>
-      <p class="text-xs text-slate-400">Efectivo esperado: <span id="cc-expected" class="font-mono font-black text-emerald-400">$0</span></p>
-      <input id="cc-counted" type="number" min="0" required placeholder="Efectivo contado real COP" class="pp-input w-full px-3 py-2.5 rounded-xl border text-sm font-mono" />
+  <div id="modal-cash-close" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="submitCloseCash(event)" class="pp-panel border rounded-2xl w-full max-w-md p-5 space-y-3 my-auto">
+      <h3 class="font-display font-bold text-base">Cierre de Turno (Arqueo Z + Lote Datáfono)</h3>
+      <div class="pp-subpanel border rounded-xl p-3 space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Efectivo esperado en cajón:</span>
+          <span id="cc-expected" class="font-mono font-black text-emerald-400">$0</span>
+        </div>
+        <input id="cc-counted" type="number" min="0" required placeholder="Efectivo contado real COP" class="pp-input w-full px-3 py-2 rounded-xl border text-sm font-mono" />
+      </div>
+
+      <div class="pp-subpanel border border-cyan-500/30 rounded-xl p-3 space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Cierre de Lote Datáfono esperado:</span>
+          <span id="cc-card-expected" class="font-mono font-black text-cyan-400">$0</span>
+        </div>
+        <input id="cc-counted-card" type="number" min="0" required oninput="updateCloseCardDiffPreview()" placeholder="Total tirilla Cierre de Lote Datáfono COP" class="pp-input w-full px-3 py-2 rounded-xl border text-sm font-mono" />
+        <div class="flex justify-between text-[11px]">
+          <span class="text-slate-400">Diferencia Lote Datáfono:</span>
+          <span id="cc-card-diff-preview" class="font-mono font-bold text-emerald-400">$0</span>
+        </div>
+        <div id="cc-card-net-preview" class="text-[11px] text-slate-400 border-t border-slate-500/15 pt-1.5"></div>
+      </div>
+
       <input id="cc-notes" type="text" placeholder="Observaciones del cierre" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       <div class="flex justify-end gap-2">
         <button type="button" onclick="document.getElementById('modal-cash-close').classList.add('hidden')" class="px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
@@ -1319,12 +1576,12 @@
             <p>Antes de iniciar servicio, entra a <b>Caja → + Abrir Turno de Caja</b> y digita la base inicial en efectivo. Durante el turno puedes registrar entradas o retiros manuales de dinero.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas y POS Rápido</div>
-            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y presiona <b>Cobrar &amp; Liberar Mesa</b>. Elige propina voluntaria (0%, 10%, 15% o manual), descuento, impuestos opcionales, método de pago y calcula la devuelta en efectivo. Para mostrador o domicilios sin mesa usa <b>POS Rápido</b>.</p>
+            <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas, Datáfono y Pago Mixto</div>
+            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y presiona <b>Cobrar &amp; Liberar Mesa</b>. Elige propina, descuento, impuestos y método: <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (puedes anotar voucher opcional o pulsar <b>📡 Enviar al Datáfono</b>), o <b>🔀 Pago Mixto</b> (repartir entre Efectivo + Datáfono / Transferencia). Para barra o mostrador usa <b>POS Rápido</b>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-amber-400 text-sm">3. Tickets 80mm, WhatsApp y Reporte Z</div>
-            <p>Cada cobro abre el comprobante térmico 80mm con botones de <b>Imprimir</b>, <b>WhatsApp</b> y <b>PDF</b>. Al final del día usa <b>Cerrar Caja (Reporte Z)</b> para realizar el arqueo y guardar el historial.</p>
+            <div class="font-black text-amber-400 text-sm">3. Tickets 80mm, Cierre de Lote y Reporte Z</div>
+            <p>Cada cobro abre el comprobante térmico 80mm con desglose de pago y voucher. En <b>Caja</b> puedes ajustar el % informativo de comisión datáfono o el conector Webhook/Simulador; al cerrar turno (<b>Cerrar Caja</b>) arqueas el efectivo y el <b>Cierre de Lote del Datáfono</b> para el Reporte Z.</p>
           </div>
         </div>
 
@@ -1394,11 +1651,27 @@
     let tableGuestsDraft = 2;
     let editingNoteIndex = -1;
 
-    // Checkout & Receipt State
+    // Checkout, Datáfono & Receipt State
     let tcPaymentMethod = 'Efectivo';
     let lastReceiptData = null;
     let catChartInstance = null;
     let payChartInstance = null;
+    let dataphoneSettings = {
+      dataphone_provider: 'SIMULATOR',
+      dataphone_terminal_name: 'Datáfono Caja Principal',
+      dataphone_commission_pct: 2.9,
+      dataphone_retention_pct: 0.0,
+      dataphone_voucher_required: false,
+      dataphone_auto_send: true,
+      has_api_key: false,
+      api_key_masked: '',
+      has_webhook_url: false,
+      dataphone_webhook_url: ''
+    };
+    let dataphoneTxByMode = { pos: null, tc: null };
+    let activeDataphoneContext = null; // { mode, tx_ref, transaction }
+    let dptPollTimer = null;
+    let closeExpectedCardCache = 0;
 
     // ---------------- UTILITIES ----------------
     function escapeHtml(str) {
@@ -1572,7 +1845,7 @@
     async function loadInitialData() {
       await Promise.all([loadProducts(), loadTables(false)]);
       if (['superadmin', 'vendedor'].includes(currentUser?.role)) {
-        await refreshCashStatusPill();
+        await Promise.all([refreshCashStatusPill(), loadDataphoneSettings()]);
       }
     }
 
@@ -2305,6 +2578,341 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    // ---------------- SHARED PAYMENT SPLIT & DATÁFONO HELPERS ----------------
+    function getCheckoutTotal(mode) {
+      if (mode === 'pos') {
+        const sub = posCart.reduce((acc, it) => acc + it.sale_price * it.quantity, 0);
+        const disc = Math.max(0, Number(document.getElementById('pos-discount')?.value) || 0);
+        const tip = Math.max(0, Number(document.getElementById('pos-tip')?.value) || 0);
+        const base = Math.max(0, sub - disc);
+        const iva = document.getElementById('pos-apply-iva')?.checked ? Math.round(base * 0.19) : 0;
+        const impo = document.getElementById('pos-apply-impo')?.checked ? Math.round(base * 0.08) : 0;
+        return base + iva + impo + tip;
+      }
+      const sub = Number(activeTableData?.order?.subtotal || 0);
+      const disc = Math.max(0, Number(document.getElementById('tc-discount')?.value) || 0);
+      const tip = Math.max(0, Number(document.getElementById('tc-tip')?.value) || 0);
+      const base = Math.max(0, sub - disc);
+      const iva = document.getElementById('tc-iva')?.checked ? Math.round(base * 0.19) : 0;
+      const impo = document.getElementById('tc-impo')?.checked ? Math.round(base * 0.08) : 0;
+      return base + iva + impo + tip;
+    }
+
+    function getCheckoutPM(mode) {
+      return mode === 'pos' ? posPaymentMethod : tcPaymentMethod;
+    }
+
+    function isCardPM(pm) {
+      const m = String(pm || '').toLowerCase();
+      return m.includes('datáfono') || m.includes('datafono') || m.includes('tarjeta');
+    }
+
+    function getEffectiveCardAmount(mode, total) {
+      const pm = getCheckoutPM(mode);
+      if (isCardPM(pm)) return total;
+      if (pm === 'Mixto') return Math.max(0, Number(document.getElementById(`${mode}-mix-card`)?.value) || 0);
+      return 0;
+    }
+
+    function fillSplitRemainder(mode, targetField) {
+      const total = getCheckoutTotal(mode);
+      const cash = targetField === 'cash' ? 0 : (Math.max(0, Number(document.getElementById(`${mode}-mix-cash`)?.value) || 0));
+      const card = targetField === 'card' ? 0 : (Math.max(0, Number(document.getElementById(`${mode}-mix-card`)?.value) || 0));
+      const tr = targetField === 'transfer' ? 0 : (Math.max(0, Number(document.getElementById(`${mode}-mix-transfer`)?.value) || 0));
+      const rem = Math.max(0, Math.round(total - (cash + card + tr)));
+      const inp = document.getElementById(`${mode}-mix-${targetField}`);
+      if (inp) inp.value = String(rem);
+      if (mode === 'pos') recalculatePOS();
+      else recalcTableCheckout();
+    }
+
+    function resetCheckoutPaymentFields(mode) {
+      ['mix-cash', 'mix-card', 'mix-transfer'].forEach(suf => {
+        const el = document.getElementById(`${mode}-${suf}`);
+        if (el) el.value = '0';
+      });
+      ['card-voucher', 'card-last4', 'cash-received'].forEach(suf => {
+        const el = document.getElementById(`${mode}-${suf}`);
+        if (el) el.value = '';
+      });
+      const br = document.getElementById(`${mode}-card-brand`);
+      if (br) br.value = '';
+      dataphoneTxByMode[mode] = null;
+    }
+
+    function updateCheckoutPaymentUI(mode, total) {
+      const pm = getCheckoutPM(mode);
+      const mixCash = Math.max(0, Number(document.getElementById(`${mode}-mix-cash`)?.value) || 0);
+      const mixCard = Math.max(0, Number(document.getElementById(`${mode}-mix-card`)?.value) || 0);
+      const mixTr = Math.max(0, Number(document.getElementById(`${mode}-mix-transfer`)?.value) || 0);
+
+      const mixBox = document.getElementById(`${mode}-mixed-box`);
+      if (mixBox) {
+        mixBox.classList.toggle('hidden', pm !== 'Mixto');
+        if (pm === 'Mixto') {
+          const rem = Math.round(total - (mixCash + mixCard + mixTr));
+          const remEl = document.getElementById(`${mode}-mix-remaining`);
+          if (remEl) {
+            if (Math.abs(rem) <= 1) {
+              remEl.textContent = 'Cuadrado ✅ ($0)';
+              remEl.className = 'font-mono font-black text-emerald-400';
+            } else if (rem > 1) {
+              remEl.textContent = `Falta: ${formatCOP(rem)}`;
+              remEl.className = 'font-mono font-black text-amber-400';
+            } else {
+              remEl.textContent = `Sobra: ${formatCOP(Math.abs(rem))}`;
+              remEl.className = 'font-mono font-black text-rose-400';
+            }
+          }
+        }
+      }
+
+      const cashNeeded = pm === 'Efectivo' ? total : (pm === 'Mixto' ? mixCash : 0);
+      const cashBoxId = mode === 'pos' ? 'pos-cash-calc' : 'tc-cash-box';
+      const cashBox = document.getElementById(cashBoxId);
+      if (cashBox) {
+        cashBox.classList.toggle('hidden', cashNeeded <= 0);
+        const rec = Number(document.getElementById(`${mode}-cash-received`)?.value) || 0;
+        const change = rec > 0 ? Math.max(0, rec - cashNeeded) : 0;
+        const chEl = document.getElementById(`${mode}-cash-change`);
+        if (chEl) chEl.textContent = formatCOP(change);
+      }
+
+      const cardAmt = getEffectiveCardAmount(mode, total);
+      const cardBox = document.getElementById(`${mode}-card-box`);
+      if (cardBox) {
+        cardBox.classList.toggle('hidden', cardAmt <= 0);
+        const provLabels = { SIMULATOR: 'Simulador', WEBHOOK: 'Webhook API', ASSISTED: 'Asistido' };
+        const badgeEl = document.getElementById(`${mode}-dp-mode-badge`);
+        if (badgeEl) badgeEl.textContent = provLabels[dataphoneSettings.dataphone_provider] || 'Simulador';
+
+        const sendBtn = document.getElementById(`${mode}-dp-send-btn`);
+        if (sendBtn) {
+          const isAssisted = dataphoneSettings.dataphone_provider === 'ASSISTED';
+          sendBtn.classList.toggle('hidden', isAssisted);
+          sendBtn.textContent = `📡 Enviar al Datáfono (${formatCOP(cardAmt)})`;
+        }
+
+        const vInp = document.getElementById(`${mode}-card-voucher`);
+        if (vInp) {
+          vInp.placeholder = dataphoneSettings.dataphone_voucher_required
+            ? 'N° Voucher / Aprobación (OBLIGATORIO)'
+            : 'N° Voucher / Aprobación (opcional)';
+        }
+
+        const txBadge = document.getElementById(`${mode}-dp-tx-badge`);
+        const activeTx = dataphoneTxByMode[mode];
+        if (txBadge) {
+          if (activeTx && activeTx.status === 'APROBADA' && cardAmt > 0) {
+            txBadge.classList.remove('hidden');
+            txBadge.textContent = `✅ APROBADA (${formatCOP(activeTx.amount)}) • Voucher ${activeTx.voucher_no || activeTx.approval_code} ${activeTx.card_brand ? '• ' + activeTx.card_brand : ''} ${activeTx.card_last4 ? '****' + activeTx.card_last4 : ''}`;
+          } else {
+            txBadge.classList.add('hidden');
+          }
+        }
+      }
+    }
+
+    function buildPaymentPayload(mode, total) {
+      const pm = getCheckoutPM(mode);
+      const cardVoucher = (document.getElementById(`${mode}-card-voucher`)?.value || '').trim();
+      const cardBrand = (document.getElementById(`${mode}-card-brand`)?.value || '').trim();
+      const cardLast4 = (document.getElementById(`${mode}-card-last4`)?.value || '').trim();
+      const txRef = dataphoneTxByMode[mode]?.status === 'APROBADA' ? (dataphoneTxByMode[mode]?.tx_ref || '') : '';
+
+      let paymentSplits = null;
+      let cardAmt = 0;
+
+      if (pm === 'Mixto') {
+        const mixCash = Math.max(0, Number(document.getElementById(`${mode}-mix-cash`)?.value) || 0);
+        const mixCard = Math.max(0, Number(document.getElementById(`${mode}-mix-card`)?.value) || 0);
+        const mixTr = Math.max(0, Number(document.getElementById(`${mode}-mix-transfer`)?.value) || 0);
+        const trMethod = document.getElementById(`${mode}-mix-transfer-method`)?.value || 'Nequi / Daviplata';
+
+        const splits = [];
+        if (mixCash > 0) splits.push({ method: 'Efectivo', amount: mixCash });
+        if (mixCard > 0) splits.push({ method: 'Datáfono', amount: mixCard });
+        if (mixTr > 0) splits.push({ method: trMethod, amount: mixTr });
+
+        if (!splits.length) {
+          throw new Error('En Pago Mixto debes ingresar los montos en Efectivo, Datáfono o Transferencia.');
+        }
+        const sumSplits = splits.reduce((acc, s) => acc + s.amount, 0);
+        if (Math.abs(sumSplits - total) > 1) {
+          throw new Error(`El pago mixto (${formatCOP(sumSplits)}) no coincide con el total (${formatCOP(total)}).`);
+        }
+        paymentSplits = splits;
+        cardAmt = mixCard;
+      } else if (isCardPM(pm)) {
+        cardAmt = total;
+      }
+
+      if (cardAmt > 0 && dataphoneSettings.dataphone_voucher_required && !cardVoucher) {
+        throw new Error('Debes ingresar el N° de Voucher / Aprobación del datáfono (configuración obligatoria).');
+      }
+
+      return {
+        payment_method: pm,
+        payment_splits: paymentSplits,
+        card_voucher: cardAmt > 0 ? cardVoucher : '',
+        card_brand: cardAmt > 0 ? cardBrand : '',
+        card_last4: cardAmt > 0 ? cardLast4 : '',
+        dataphone_tx_ref: cardAmt > 0 ? txRef : ''
+      };
+    }
+
+    // ---------------- TERMINAL DATÁFONO INTERACTIVA ----------------
+    async function openDataphoneTerminal(mode) {
+      const total = getCheckoutTotal(mode);
+      const amount = getEffectiveCardAmount(mode, total);
+      if (amount <= 0) return showToast('El monto para Datáfono debe ser mayor a $0', 'warning');
+
+      const brandHint = document.getElementById(`${mode}-card-brand`)?.value || '';
+      const tableId = mode === 'tc' ? (activeTableData?.table?.id || null) : null;
+      try {
+        const res = await apiFetch('/dataphone/intents', {
+          method: 'POST',
+          body: JSON.stringify({
+            amount,
+            source_type: mode === 'pos' ? 'POS' : 'MESA',
+            table_id: tableId,
+            card_brand_hint: brandHint
+          })
+        });
+        activeDataphoneContext = { mode, tx_ref: res.transaction.tx_ref, transaction: res.transaction };
+        renderDataphoneTerminalModal();
+        document.getElementById('modal-dataphone-terminal').classList.remove('hidden');
+        lucide.createIcons();
+        if (res.transaction.provider === 'WEBHOOK' && res.transaction.status === 'PROCESANDO') {
+          startDataphonePolling();
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function stopDataphonePolling() {
+      if (dptPollTimer) clearInterval(dptPollTimer);
+      dptPollTimer = null;
+    }
+
+    function startDataphonePolling() {
+      stopDataphonePolling();
+      dptPollTimer = setInterval(pollDataphoneIntentOnce, 2000);
+    }
+
+    async function pollDataphoneIntentOnce() {
+      if (!activeDataphoneContext?.tx_ref) return;
+      try {
+        const res = await apiFetch(`/dataphone/intents/${activeDataphoneContext.tx_ref}`);
+        activeDataphoneContext.transaction = res.transaction;
+        renderDataphoneTerminalModal();
+        if (['APROBADA', 'RECHAZADA', 'CANCELADA', 'ERROR'].includes(res.transaction.status)) {
+          stopDataphonePolling();
+        }
+      } catch {}
+    }
+
+    function renderDataphoneTerminalModal() {
+      const tx = activeDataphoneContext?.transaction;
+      if (!tx) return;
+      document.getElementById('dpt-terminal-sub').textContent = `${tx.terminal_name} • Modo ${tx.provider}`;
+      document.getElementById('dpt-amount').textContent = formatCOP(tx.amount);
+      document.getElementById('dpt-tx-ref').textContent = `Ref: ${tx.tx_ref}`;
+
+      const badge = document.getElementById('dpt-status-badge');
+      const badgeStyles = {
+        PENDIENTE: 'bg-amber-500/20 text-amber-300',
+        PROCESANDO: 'bg-cyan-500/20 text-cyan-300',
+        APROBADA: 'bg-emerald-500/20 text-emerald-300',
+        RECHAZADA: 'bg-rose-500/20 text-rose-300',
+        CANCELADA: 'bg-slate-500/20 text-slate-300',
+        ERROR: 'bg-rose-500/20 text-rose-300'
+      };
+      badge.className = `inline-block px-3 py-1 rounded-full text-[11px] font-black ${badgeStyles[tx.status] || 'bg-slate-500/20 text-slate-300'}`;
+      badge.textContent = tx.status;
+
+      const isPending = tx.status === 'PENDIENTE' || tx.status === 'PROCESANDO';
+      document.getElementById('dpt-sim-controls').classList.toggle('hidden', !(tx.provider === 'SIMULATOR' && isPending));
+      document.getElementById('dpt-webhook-controls').classList.toggle('hidden', !(tx.provider === 'WEBHOOK' && isPending));
+      if (tx.provider === 'WEBHOOK') {
+        document.getElementById('dpt-webhook-msg').textContent = tx.response_payload || `Solicitud enviada a ${tx.webhook_url}. Esperando confirmación...`;
+      }
+
+      const resBox = document.getElementById('dpt-result-box');
+      if (tx.status === 'APROBADA') {
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `
+          <div class="text-emerald-400 font-black">✅ Pago aprobado en Datáfono</div>
+          <div>Aprobación: <span class="font-mono font-bold">${escapeHtml(tx.approval_code)}</span> • Voucher: <span class="font-mono font-bold">${escapeHtml(tx.voucher_no)}</span></div>
+          <div>Tarjeta: ${escapeHtml(tx.card_brand || 'Tarjeta')} ${tx.card_last4 ? `****${escapeHtml(tx.card_last4)}` : ''}</div>
+        `;
+      } else if (tx.status === 'RECHAZADA' || tx.status === 'ERROR') {
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `<div class="text-rose-400 font-bold">❌ ${escapeHtml(tx.error_message || 'Operación no aprobada')}</div>`;
+      } else {
+        resBox.classList.add('hidden');
+      }
+
+      document.getElementById('dpt-btn-apply').classList.toggle('hidden', tx.status !== 'APROBADA');
+      document.getElementById('dpt-btn-cancel').textContent = isPending ? 'Cancelar Intento' : 'Cerrar';
+    }
+
+    async function simulateDataphoneAction(action) {
+      if (!activeDataphoneContext?.tx_ref) return;
+      try {
+        const res = await apiFetch(`/dataphone/intents/${activeDataphoneContext.tx_ref}/simulate`, {
+          method: 'POST',
+          body: JSON.stringify({
+            action,
+            card_brand: document.getElementById('dpt-sim-brand').value,
+            card_last4: document.getElementById('dpt-sim-last4').value.trim() || '4582'
+          })
+        });
+        activeDataphoneContext.transaction = res.transaction;
+        renderDataphoneTerminalModal();
+        if (res.transaction.status === 'APROBADA') {
+          showToast(`Datáfono aprobado • Voucher ${res.transaction.voucher_no}`, 'success');
+        } else {
+          showToast('Transacción rechazada en simulador', 'warning');
+        }
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function cancelActiveDataphoneIntent() {
+      stopDataphonePolling();
+      const tx = activeDataphoneContext?.transaction;
+      if (tx && ['PENDIENTE', 'PROCESANDO'].includes(tx.status)) {
+        try {
+          await apiFetch(`/dataphone/intents/${tx.tx_ref}/cancel`, { method: 'POST', body: '{}' });
+        } catch {}
+      }
+      document.getElementById('modal-dataphone-terminal').classList.add('hidden');
+    }
+
+    function closeDataphoneTerminalModal() {
+      stopDataphonePolling();
+      document.getElementById('modal-dataphone-terminal').classList.add('hidden');
+    }
+
+    function applyApprovedDataphoneToCheckout() {
+      const ctx = activeDataphoneContext;
+      if (!ctx || ctx.transaction?.status !== 'APROBADA') return;
+      const mode = ctx.mode;
+      const tx = ctx.transaction;
+      dataphoneTxByMode[mode] = tx;
+      const vEl = document.getElementById(`${mode}-card-voucher`);
+      const bEl = document.getElementById(`${mode}-card-brand`);
+      const lEl = document.getElementById(`${mode}-card-last4`);
+      if (vEl) vEl.value = tx.voucher_no || tx.approval_code || '';
+      if (bEl && tx.card_brand) bEl.value = tx.card_brand;
+      if (lEl && tx.card_last4) lEl.value = tx.card_last4;
+      closeDataphoneTerminalModal();
+      if (mode === 'pos') recalculatePOS();
+      else recalcTableCheckout();
+      showToast('Comprobante de datáfono cargado en el cobro', 'success');
+    }
+
     // ---------------- MODAL: COBRAR MESA ----------------
     function openTableCheckoutModal() {
       if (!activeTableData?.order) return;
@@ -2315,9 +2923,9 @@
       document.getElementById('tc-discount').value = '0';
       document.getElementById('tc-iva').checked = false;
       document.getElementById('tc-impo').checked = false;
-      document.getElementById('tc-cash-received').value = '';
       document.getElementById('tc-phone').value = '';
       document.getElementById('tc-email').value = '';
+      resetCheckoutPaymentFields('tc');
       selectTableCheckoutPM('Efectivo');
       recalcTableCheckout();
       document.getElementById('modal-table-checkout').classList.remove('hidden');
@@ -2341,24 +2949,15 @@
         b.className = active
           ? 'tc-pm-btn py-2 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-300 font-bold'
           : 'tc-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold';
+        if (b.getAttribute('data-pm') === 'Mixto') b.classList.add('col-span-2');
       });
-      document.getElementById('tc-cash-box').classList.toggle('hidden', pm !== 'Efectivo');
       recalcTableCheckout();
     }
 
     function recalcTableCheckout() {
-      const sub = Number(activeTableData?.order?.subtotal || 0);
-      const disc = Math.max(0, Number(document.getElementById('tc-discount').value) || 0);
-      const tip = Math.max(0, Number(document.getElementById('tc-tip').value) || 0);
-      const base = Math.max(0, sub - disc);
-      const iva = document.getElementById('tc-iva').checked ? Math.round(base * 0.19) : 0;
-      const impo = document.getElementById('tc-impo').checked ? Math.round(base * 0.08) : 0;
-      const total = base + iva + impo + tip;
+      const total = getCheckoutTotal('tc');
       document.getElementById('tc-total').textContent = formatCOP(total);
-
-      const rec = Number(document.getElementById('tc-cash-received').value) || 0;
-      const change = rec > 0 ? Math.max(0, rec - total) : 0;
-      document.getElementById('tc-cash-change').textContent = formatCOP(change);
+      updateCheckoutPaymentUI('tc', total);
       return total;
     }
 
@@ -2367,10 +2966,12 @@
       const btn = document.getElementById('btn-confirm-table-checkout');
       btn.disabled = true;
       try {
+        const total = getCheckoutTotal('tc');
+        const payPayload = buildPaymentPayload('tc', total);
         const res = await apiFetch(`/tables/${activeTableData.table.id}/checkout`, {
           method: 'POST',
           body: JSON.stringify({
-            payment_method: tcPaymentMethod,
+            ...payPayload,
             tip_amount: Math.max(0, Number(document.getElementById('tc-tip').value) || 0),
             discount_amount: Math.max(0, Number(document.getElementById('tc-discount').value) || 0),
             apply_iva: document.getElementById('tc-iva').checked,
@@ -2381,6 +2982,7 @@
             customer_email: document.getElementById('tc-email').value.trim()
           })
         });
+        resetCheckoutPaymentFields('tc');
         closeTableCheckoutModal();
         closeTableOrderModal();
         showToast(res.message || 'Mesa cobrada con éxito', 'success');
@@ -2601,8 +3203,8 @@
       document.querySelectorAll('.pos-pm-btn').forEach(b => {
         const active = b.getAttribute('data-pm') === pm;
         b.className = active ? 'pos-pm-btn py-2 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-300 font-bold text-xs' : 'pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs';
+        if (b.getAttribute('data-pm') === 'Mixto') b.classList.add('col-span-2');
       });
-      document.getElementById('pos-cash-calc').classList.toggle('hidden', pm !== 'Efectivo');
       recalculatePOS();
     }
 
@@ -2711,8 +3313,8 @@
       taxesRow.classList.toggle('flex', taxes > 0);
       document.getElementById('pos-total-txt').textContent = formatCOP(total);
 
-      const rec = Number(document.getElementById('pos-cash-received')?.value) || 0;
-      document.getElementById('pos-cash-change').textContent = formatCOP(rec > 0 ? Math.max(0, rec - total) : 0);
+      updateCheckoutPaymentUI('pos', total);
+      return total;
     }
 
     async function submitPOSSale() {
@@ -2720,11 +3322,13 @@
       const btn = document.getElementById('btn-pos-checkout');
       btn.disabled = true;
       try {
+        const total = recalculatePOS();
+        const payPayload = buildPaymentPayload('pos', total);
         const res = await apiFetch('/sales', {
           method: 'POST',
           body: JSON.stringify({
             items: posCart.map(c => ({ product_id: c.product_id, quantity: c.quantity })),
-            payment_method: posPaymentMethod,
+            ...payPayload,
             order_type: posOrderType,
             tip_amount: Math.max(0, Number(document.getElementById('pos-tip').value) || 0),
             discount_amount: Math.max(0, Number(document.getElementById('pos-discount').value) || 0),
@@ -2738,8 +3342,8 @@
         posCart = [];
         document.getElementById('pos-tip').value = '0';
         document.getElementById('pos-discount').value = '0';
-        document.getElementById('pos-cash-received').value = '';
         document.getElementById('pos-notes').value = '';
+        resetCheckoutPaymentFields('pos');
         renderPOSCart();
         await Promise.all([loadProducts(), refreshCashStatusPill()]);
         showToast(res.message || 'Venta registrada', 'success');
@@ -2760,6 +3364,21 @@
         </div>
       `).join('');
 
+      let breakdownList = sale.payment_breakdown;
+      if (typeof breakdownList === 'string') {
+        try { breakdownList = JSON.parse(breakdownList || '[]'); } catch { breakdownList = []; }
+      }
+      const breakdownHtml = Array.isArray(breakdownList) && breakdownList.length > 1
+        ? `<div class="pl-2 text-[10px] text-slate-600 space-y-0.5">${breakdownList.map(sp => `<div class="flex justify-between"><span>• ${escapeHtml(sp.method)}:</span><span>${formatCOP(sp.amount)}</span></div>`).join('')}</div>`
+        : '';
+
+      const cardDetails = [
+        sale.card_voucher ? `Voucher #${escapeHtml(sale.card_voucher)}` : '',
+        sale.card_brand ? escapeHtml(sale.card_brand) : '',
+        sale.card_last4 ? `****${escapeHtml(sale.card_last4)}` : '',
+        sale.dataphone_tx_ref ? `Ref ${escapeHtml(sale.dataphone_tx_ref)}` : ''
+      ].filter(Boolean).join(' • ');
+
       body.innerHTML = `
         <div class="text-center border-b border-dashed border-slate-400 pb-2">
           <div class="font-black text-sm">PLAYA PAISA RESTAURANTE &amp; BAR</div>
@@ -2779,7 +3398,9 @@
           <div class="flex justify-between font-black text-sm pt-1 border-t border-slate-400">
             <span>TOTAL PAGADO:</span><span>${formatCOP(sale.total_sale)}</span>
           </div>
-          <div class="flex justify-between text-[11px]"><span>Método:</span><span>${escapeHtml(sale.payment_method)}</span></div>
+          <div class="flex justify-between text-[11px] font-bold"><span>Método:</span><span>${escapeHtml(sale.payment_method)}</span></div>
+          ${breakdownHtml}
+          ${cardDetails ? `<div class="text-[10px] bg-slate-100 rounded p-1.5 mt-1 font-semibold">💳 Datáfono: ${cardDetails}</div>` : ''}
         </div>
         <p class="text-center text-[10px] pt-2 text-slate-600">¡Gracias por disfrutar en Playa Paisa! 🌴</p>
       `;
@@ -2789,13 +3410,14 @@
 
     function shareReceiptWhatsApp() {
       if (!lastReceiptData) return;
+      const cardRef = lastReceiptData.card_voucher ? ` • Voucher #${lastReceiptData.card_voucher}` : '';
       const lines = [
         `*PLAYA PAISA RESTAURANTE & BAR* (@playa.paisa)`,
         `Ticket: #${lastReceiptData.ticket_no}`,
         lastReceiptData.table_name ? `Mesa: ${lastReceiptData.table_name}` : `Canal: ${lastReceiptData.order_type || 'Mostrador'}`,
         ...(lastReceiptData.items || []).map(i => `• ${i.quantity}x ${i.product_name}: ${formatCOP(i.subtotal_sale ?? i.unit_price * i.quantity)}`),
         lastReceiptData.tip_amount > 0 ? `Propina: ${formatCOP(lastReceiptData.tip_amount)}` : '',
-        `*TOTAL: ${formatCOP(lastReceiptData.total_sale)} COP* (${lastReceiptData.payment_method})`,
+        `*TOTAL: ${formatCOP(lastReceiptData.total_sale)} COP* (${lastReceiptData.payment_method}${cardRef})`,
         `¡Gracias por su visita! 🌴`
       ].filter(Boolean).join('\n');
       const phone = (lastReceiptData.customer_phone || '').replace(/\D/g, '');
@@ -2842,16 +3464,24 @@
       const isAdmin = currentUser?.role === 'superadmin';
       const rows = allSales.filter(s => {
         if (!q) return true;
-        return `${s.ticket_no} ${s.table_name || ''} ${s.waiter_name || ''} ${s.seller_name || ''} ${s.payment_method}`.toLowerCase().includes(q);
+        return `${s.ticket_no} ${s.table_name || ''} ${s.waiter_name || ''} ${s.seller_name || ''} ${s.payment_method} ${s.card_voucher || ''} ${s.dataphone_tx_ref || ''}`.toLowerCase().includes(q);
       });
 
-      document.getElementById('sales-table-body').innerHTML = rows.map(s => `
+      document.getElementById('sales-table-body').innerHTML = rows.map(s => {
+        const subMeta = [
+          s.card_voucher ? `Voucher #${escapeHtml(s.card_voucher)}` : '',
+          s.card_brand ? `${escapeHtml(s.card_brand)}${s.card_last4 ? ' ****' + escapeHtml(s.card_last4) : ''}` : ''
+        ].filter(Boolean).join(' • ');
+        return `
         <tr class="hover:bg-slate-500/5">
           <td class="p-3 font-mono font-bold text-cyan-400">#${escapeHtml(s.ticket_no)}</td>
           <td class="p-3 text-slate-400">${escapeHtml(s.sale_date)}</td>
           <td class="p-3 font-semibold">${s.table_name ? `🪑 ${escapeHtml(s.table_name)}` : escapeHtml(s.order_type || 'Mostrador')}</td>
           <td class="p-3">${escapeHtml(s.waiter_name || s.seller_name)}</td>
-          <td class="p-3">${escapeHtml(s.payment_method)}</td>
+          <td class="p-3">
+            <div>${escapeHtml(s.payment_method)}</div>
+            ${subMeta ? `<div class="text-[10px] font-mono text-cyan-400">${subMeta}</div>` : ''}
+          </td>
           <td class="p-3 text-right font-mono">${formatCOP(s.tip_amount || 0)}</td>
           <td class="p-3 text-right font-mono font-black text-orange-400">${formatCOP(s.total_sale)}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'Devuelta' ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">${escapeHtml(s.status || 'Completada')}</span></td>
@@ -2860,7 +3490,8 @@
             ${(isAdmin && s.status !== 'Devuelta') ? `<button onclick="refundSale(${s.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Anular</button>` : ''}
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openReceiptFromHistory(saleId) {
@@ -2881,19 +3512,116 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // ---------------- VIEW 5: CAJA ----------------
+    // ---------------- VIEW 5: CAJA, DATÁFONO Y CIERRE Z ----------------
+    async function loadDataphoneSettings() {
+      try {
+        const s = await apiFetch('/settings/dataphone');
+        dataphoneSettings = s;
+        const pill = document.getElementById('dp-settings-status-pill');
+        if (pill) pill.textContent = `${s.dataphone_provider} • ${s.dataphone_commission_pct}%`;
+
+        const cEl = document.getElementById('dp-cfg-commission');
+        const rEl = document.getElementById('dp-cfg-retention');
+        if (cEl) cEl.value = String(s.dataphone_commission_pct ?? 2.9);
+        if (rEl) rEl.value = String(s.dataphone_retention_pct ?? 0.0);
+
+        const pEl = document.getElementById('dp-cfg-provider');
+        const tEl = document.getElementById('dp-cfg-terminal');
+        const wEl = document.getElementById('dp-cfg-webhook');
+        const kEl = document.getElementById('dp-cfg-apikey');
+        const vEl = document.getElementById('dp-cfg-voucher-req');
+        if (pEl) pEl.value = s.dataphone_provider || 'SIMULATOR';
+        if (tEl) tEl.value = s.dataphone_terminal_name || 'Datáfono Caja Principal';
+        if (wEl) wEl.value = s.dataphone_webhook_url || '';
+        if (kEl) {
+          kEl.value = '';
+          kEl.placeholder = s.has_api_key ? `Actual: ${s.api_key_masked} (dejar vacío para conservar)` : 'Secreto HMAC / Bearer Token (opcional)';
+        }
+        if (vEl) vEl.checked = Boolean(s.dataphone_voucher_required);
+        toggleDataphoneWebhookFields();
+      } catch {}
+    }
+
+    function toggleDataphoneWebhookFields() {
+      const prov = document.getElementById('dp-cfg-provider')?.value || dataphoneSettings.dataphone_provider;
+      const wrap = document.getElementById('dp-cfg-webhook-wrap');
+      if (wrap) wrap.classList.toggle('hidden', prov !== 'WEBHOOK');
+    }
+
+    async function saveDataphoneSettings(e) {
+      e.preventDefault();
+      const isAdmin = currentUser?.role === 'superadmin';
+      const payload = {
+        dataphone_commission_pct: Math.max(0, Number(document.getElementById('dp-cfg-commission').value) || 0),
+        dataphone_retention_pct: Math.max(0, Number(document.getElementById('dp-cfg-retention').value) || 0)
+      };
+      if (isAdmin) {
+        payload.dataphone_provider = document.getElementById('dp-cfg-provider').value;
+        payload.dataphone_terminal_name = document.getElementById('dp-cfg-terminal').value.trim();
+        payload.dataphone_webhook_url = document.getElementById('dp-cfg-webhook').value.trim();
+        payload.dataphone_voucher_required = document.getElementById('dp-cfg-voucher-req').checked;
+        const apiKeyVal = document.getElementById('dp-cfg-apikey').value.trim();
+        if (apiKeyVal) payload.dataphone_api_key = apiKeyVal;
+      }
+      try {
+        const res = await apiFetch('/settings/dataphone', { method: 'PUT', body: JSON.stringify(payload) });
+        dataphoneSettings = res.settings;
+        showToast(res.message || 'Configuración guardada', 'success');
+        await loadCashRegister();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function testDataphoneConnector() {
+      try {
+        const res = await apiFetch('/dataphone/test', { method: 'POST', body: '{}' });
+        showToast(res.message || 'Conector operativo', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function loadDataphoneTransactions() {
+      const box = document.getElementById('dp-tx-list');
+      if (!box) return;
+      try {
+        const txs = await apiFetch('/dataphone/transactions?limit=20');
+        if (!txs.length) {
+          box.innerHTML = `<p class="text-slate-400 text-center py-6">Sin transacciones registradas en el conector Datáfono todavía.</p>`;
+          return;
+        }
+        const badgeCls = {
+          APROBADA: 'bg-emerald-500/20 text-emerald-400',
+          RECHAZADA: 'bg-rose-500/20 text-rose-400',
+          CANCELADA: 'bg-slate-500/20 text-slate-400',
+          ERROR: 'bg-rose-500/20 text-rose-400',
+          PENDIENTE: 'bg-amber-500/20 text-amber-400',
+          PROCESANDO: 'bg-cyan-500/20 text-cyan-400'
+        };
+        box.innerHTML = txs.map(tx => `
+          <div class="pp-subpanel border rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-mono font-bold text-cyan-400 truncate">${escapeHtml(tx.tx_ref)} • ${formatCOP(tx.amount)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(tx.provider)} • ${escapeHtml(tx.created_at)} ${tx.voucher_no ? `• Voucher ${escapeHtml(tx.voucher_no)}` : ''} ${tx.card_brand ? `(${escapeHtml(tx.card_brand)})` : ''}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${badgeCls[tx.status] || 'bg-slate-500/20 text-slate-300'}">${escapeHtml(tx.status)}</span>
+          </div>
+        `).join('');
+      } catch {}
+    }
+
     async function loadCashRegister() {
       const [cur, hist] = await Promise.all([
         apiFetch('/cash-register/current'),
-        apiFetch('/cash-register/history')
+        apiFetch('/cash-register/history'),
+        loadDataphoneSettings(),
+        loadDataphoneTransactions()
       ]);
+      currentCashRegister = cur.is_open ? cur.register : null;
       const box = document.getElementById('cash-status-container');
       if (!cur.is_open) {
         box.innerHTML = `
           <div class="pp-panel border rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="font-display font-black text-lg text-rose-400">Turno de Caja Cerrado</h2>
-              <p class="text-xs text-slate-400 mt-1">Abre un turno con base inicial en efectivo para controlar arqueos y Reportes Z.</p>
+              <p class="text-xs text-slate-400 mt-1">Abre un turno con base inicial en efectivo para controlar arqueos, lote datáfono y Reportes Z.</p>
             </div>
             <button onclick="document.getElementById('modal-cash-open').classList.remove('hidden')" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">
               + Abrir Turno de Caja
@@ -2910,15 +3638,24 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <button onclick="document.getElementById('modal-cash-movement').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl pp-subpanel border text-xs font-bold">+ Ingreso / Retiro</button>
-                <button onclick="openCloseCashModal(${r.expected_cash})" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black">Cerrar Caja (Reporte Z)</button>
+                <button onclick="openCloseCashModal(${r.expected_cash}, ${r.card_sales})" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black">Cerrar Caja (Reporte Z)</button>
               </div>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
               <div class="pp-subpanel border rounded-xl p-3"><div class="text-slate-400">Base Inicial</div><div class="font-mono font-black text-base mt-0.5">${formatCOP(r.initial_cash)}</div></div>
               <div class="pp-subpanel border rounded-xl p-3"><div class="text-slate-400">Ventas Efectivo</div><div class="font-mono font-black text-base text-emerald-400 mt-0.5">${formatCOP(r.cash_sales)}</div></div>
-              <div class="pp-subpanel border rounded-xl p-3"><div class="text-slate-400">Tarjeta / Datáfono</div><div class="font-mono font-black text-base text-cyan-400 mt-0.5">${formatCOP(r.card_sales)}</div></div>
+              <div class="pp-subpanel border border-cyan-500/30 rounded-xl p-3"><div class="text-cyan-300 font-semibold">Ventas Datáfono (${r.card_tx_count || 0})</div><div class="font-mono font-black text-base text-cyan-400 mt-0.5">${formatCOP(r.card_sales)}</div></div>
               <div class="pp-subpanel border rounded-xl p-3"><div class="text-slate-400">Nequi / Transfer</div><div class="font-mono font-black text-base text-indigo-400 mt-0.5">${formatCOP(r.transfer_sales)}</div></div>
               <div class="pp-subpanel border border-orange-500/40 rounded-xl p-3"><div class="text-orange-400 font-bold">Efectivo Esperado</div><div class="font-mono font-black text-lg text-orange-400 mt-0.5">${formatCOP(r.expected_cash)}</div></div>
+            </div>
+            <div class="pp-subpanel border border-cyan-500/20 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="font-bold text-cyan-300">💳 Estimado Banco Datáfono (Informativo):</span>
+                <span>Comisión (${r.commission_pct}%): <b class="font-mono text-amber-300">-${formatCOP(r.estimated_card_commission)}</b></span>
+                ${r.retention_pct > 0 ? `<span>Retención (${r.retention_pct}%): <b class="font-mono text-amber-300">-${formatCOP(r.estimated_card_retention)}</b></span>` : ''}
+                <span>Neto Est. Banco: <b class="font-mono text-emerald-400">${formatCOP(r.estimated_card_net)}</b></span>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">${escapeHtml(r.dataphone_terminal_name || '')} • ${escapeHtml(r.dataphone_provider || '')}</span>
             </div>
           </div>`;
       }
@@ -2928,9 +3665,10 @@
           <td class="p-2.5 font-mono font-bold">#${h.id}</td>
           <td class="p-2.5 text-slate-400">${escapeHtml(h.opened_at)} → ${escapeHtml(h.closed_at || '')}</td>
           <td class="p-2.5">${escapeHtml(h.closed_by || h.opened_by)}</td>
-          <td class="p-2.5 text-right font-mono">${formatCOP(h.expected_cash)}</td>
-          <td class="p-2.5 text-right font-mono">${formatCOP(h.counted_cash)}</td>
+          <td class="p-2.5 text-right font-mono">${formatCOP(h.expected_cash)} / ${formatCOP(h.counted_cash)}</td>
           <td class="p-2.5 text-right font-mono font-bold ${h.difference < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatCOP(h.difference)}</td>
+          <td class="p-2.5 text-right font-mono text-cyan-300">${formatCOP(h.card_sales)} / ${formatCOP(h.counted_card ?? h.card_sales)}</td>
+          <td class="p-2.5 text-right font-mono font-bold ${(h.card_difference || 0) < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatCOP(h.card_difference || 0)}</td>
           <td class="p-2.5 text-right"><button onclick="viewShiftZReport(${h.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Reporte Z</button></td>
         </tr>
       `).join('');
@@ -2971,10 +3709,33 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    function openCloseCashModal(expected) {
-      document.getElementById('cc-expected').textContent = formatCOP(expected);
-      document.getElementById('cc-counted').value = String(Math.round(expected));
+    function openCloseCashModal(expectedCash, expectedCard = 0) {
+      closeExpectedCardCache = Number(expectedCard) || 0;
+      document.getElementById('cc-expected').textContent = formatCOP(expectedCash);
+      document.getElementById('cc-counted').value = String(Math.round(expectedCash));
+      document.getElementById('cc-card-expected').textContent = formatCOP(closeExpectedCardCache);
+      document.getElementById('cc-counted-card').value = String(Math.round(closeExpectedCardCache));
+      updateCloseCardDiffPreview();
       document.getElementById('modal-cash-close').classList.remove('hidden');
+    }
+
+    function updateCloseCardDiffPreview() {
+      const countedCard = Math.max(0, Number(document.getElementById('cc-counted-card')?.value) || 0);
+      const diff = countedCard - closeExpectedCardCache;
+      const diffEl = document.getElementById('cc-card-diff-preview');
+      if (diffEl) {
+        diffEl.textContent = formatCOP(diff);
+        diffEl.className = `font-mono font-bold ${diff < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+      }
+      const netEl = document.getElementById('cc-card-net-preview');
+      if (netEl) {
+        const commPct = Number(dataphoneSettings.dataphone_commission_pct || 0);
+        const retPct = Number(dataphoneSettings.dataphone_retention_pct || 0);
+        const estComm = Math.round(closeExpectedCardCache * (commPct / 100));
+        const estRet = Math.round(closeExpectedCardCache * (retPct / 100));
+        const estNet = Math.max(0, closeExpectedCardCache - estComm - estRet);
+        netEl.textContent = `Informativo — Comisión (${commPct}%): -${formatCOP(estComm)}${retPct > 0 ? ` • Ret. (${retPct}%): -${formatCOP(estRet)}` : ''} • Neto Banco Est.: ${formatCOP(estNet)}`;
+      }
     }
 
     async function submitCloseCash(e) {
@@ -2984,10 +3745,12 @@
           method: 'POST',
           body: JSON.stringify({
             counted_cash: Number(document.getElementById('cc-counted').value) || 0,
+            counted_card: Number(document.getElementById('cc-counted-card').value) || 0,
             notes: document.getElementById('cc-notes').value.trim()
           })
         });
         document.getElementById('modal-cash-close').classList.add('hidden');
+        document.getElementById('cc-notes').value = '';
         showToast('Caja cerrada correctamente', 'success');
         await Promise.all([loadCashRegister(), refreshCashStatusPill()]);
         renderZReportModal(res.report);
@@ -3009,14 +3772,29 @@
         <div class="space-y-1 border-b border-dashed border-slate-400 py-2">
           <div class="flex justify-between"><span>Base Inicial:</span><span>${formatCOP(r.initial_cash)}</span></div>
           <div class="flex justify-between"><span>Ventas Efectivo:</span><span>${formatCOP(r.cash_sales)}</span></div>
-          <div class="flex justify-between"><span>Ventas Tarjeta:</span><span>${formatCOP(r.card_sales)}</span></div>
+          <div class="flex justify-between"><span>Ventas Datáfono / Tarjeta:</span><span>${formatCOP(r.card_sales)}</span></div>
           <div class="flex justify-between"><span>Nequi / Transfer:</span><span>${formatCOP(r.transfer_sales)}</span></div>
           <div class="flex justify-between"><span>Ingresos / Retiros:</span><span>+${formatCOP(r.cash_in)} / -${formatCOP(r.cash_out)}</span></div>
+          ${(r.cash_expenses > 0) ? `<div class="flex justify-between"><span>Gastos en Efectivo:</span><span>-${formatCOP(r.cash_expenses)}</span></div>` : ''}
+          ${(r.cash_refunds > 0) ? `<div class="flex justify-between"><span>Devoluciones Efectivo:</span><span>-${formatCOP(r.cash_refunds)}</span></div>` : ''}
         </div>
-        <div class="space-y-1 pt-1">
+        <div class="space-y-1 border-b border-dashed border-slate-400 py-2">
+          <div class="font-black text-[11px] uppercase">Arqueo Efectivo</div>
           <div class="flex justify-between font-bold"><span>Efectivo Esperado:</span><span>${formatCOP(r.expected_cash)}</span></div>
           <div class="flex justify-between font-bold"><span>Efectivo Contado:</span><span>${formatCOP(r.counted_cash)}</span></div>
-          <div class="flex justify-between font-black"><span>Diferencia:</span><span>${formatCOP(r.difference)}</span></div>
+          <div class="flex justify-between font-black"><span>Dif. Efectivo:</span><span>${formatCOP(r.difference)}</span></div>
+        </div>
+        <div class="space-y-1 border-b border-dashed border-slate-400 py-2">
+          <div class="font-black text-[11px] uppercase">Cierre de Lote Datáfono</div>
+          <div class="flex justify-between font-bold"><span>Lote Esperado POS:</span><span>${formatCOP(r.card_sales)}</span></div>
+          <div class="flex justify-between font-bold"><span>Lote Contado Datáfono:</span><span>${formatCOP(r.counted_card ?? r.card_sales)}</span></div>
+          <div class="flex justify-between font-black"><span>Dif. Datáfono:</span><span>${formatCOP(r.card_difference || 0)}</span></div>
+        </div>
+        <div class="space-y-1 pt-1 text-[11px]">
+          <div class="font-black uppercase">Comisiones Datáfono (Informativo)</div>
+          <div class="flex justify-between"><span>Comisión Est. (${Number(r.commission_pct || 0)}%):</span><span>-${formatCOP(r.estimated_card_commission || 0)}</span></div>
+          ${(r.retention_pct > 0) ? `<div class="flex justify-between"><span>Retención Est. (${Number(r.retention_pct)}%):</span><span>-${formatCOP(r.estimated_card_retention || 0)}</span></div>` : ''}
+          <div class="flex justify-between font-black pt-0.5"><span>Neto Estimado Banco:</span><span>${formatCOP(r.estimated_card_net ?? r.card_sales)}</span></div>
         </div>
       `;
       document.getElementById('modal-z-report').classList.remove('hidden');

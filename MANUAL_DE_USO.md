@@ -135,8 +135,10 @@ Disponible para roles **Cajero (`vendedor`)** y **Super Admin (`superadmin`)**:
 4. Configura los detalles del pago:
    - **Propina Voluntaria:** elige `0%`, `10%`, `15%` o ingresa un valor manual en COP.
    - **Descuento (COP)** e impuestos opcionales (**IVA 19%** / **Impoconsumo 8%**).
-   - **Método de pago:** `Efectivo`, `Nequi / Daviplata`, `Tarjeta` o `Transferencia`.
-   - Si elige **Efectivo**, escribe cuánto entrega el cliente en *Efectivo entregado* para calcular automáticamente la **Devuelta / Cambio**.
+   - **Método de pago:** `Efectivo`, `Nequi / Daviplata`, `💳 Datáfono`, `Transferencia` o `🔀 Pago Mixto`.
+   - Si elige **`Efectivo`**, escribe cuánto entrega el cliente en *Efectivo entregado* para calcular automáticamente la **Devuelta / Cambio**.
+   - Si elige **`Datáfono`** (o **`Mixto`** con monto en Datáfono), puede anotar el **N° de Voucher / Aprobación**, franquicia y últimos 4 dígitos (opcional según configuración de Caja) y/o pulsar **`📡 Enviar al Datáfono`** para procesar el cobro en el **Simulador Local** o mediante el **Conector Webhook** configurado.
+   - Si elige **`Pago Mixto`**, reparte el total entre **Efectivo**, **Datáfono** y **Nequi/Transferencia** (usa el botón **`Resto`** para completar automáticamente la diferencia).
    - Opcionalmente ingresa **WhatsApp** o **Correo** del cliente para el comprobante.
 5. Pulsa **`Confirmar Cobro & Imprimir Ticket`**:
    - Se genera la factura `PP-xxxx`, se registra el ingreso en el turno de caja abierto y la mesa vuelve automáticamente a estado **`LIBRE`**.
@@ -161,7 +163,8 @@ Disponible en la pestaña **Caja** para **Cajero** y **Super Admin**:
 
 1. **Apertura de Turno:** Al iniciar la jornada, pulsa **`+ Abrir Turno de Caja`**, ingresa la **Base inicial en efectivo (COP)** (por ejemplo `$100.000`) y una nota opcional. La píldora superior cambiará a verde **`Caja Abierta`**.
 2. **Movimientos de Caja:** Con el turno abierto puedes registrar **INGRESO** (ej. cambio adicional) o **RETIRO** (ej. vale de domicilio o pago menor en efectivo) desde **`+ Ingreso / Retiro`**.
-3. **Cierre y Reporte Z:** Al terminar el turno pulsa **`Cerrar Caja (Reporte Z)`**, cuenta el dinero físico del cajón e ingrésalo en *Efectivo contado real*. El sistema calculará el **Efectivo Esperado**, la **Diferencia** (sobrante/faltante) y abrirá el **Reporte Z imprimible (80mm)**. Todos los cierres quedan guardados en el **Historial de Turnos Cerrados**.
+3. **Configuración de Datáfono, Comisiones y Conector:** En el panel inferior de **Caja** puedes ajustar el **`% Comisión Datáfono`** y **`% Retención Bancaria`** (informativos para ver neto estimado a banco). Como **Super Admin** también puedes elegir entre **`Simulador Local`**, **`Webhook / API Externa`** (con URL y secreto HMAC) o **`Asistido Manual`**, definir si el N° de Voucher es obligatorio y revisar el **Monitor Conector Datáfono**.
+4. **Cierre, Arqueo de Lote Datáfono y Reporte Z:** Al terminar el turno pulsa **`Cerrar Caja (Reporte Z)`**, ingresa el *Efectivo contado real* y el *Total tirilla Cierre de Lote Datáfono*. El sistema calculará la **Diferencia de Efectivo**, la **Diferencia de Lote Datáfono**, las comisiones informativas y emitirá el **Reporte Z imprimible (80mm)**. Todos los cierres quedan guardados en el **Historial de Turnos Cerrados**.
 
 ---
 
@@ -199,7 +202,7 @@ Módulos exclusivos para **Super Admin (`superadmin`)**:
 - **Gastos:** Registra egresos operativos (*Insumos Cocina*, *Nómina / Turnos*, *Servicios Públicos*, *Arriendo*, *Hielo & Gas*, *Mantenimiento*, *Otros*). Si se pagan en *Efectivo* durante un turno abierto, Caja los descuenta automáticamente del efectivo esperado.
 - **Usuarios:** Crea usuarios nuevos asignando rol (`mesero`, `vendedor` Cajero o `superadmin`), edita su nombre/rol o restablece su contraseña (`Clave`).
 - **Auditoría (ícono 🛡️ en encabezado):** Bitácora cronológica de acciones clave (inicios de sesión, aperturas/cierres de caja, cobros, anulaciones, cambios de usuario y ajustes).
-- **Exportar Excel (botón 📊 Excel):** Descarga un archivo `.xlsx` con tres hojas detalladas en COP: *Carta e Inventario COP*, *Ventas y Mesas COP* y *Gastos Operativos COP*.
+- **Exportar Excel (botón 📊 Excel):** Descarga un archivo `.xlsx` con cuatro hojas detalladas en COP: *Carta e Inventario COP*, *Ventas y Mesas COP* (con desglose Efectivo/Datáfono/Transferencia y voucher), *Gastos Operativos COP* y *Cierres de Caja Z COP* (con arqueo de lote datáfono y comisiones).
 - **Atajo Tema Visual:** El botón ☀️ / 🌙 del encabezado permite alternar entre **Modo Oscuro Costero** y **Modo Claro** en cada dispositivo.
 
 ---
