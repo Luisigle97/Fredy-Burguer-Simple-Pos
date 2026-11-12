@@ -2234,7 +2234,12 @@
             </button>
             <button type="button" role="option" onclick="setManualTab('admin')" data-manual-option="admin" aria-selected="false"
               class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
-              <span>👑 Carta &amp; Admin</span>
+              <span>👑 Carta &amp; Imágenes</span>
+              <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
+            </button>
+            <button type="button" role="option" onclick="setManualTab('meseros_audit')" data-manual-option="meseros_audit" aria-selected="false"
+              class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
+              <span>🏆 Propinas &amp; Auditoría</span>
               <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
             </button>
             <button type="button" role="option" onclick="setManualTab('wifi')" data-manual-option="wifi" aria-selected="false"
@@ -2250,7 +2255,8 @@
           <button type="button" onclick="setManualTab('meseros')" data-manual-tab="meseros" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0">🌴 Meseros</button>
           <button type="button" onclick="setManualTab('cocina')" data-manual-tab="cocina" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🔥 Cocina &amp; Barra</button>
           <button type="button" onclick="setManualTab('caja')" data-manual-tab="caja" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🧾 Caja &amp; Cobros</button>
-          <button type="button" onclick="setManualTab('admin')" data-manual-tab="admin" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">👑 Carta &amp; Admin</button>
+          <button type="button" onclick="setManualTab('admin')" data-manual-tab="admin" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">👑 Carta &amp; Imágenes</button>
+          <button type="button" onclick="setManualTab('meseros_audit')" data-manual-tab="meseros_audit" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🏆 Propinas &amp; Auditoría</button>
           <button type="button" onclick="setManualTab('wifi')" data-manual-tab="wifi" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">📱 Wi-Fi &amp; Roles</button>
         </div>
       </div>
@@ -2293,10 +2299,14 @@
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas, Cuentas Separadas, Datáfono y Mixto</div>
-            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y elige <b>Cobrar &amp; Liberar Mesa</b> (cuenta completa) o <b>👥 Pago Individual / Dividir</b> para cobrar por separado (<b>Por Ítems</b> lo que consumió cada persona o <b>Partes Iguales / Monto</b>), emitiendo un ticket independiente por comensal hasta saldar la mesa. Elige método: <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (voucher opcional o <b>📡 Enviar al Datáfono</b>), o <b>🔀 Pago Mixto</b>. Para mostrador rápido usa <b>POS Rápido</b>.</p>
+            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y elige <b>Cobrar &amp; Liberar Mesa</b> (cuenta completa) o <b>👥 Pago Individual / Dividir</b> para cobrar por separado (<b>Por Ítems</b> lo que consumió cada persona o <b>Partes Iguales / Monto</b>), emitiendo un ticket independiente por comensal hasta saldar la mesa. Elige método: <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (voucher opcional o <b>📡 Enviar al Datáfono</b>), o <b>🔀 Pago Mixto</b>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-amber-400 text-sm">3. Tickets 80mm, Cierre de Lote y Reporte Z</div>
+            <div class="font-black text-cyan-400 text-sm">3. POS Rápido, Categorías y Seguridad de Acciones</div>
+            <p>En <b>POS Rápido</b> (Mostrador, Para Llevar o Domicilio), selecciona categorías desde el menú desplegable tanto en PC como en móvil/tablet; al activar el buscador, el filtro regresa automáticamente a <b>Todos</b>. En pantallas compactas alterna entre <b>Catálogo</b> y <b>Pedido</b> con la barra inferior fija. Las anulaciones y eliminaciones solicitan confirmación segura y motivo obligatorio en pantalla.</p>
+          </div>
+          <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
+            <div class="font-black text-amber-400 text-sm">4. Tickets 80mm, Cierre de Lote y Reporte Z</div>
             <p>Cada cobro abre el comprobante térmico 80mm con desglose de pago y voucher. En <b>Caja</b> puedes ajustar el % informativo de comisión datáfono o el conector Webhook/Simulador; al cerrar turno (<b>Cerrar Caja</b>) arqueas el efectivo y el <b>Cierre de Lote del Datáfono</b> para el Reporte Z.</p>
           </div>
         </div>
@@ -2304,12 +2314,24 @@
         <!-- TAB: ADMIN -->
         <div id="manual-panel-admin" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">1. Carta, Stock en Vivo y Fotos</div>
-            <p>En <b>Carta &amp; Stock</b>, cajeros y admin pueden <b>Pausar / Activar</b> un plato con un clic si se agota. El <b>Super Admin</b> puede crear/editar productos, subir fotos, elegir estación (<i>Cocina</i> / <i>Barra</i>) y definir si controla unidades físicas o se prepara al momento.</p>
+            <div class="font-black text-orange-400 text-sm">1. Carta, Stock en Vivo y Gestión de Imágenes</div>
+            <p>En <b>Carta &amp; Stock</b> (adaptado a tarjetas verticales sin scroll horizontal en móvil y tablet), cajeros y admin pueden <b>Pausar / Activar</b> un plato con un clic. Como <b>Super Admin</b>, al crear o editar un producto puedes arrastrar y soltar imágenes (<b>JPG, PNG o WEBP</b>, máx. 5 MB), ver la miniatura cuadrada en vivo y eliminarla de forma segura (borrando archivos huérfanos en disco).</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-cyan-400 text-sm">2. Finanzas, Compras, Gastos, Usuarios y Excel</div>
-            <p>Como <b>Super Admin</b> puedes consultar ingresos, utilidad neta, propinas y gráficas en <b>Finanzas</b>, sumar mercancía en <b>Compras</b>, anotar salidas en <b>Gastos</b>, crear cuentas de mesero en <b>Usuarios</b>, revisar la bitácora (🛡️) y descargar el reporte <b>Excel</b> de 3 hojas.</p>
+            <p>Como <b>Super Admin</b> puedes consultar ingresos, utilidad neta, propinas y gráficas en <b>Finanzas</b>, sumar mercancía en <b>Compras</b>, anotar egresos en <b>Gastos</b> (descuenta de caja si se paga en efectivo), gestionar cuentas en <b>Usuarios</b> y descargar el reporte <b>Excel (.xlsx)</b> multi-hoja en COP.</p>
+          </div>
+        </div>
+
+        <!-- TAB: PROPINAS & AUDITORIA -->
+        <div id="manual-panel-meseros_audit" class="manual-panel hidden space-y-3">
+          <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
+            <div class="font-black text-orange-400 text-sm">1. Rendimiento de Meseros, Podio y Liquidación de Propinas (Admin)</div>
+            <p>En la pestaña <b>Meseros</b> analiza ventas, cuentas atendidas y ticket promedio por período (<b>Hoy</b>, <b>Esta semana</b>, <b>Este mes</b> o <b>Personalizado</b>), revisa el <b>Podio Top 3</b> y consulta el desglose exacto de propinas en <b>Efectivo vs Electrónico</b>. Pulsa <b>Liquidar</b> para entregar propinas pendientes, registrar observaciones y exportar el reporte en Excel.</p>
+          </div>
+          <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
+            <div class="font-black text-emerald-400 text-sm">2. Auditoría y Trazabilidad Forense (Admin)</div>
+            <p>Desde <b>🛡️ Auditoría</b> supervisa cronológicamente <b>aperturas y cierres de caja</b>, <b>anulaciones de cuentas o ventas</b> (con monto, productos y motivo obligatorio), <b>eliminación de ítems de comanda</b>, <b>descuentos manuales</b>, <b>cambios de precio</b>, liquidación de propinas e imágenes. Filtra por rango de fechas, usuario, tipo de evento o buscador rápido.</p>
           </div>
         </div>
 
@@ -6674,7 +6696,8 @@
       meseros: '🌴 Meseros',
       cocina: '🔥 Cocina & Barra',
       caja: '🧾 Caja & Cobros',
-      admin: '👑 Carta & Admin',
+      admin: '👑 Carta & Imágenes',
+      meseros_audit: '🏆 Propinas & Auditoría',
       wifi: '📱 Wi-Fi & Roles'
     };
 

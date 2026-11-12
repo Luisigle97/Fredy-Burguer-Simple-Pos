@@ -16,9 +16,11 @@ Restaurante & Bar **Playa Paisa** (`@playa.paisa`) • Moneda: **COP (Pesos Colo
 8. [POS Rápido (Mostrador, Para Llevar y Domicilios)](#8-pos-rápido-mostrador-para-llevar-y-domicilios)
 9. [Caja Registradora, Movimientos y Cierre Reporte Z](#9-caja-registradora-movimientos-y-cierre-reporte-z)
 10. [Ventas, Facturas, Tickets 80mm y Devoluciones](#10-ventas-facturas-tickets-80mm-y-devoluciones)
-11. [Carta del Restaurante & Control de Inventario](#11-carta-del-restaurante--control-de-inventario)
-12. [Administración: Finanzas, Compras, Gastos, Usuarios y Auditoría](#12-administración-finanzas-compras-gastos-usuarios-y-auditoría)
-13. [Preguntas Frecuentes y Solución de Problemas](#13-preguntas-frecuentes-y-solución-de-problemas)
+11. [Carta, Control de Inventario y Gestión de Imágenes](#11-carta-control-de-inventario-y-gestión-de-imágenes)
+12. [Rendimiento de Meseros, Ventas y Propinas (Admin)](#12-rendimiento-de-meseros-ventas-y-propinas-admin)
+13. [Auditoría y Trazabilidad de Usuarios (Admin)](#13-auditoría-y-trazabilidad-de-usuarios-admin)
+14. [Administración: Finanzas, Compras, Gastos y Usuarios](#14-administración-finanzas-compras-gastos-y-usuarios)
+15. [Uso en Teléfono / Tablet (`< 1200px`) y Preguntas Frecuentes](#15-uso-en-teléfono--tablet--1200px-y-preguntas-frecuentes)
 
 ---
 
@@ -155,9 +157,9 @@ Disponible para roles **Cajero (`vendedor`)** y **Super Admin (`superadmin`)**:
 Usa la pestaña **POS Rápido** (`superadmin` / `vendedor`) cuando el cliente compra directamente en barra/caja sin ocupar mesa:
 
 1. Selecciona el canal superior: **`Mostrador`**, **`Para Llevar`** o **`Domicilio`**.
-2. Busca o filtra por categoría y toca los productos para sumarlos al carrito derecho.
-3. Ajusta propina, descuento, IVA/Impoconsumo, método de pago y datos del cliente si se requieren.
-4. Pulsa **`Cobrar & Emitir Ticket`** para finalizar la venta e imprimir el comprobante.
+2. **Categorías desplegables y búsqueda inteligente:** Tanto en **escritorio (`>= 1200px`)** como en **teléfono y tablet (`< 1200px`)**, utiliza el selector desplegable de **Categorías** para filtrar el menú. Al enfocar o escribir en el campo de **búsqueda**, la categoría regresa automáticamente a **`Todos`** para buscar en la carta completa sin quedar bloqueada.
+3. **Vista móvil y tablet optimizada:** En pantallas `< 1200px`, el POS Rápido adopta el formato en dos pestañas limpias (**Catálogo** y **Pedido**) con barra inferior fija para revisar ítems, total acumulado y acceder al cobro con un toque.
+4. Ajusta propina, descuento, IVA/Impoconsumo, método de pago (`Efectivo`, `Nequi`, `Datáfono`, `Mixto`) y pulsa **`Cobrar & Emitir Ticket`**.
 
 ---
 
@@ -184,35 +186,65 @@ Disponible en la pestaña **Caja** para **Cajero** y **Super Admin**:
 
 ---
 
-## 11. Carta del Restaurante & Control de Inventario
+## 11. Carta, Control de Inventario y Gestión de Imágenes
 
-En la pestaña **Carta & Stock**:
-- **Todos los roles (incluyendo meseros):** pueden buscar platos, verificar precios vigentes y saber al instante si un producto está `DISPONIBLE`, `PREPARACION` (preparado al momento), `REORDENAR` o `AGOTADO`.
-- **Pausar/Activar rápido (`cajero` y `admin`):** Si en pleno servicio se termina un ingrediente o plato, pulsa **`Pausar`** en esa fila para marcarlo como `AGOTADO` en los celulares de todos los meseros al instante (y **`Activar`** cuando vuelva a estar disponible).
-- **Gestión completa (`superadmin`):**
-  - Pulsa **`+ Nuevo Plato / Producto`** o **`Editar`** para configurar código SKU, nombre, categoría, presentación, descripción para el mesero, costo, precio de venta y fotografía (subida desde archivo o cámara móvil).
+En la pestaña **Carta & Stock** (en teléfonos y tablets `< 1200px` cada producto se muestra como tarjeta apilada sin scroll horizontal):
+- **Todos los roles (incluyendo meseros):** pueden buscar platos, filtrar por categoría y verificar en tiempo real si un producto está `DISPONIBLE`, `PREPARACION` (preparado al momento), `REORDENAR` o `AGOTADO`.
+- **Pausar/Activar rápido (`cajero` y `admin`):** Si en pleno servicio se termina un ingrediente o plato, pulsa **`Pausar`** en esa tarjeta o fila para marcarlo como `AGOTADO` al instante en los celulares de los meseros (y **`Activar`** cuando vuelva a estar disponible).
+- **Gestión completa e Imágenes por Producto (`superadmin`):**
+  - Pulsa **`+ Nuevo Plato / Producto`** o **`Editar`** para configurar SKU, nombre, categoría, presentación, descripción, costo y precio de venta.
+  - **Subida Drag & Drop de Fotografías:** Arrastra una imagen (`JPG`, `PNG` o `WEBP`, máximo **5 MB**) sobre la zona punteada del formulario o haz clic en **Subir foto** para cargarla desde computador o cámara móvil. El sistema valida el formato real del archivo y muestra una vista previa cuadrada (`aspect-square`).
+  - **Eliminar Imagen:** Usa el botón rojo **`Eliminar imagen`** junto a la vista previa y confirma en el cuadro modal para desvincular la foto del plato y liberar el archivo físico si ya no se usa.
   - **Estación de Comanda:** elige **`🔥 Cocina`** o **`🍹 Barra`** para definir en qué pantalla del KDS aparecerá.
   - **Controlar inventario físico:** márcalo para cervezas, gaseosas, botellas y empaques por unidad (`Stock Actual` / `Stock Mínimo`); déjalo desmarcado para platos cocinados bajo pedido (*Preparado al momento*).
   - **Ajuste rápido (`Stock`):** permite sumar o restar unidades por merma, cortesía o ingreso manual indicando motivo.
 
 ---
 
-## 12. Administración: Finanzas, Compras, Gastos, Usuarios y Auditoría
+## 12. Rendimiento de Meseros, Ventas y Propinas (Admin)
 
-Módulos exclusivos para **Super Admin (`superadmin`)**:
+Módulo exclusivo para **Super Admin (`superadmin`)** en la pestaña **Meseros**:
 
-- **Finanzas:** Panel con KPIs reales (Ingresos Totales, Utilidad Neta tras gastos, Propinas de Meseros, Gastos Operativos, Valor del Stock en Barra y total de tickets), gráfico de **Ventas por Categoría**, gráfico de **Métodos de Pago**, Top de platos/bebidas más vendidos y últimos gastos.
-- **Compras:** Registra entradas de mercancía o reabastecimiento con proveedor y N° de factura; suma automáticamente las unidades al stock del producto y actualiza su costo unitario.
-- **Gastos:** Registra egresos operativos (*Insumos Cocina*, *Nómina / Turnos*, *Servicios Públicos*, *Arriendo*, *Hielo & Gas*, *Mantenimiento*, *Otros*). Si se pagan en *Efectivo* durante un turno abierto, Caja los descuenta automáticamente del efectivo esperado.
-- **Usuarios:** Crea usuarios nuevos asignando rol (`mesero`, `vendedor` Cajero o `superadmin`), edita su nombre/rol o restablece su contraseña (`Clave`).
-- **Auditoría (ícono 🛡️ en encabezado):** Bitácora cronológica de acciones clave (inicios de sesión, aperturas/cierres de caja, cobros, anulaciones, cambios de usuario y ajustes).
-- **Exportar Excel (botón 📊 Excel):** Descarga un archivo `.xlsx` con cuatro hojas detalladas en COP: *Carta e Inventario COP*, *Ventas y Mesas COP* (con desglose Efectivo/Datáfono/Transferencia y voucher), *Gastos Operativos COP* y *Cierres de Caja Z COP* (con arqueo de lote datáfono y comisiones).
-- **Atajo Tema Visual:** El botón ☀️ / 🌙 del encabezado permite alternar entre **Modo Oscuro Costero** y **Modo Claro** en cada dispositivo.
+1. **Filtros de Período:** Alterna con un clic entre **`Hoy`**, **`Esta semana`**, **`Este mes`** o elige fechas **`Personalizado`** (`Desde` / `Hasta`).
+2. **KPIs y Podio Top 3:** Visualiza el total vendido por meseros sobre cuentas cerradas, el **Ticket Promedio**, el **Podio visual Top 3 Meseros** y el desglose exacto de propinas cobradas en **Efectivo** vs **Electrónico** (Datáfono, Nequi, Transferencia).
+3. **Liquidar / Entregar Propinas:** Pulsa **`Liquidar`** sobre cualquier mesero con saldo **`PENDIENTE`**; verifica en el modal de confirmación el total en efectivo y electrónico, anota observaciones opcionales (ej. *Firmó comprobante*) y confirma para marcar las propinas como **`ENTREGADA`** y guardar el registro en el **Historial de Liquidaciones de Propinas**.
+4. **Exportar Propinas Excel:** Descarga con el botón **`Exportar Propinas`** un archivo `.xlsx` con el detalle por mesero y el historial completo de entregas.
 
 ---
 
-## 13. Preguntas Frecuentes y Solución de Problemas
+## 13. Auditoría y Trazabilidad de Usuarios (Admin)
 
+Módulo exclusivo para **Super Admin (`superadmin`)** accesible desde el ícono **🛡️ Auditoría** o el menú principal:
+
+- **Eventos registrados automáticamente:**
+  - **Apertura y Cierre / Arqueo de Caja** (usuario, turno, base inicial, esperado vs contado, diferencia).
+  - **Anulaciones de Cuentas / Ventas** (usuario autorizador, mesa/ticket, monto afectado, ítems y **motivo obligatorio**).
+  - **Eliminaciones** (ítems retirados de comandas, productos, usuarios, gastos o imágenes).
+  - **Descuentos manuales**, **Cambios de precios**, **Liquidación de propinas** y **Gestión de imágenes**.
+- **Filtros combinados:** Filtra por fecha **`Desde` / `Hasta`**, **`Usuario`**, **`Tipo de Evento`** o usa el **buscador rápido** por mesa, ticket, producto o motivo. En teléfonos y tablets se presenta como tarjetas claras sin desbordamiento.
+
+---
+
+## 14. Administración: Finanzas, Compras, Gastos y Usuarios
+
+Módulos adicionales exclusivos para **Super Admin (`superadmin`)**:
+
+- **Finanzas:** Panel con KPIs reales (Ingresos Totales, Utilidad Neta tras gastos, Propinas de Meseros, Gastos Operativos, Valor del Stock y total de tickets), gráfico de **Ventas por Categoría**, gráfico de **Métodos de Pago** y Top de platos/bebidas más vendidos.
+- **Compras:** Registra entradas de mercancía con proveedor y N° de factura; suma automáticamente unidades al stock y actualiza su costo unitario.
+- **Gastos:** Registra egresos operativos (*Insumos Cocina*, *Nómina / Turnos*, *Servicios Públicos*, *Arriendo*, *Hielo & Gas*, *Mantenimiento*, *Otros*). Si se pagan en *Efectivo* con un turno abierto, Caja los descuenta del efectivo esperado.
+- **Usuarios:** Crea usuarios nuevos asignando rol (`mesero`, `vendedor` Cajero o `superadmin`), edita datos o restablece su contraseña (`Clave`).
+- **Exportar Excel (botón 📊 Excel):** Descarga un archivo `.xlsx` de 4 hojas en COP (*Carta e Inventario*, *Ventas y Mesas*, *Gastos Operativos*, *Cierres de Caja Z*).
+
+---
+
+## 15. Uso en Teléfono / Tablet (`< 1200px`) y Preguntas Frecuentes
+
+### Navegación y Confirmaciones Seguras en Móvil / Tablet (`< 1200px`)
+- Toda la navegación de módulos, herramientas rápidas (**Wi-Fi QR**, **Manual de Uso**, **Auditoría**, **Excel**) y enlaces de **LoNet Solutions / Soporte** se agrupan en el botón superior **Menú Principal** y en la barra inferior de acceso rápido.
+- El propio **Manual de Uso** cambia automáticamente a un menú desplegable compacto en móvil y tablet.
+- Todas las acciones críticas (eliminar, anular, cerrar turno, liquidar propinas, cerrar sesión) muestran un **Modal de Confirmación Personalizado** con detalle e ingreso obligatorio de motivo cuando aplica, evitando diálogos nativos bloqueantes del navegador.
+
+### Preguntas Frecuentes
 1. **Un mesero ve el sistema desactualizado en su celular:**  
    La aplicación sincroniza automáticamente cada ~2.5 segundos (`🟢 En vivo`). Si el celular perdió señal Wi-Fi momentáneamente, pulsa el botón **`Actualizar`** dentro de **Mesas**.
 2. **El mesero intenta agregar más cervezas y dice *Stock máximo alcanzado*:**  
