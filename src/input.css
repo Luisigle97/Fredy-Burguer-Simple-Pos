@@ -124,13 +124,24 @@ html:not(.dark) .pp-hero-banner {
   }
 }
 
-/* Mobile & Tablet Auto-Zoom Prevention + Overflow Guard (<= 1024px) */
-@media screen and (max-width: 1024px) {
+/* ============================================================================
+   MOBILE & TABLET BREAKPOINT (< 1200px): Phone + Portrait & Landscape Tablets
+   ============================================================================ */
+@media screen and (max-width: 1199px) {
   html, body {
     max-width: 100vw;
     overflow-x: clip;
   }
 
+  body {
+    padding-bottom: 5rem !important;
+  }
+
+  #toast-container {
+    bottom: 5rem !important;
+  }
+
+  /* Auto-Zoom Prevention on Mobile / Tablet Inputs */
   input[type="text"],
   input[type="email"],
   input[type="password"],
@@ -141,5 +152,217 @@ html:not(.dark) .pp-hero-banner {
   textarea,
   select {
     font-size: 16px !important;
+  }
+
+  /* Hide Horizontal Nav, Filter Strips, Category Pills & Desktop Header Utilities (< 1200px) */
+  .pp-desktop-1200-flex,
+  .pp-desktop-1200-inline-flex,
+  .pp-desktop-1200-block,
+  .pp-desktop-1200-inline {
+    display: none !important;
+  }
+
+  .pp-filter-bar-1200 {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  /* --------------------------------------------------------------------------
+     view-inventory: Card-List Layout (< 1200px, Zero Horizontal Scroll)
+     -------------------------------------------------------------------------- */
+  #inventory-table-wrap {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  #inventory-table-scroll {
+    overflow-x: visible !important;
+  }
+
+  #inventory-table {
+    display: block;
+    width: 100%;
+  }
+
+  #inventory-table thead {
+    display: none;
+  }
+
+  #inventory-table-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    border-top-width: 0 !important;
+  }
+
+  #inventory-table-body tr.inv-empty-row {
+    grid-column: 1 / -1;
+    display: block;
+    background-color: var(--pp-surface);
+    border: 1px solid var(--pp-border) !important;
+    border-radius: 1rem;
+    padding: 1.5rem 1rem;
+    text-align: center;
+  }
+
+  #inventory-table-body tr:not(.inv-empty-row) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.625rem 0.625rem;
+    padding: 0.875rem 1rem;
+    background-color: var(--pp-surface);
+    border: 1px solid var(--pp-border) !important;
+    border-radius: 1rem;
+    box-shadow: 0 4px 14px -4px rgba(2, 6, 23, 0.14);
+    align-items: start;
+  }
+
+  /* Card Header: Product Title + Right-Aligned Status Badge */
+  #inventory-table-body td.inv-cell-product {
+    grid-column: 1 / 5;
+    grid-row: 1;
+    align-self: stretch;
+    margin-right: -0.625rem;
+    padding: 0 0.875rem 0.625rem 0 !important;
+    border-bottom: 1px solid var(--pp-border);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  #inventory-table-body td.inv-cell-product .inv-prod-sub {
+    display: none;
+  }
+
+  #inventory-table-body td.inv-cell-status {
+    grid-column: 5 / 7;
+    grid-row: 1;
+    align-self: stretch;
+    padding: 0 0 0.625rem 0 !important;
+    border-bottom: 1px solid var(--pp-border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  /* Card Body: 2-Column Data Grid with data-label above each value */
+  #inventory-table-body td.inv-cell-meta {
+    grid-column: span 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.5rem 0.625rem !important;
+    background-color: var(--pp-surface-alt);
+    border: 1px solid var(--pp-border);
+    border-radius: 0.625rem;
+    text-align: left !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #inventory-table-body td.inv-cell-meta.inv-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  #inventory-table-body td.inv-cell-meta[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    line-height: 1.15;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pp-text-muted);
+  }
+
+  /* Card Footer: Action Buttons (>= 42px touch target, evenly distributed) */
+  #inventory-table-body td.inv-cell-actions {
+    grid-column: 1 / -1;
+    padding: 0.625rem 0 0 0 !important;
+    margin-top: 0.125rem;
+    border-top: 1px solid var(--pp-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+
+  #inventory-table-body td.inv-cell-actions > button {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem !important;
+    border-radius: 0.75rem !important;
+    font-size: 0.75rem !important;
+    margin: 0 !important;
+  }
+}
+
+@media screen and (min-width: 768px) and (max-width: 1199px) {
+  #inventory-table-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
+}
+
+@media screen and (min-width: 960px) and (max-width: 1199px) {
+  #inventory-table-body td.inv-cell-actions > button {
+    flex: 1 1 0%;
+  }
+}
+
+/* ============================================================================
+   DESKTOP BREAKPOINT (>= 1200px): Traditional Tables & Full Horizontal Nav
+   ============================================================================ */
+@media screen and (min-width: 1200px) {
+  body {
+    padding-bottom: 1.5rem !important;
+  }
+
+  #toast-container {
+    bottom: 1.25rem !important;
+  }
+
+  .pp-compact-1200-only {
+    display: none !important;
+  }
+
+  .pp-desktop-1200-flex {
+    display: flex;
+  }
+  .pp-desktop-1200-inline-flex {
+    display: inline-flex;
+  }
+  .pp-desktop-1200-block {
+    display: block;
+  }
+  .pp-desktop-1200-inline {
+    display: inline;
+  }
+
+  .pp-filter-bar-1200 {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+
+  .pp-tables-search-1200 {
+    flex: 0 0 auto !important;
+    width: 13rem !important;
+  }
+
+  .pp-tables-search-input-1200 {
+    min-height: 0 !important;
+  }
+
+  .inv-card-only {
+    display: none !important;
   }
 }

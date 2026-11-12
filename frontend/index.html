@@ -87,10 +87,10 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-orange-500/30 selection:text-orange-200 pb-20 lg:pb-6">
+<body class="min-h-screen antialiased selection:bg-orange-500/30 selection:text-orange-200 pb-20">
 
   <!-- Toast Notification Stack -->
-  <div id="toast-container" class="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
+  <div id="toast-container" class="fixed bottom-20 right-4 sm:right-5 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
 
   <!-- ================= LOGIN OVERLAY ================= -->
   <div id="modal-login" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
@@ -172,7 +172,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="font-display font-black text-sm sm:text-lg tracking-tight text-white-adaptive truncate">PLAYA PAISA</span>
-            <span class="hidden lg:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0">
+            <span class="pp-desktop-1200-inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> En vivo
             </span>
           </div>
@@ -186,41 +186,41 @@
         <button id="badge-bills-btn" onclick="filterTablesToBill()" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold animate-pulse touch-target" title="Mesas pidiendo cuenta">
           <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
           <span id="badge-bills-count">0</span>
-          <span class="hidden lg:inline">Cuenta</span>
+          <span class="pp-desktop-1200-inline">Cuenta</span>
         </button>
 
-        <!-- Kitchen Pending Pill (Desktop >= lg) -->
-        <button id="badge-kitchen-btn" onclick="switchTab('kitchen')" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-500/50 transition-all touch-target" title="Ver Cocina y Barra">
+        <!-- Kitchen Pending Pill (Desktop >= 1200px) -->
+        <button id="badge-kitchen-btn" onclick="switchTab('kitchen')" class="pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-500/50 transition-all touch-target" title="Ver Cocina y Barra">
           <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i>
           <span id="badge-kitchen-count" class="font-mono">0</span>
           <span class="hidden xl:inline text-slate-400">Cocina/Bar</span>
         </button>
 
-        <!-- Caja Pill (Desktop >= lg) -->
-        <button id="header-caja-pill" onclick="switchTab('cash')" class="cash-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold touch-target" title="Estado de Caja">
+        <!-- Caja Pill (Desktop >= 1200px) -->
+        <button id="header-caja-pill" onclick="switchTab('cash')" class="cash-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold touch-target" title="Estado de Caja">
           <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
-          <span id="header-caja-label" class="hidden lg:inline">Caja</span>
+          <span id="header-caja-label" class="pp-desktop-1200-inline">Caja</span>
         </button>
 
-        <!-- Wi-Fi QR (Desktop >= lg; in Modal/Dock < lg) -->
-        <button onclick="openWifiModal()" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Conectar Celulares / Tablets de Meseros">
+        <!-- Wi-Fi QR (Desktop >= 1200px; in Modal/Dock < 1200px) -->
+        <button onclick="openWifiModal()" class="pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Conectar Celulares / Tablets de Meseros">
           <i data-lucide="smartphone" class="w-4 h-4 text-cyan-400"></i>
-          <span class="hidden lg:inline">Wi-Fi QR</span>
+          <span class="pp-desktop-1200-inline">Wi-Fi QR</span>
         </button>
 
-        <!-- Excel Export (Admin >= lg) -->
-        <button onclick="downloadExcelReport()" class="admin-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-emerald-400/50 transition-all touch-target" title="Exportar Reporte Excel">
+        <!-- Excel Export (Admin >= 1200px) -->
+        <button onclick="downloadExcelReport()" class="admin-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-emerald-400/50 transition-all touch-target" title="Exportar Reporte Excel">
           <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
           <span class="hidden xl:inline">Excel</span>
         </button>
 
-        <!-- Audit (Admin >= lg) -->
-        <button onclick="openAuditModal()" class="admin-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-orange-400/50 transition-all touch-target" title="Auditoría">
+        <!-- Audit (Admin >= 1200px) -->
+        <button onclick="openAuditModal()" class="admin-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-orange-400/50 transition-all touch-target" title="Auditoría">
           <i data-lucide="shield-check" class="w-4 h-4 text-orange-400"></i>
         </button>
 
-        <!-- Manual (Desktop >= lg; in Modal < lg) -->
-        <button onclick="openManualModal()" class="hidden lg:inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Manual de Uso">
+        <!-- Manual (Desktop >= 1200px; in Modal < 1200px) -->
+        <button onclick="openManualModal()" class="pp-desktop-1200-inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Manual de Uso">
           <i data-lucide="help-circle" class="w-4 h-4 text-cyan-400"></i>
         </button>
 
@@ -231,7 +231,7 @@
 
         <!-- User + Logout -->
         <div class="flex items-center gap-1.5 pl-1 border-l border-slate-500/20">
-          <div class="hidden lg:block text-right leading-tight">
+          <div class="pp-desktop-1200-block text-right leading-tight">
             <div id="header-user-name" class="text-xs font-bold text-white-adaptive truncate max-w-[120px]">Usuario</div>
             <div id="header-user-role" class="text-[10px] font-bold uppercase tracking-wide text-cyan-400">Rol</div>
           </div>
@@ -242,10 +242,10 @@
       </div>
     </div>
 
-    <!-- Navegación Principal: Dropdown Móvil/Tablet (< 1024px) + Barra Horizontal Escritorio (>= 1024px) -->
+    <!-- Navegación Principal: Dropdown Móvil/Tablet Vertical & Horizontal (< 1200px) + Barra Horizontal Escritorio (>= 1200px) -->
     <nav aria-label="Navegación Principal" class="border-t border-slate-500/15">
-      <!-- Mobile & Tablet Navigation Trigger (< lg) -->
-      <div class="lg:hidden px-3 py-2 flex items-center gap-2 max-w-full">
+      <!-- Mobile & Tablet Navigation Trigger (< 1200px) -->
+      <div class="pp-compact-1200-only px-3 py-2 flex items-center gap-2 max-w-full">
         <button id="nav-mobile-trigger" type="button" onclick="openMobileNavModal()"
           aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-mobile-nav"
           class="w-full min-w-0 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
@@ -266,8 +266,8 @@
         </button>
       </div>
 
-      <!-- Desktop Horizontal Module Strip (>= lg) -->
-      <div class="hidden lg:flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <!-- Desktop Horizontal Module Strip (>= 1200px) -->
+      <div class="pp-desktop-1200-flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button onclick="switchTab('tables')" id="tab-btn-tables" class="pp-tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="layout-grid" class="w-4 h-4"></i> Mesas
         </button>
@@ -348,11 +348,11 @@
       </div>
 
       <!-- Zone & Status Filters -->
-      <div class="pp-panel border rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <!-- Mobile & Tablet Zone & Status Filter Trigger (< lg) -->
+      <div class="pp-panel border rounded-2xl p-3 sm:p-4 flex pp-filter-bar-1200 justify-between gap-3">
+        <!-- Mobile & Tablet Zone & Status Filter Trigger (< 1200px) -->
         <button id="tables-filter-trigger" type="button" onclick="openTableFilterModal()"
           aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-tables-filter"
-          class="lg:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+          class="pp-compact-1200-only w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
               <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
@@ -369,8 +369,8 @@
           </div>
         </button>
 
-        <!-- Desktop Horizontal Zone Pills (>= lg) -->
-        <div class="hidden lg:flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="tables-zone-pills">
+        <!-- Desktop Horizontal Zone Pills (>= 1200px) -->
+        <div class="pp-desktop-1200-flex items-center gap-2 overflow-x-auto no-scrollbar pb-0" id="tables-zone-pills">
           <button onclick="setTableZoneFilter('Todas')" data-zone="Todas" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0 touch-target">Todas las Zonas</button>
           <button onclick="setTableZoneFilter('Zona Playa')" data-zone="Zona Playa" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🏖️ Zona Playa</button>
           <button onclick="setTableZoneFilter('Terraza Kiosco')" data-zone="Terraza Kiosco" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🌴 Terraza Kiosco</button>
@@ -378,13 +378,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <div class="relative flex-1 min-w-[160px] lg:flex-initial lg:w-52">
+          <div class="relative flex-1 min-w-[160px] pp-tables-search-1200">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input id="tables-search" type="text" oninput="renderTablesGrid()" placeholder="Buscar mesa, mesero..."
-              class="pp-input w-full pl-9 pr-3 py-2 rounded-xl border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[44px] lg:min-h-0" />
+              class="pp-input w-full pl-9 pr-3 py-2 rounded-xl border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[44px] pp-tables-search-input-1200" />
           </div>
           <select id="tables-status-filter" onchange="onDesktopTableStatusChange()"
-            class="hidden lg:block pp-input px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            class="pp-desktop-1200-block pp-input px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
             <option value="Todos">Todos los estados</option>
             <option value="LIBRE">Libres</option>
             <option value="OCUPADA">Ocupadas</option>
@@ -727,29 +727,29 @@
 
     <!-- ==================== VIEW 6: CARTA & INVENTARIO ==================== -->
     <section id="view-inventory" class="view-section hidden space-y-4">
-      <div class="pp-panel border rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="pp-panel border rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div>
           <h2 class="font-display text-lg font-black text-white-adaptive">Carta del Restaurante e Inventario de Barra</h2>
           <p class="text-xs text-slate-400">Activa/desactiva disponibilidad en tiempo real para que los meseros vean el menú actualizado.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto">
           <input id="inv-search" type="text" oninput="renderInventoryTable()" placeholder="Buscar plato o código..."
-            class="pp-input px-3.5 py-2 rounded-xl border text-xs w-52" />
-          <select id="inv-cat-filter" onchange="renderInventoryTable()" class="pp-input px-3 py-2 rounded-xl border text-xs font-bold">
+            class="pp-input px-3.5 py-2 rounded-xl border text-xs w-full sm:w-56 min-h-[44px] xl:min-h-0" />
+          <select id="inv-cat-filter" onchange="renderInventoryTable()" class="pp-input px-3 py-2 rounded-xl border text-xs font-bold flex-1 sm:flex-initial min-h-[44px] xl:min-h-0">
             <option value="Todos">Todas las categorías</option>
           </select>
-          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold cursor-pointer">
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold cursor-pointer min-h-[44px] xl:min-h-0 shrink-0">
             <input id="inv-alert-only" type="checkbox" onchange="renderInventoryTable()" class="accent-rose-500" /> Solo alertas
           </label>
-          <button onclick="openProductModal()" class="admin-only px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black flex items-center gap-1.5">
+          <button onclick="openProductModal()" class="admin-only px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black flex items-center justify-center gap-1.5 w-full sm:w-auto min-h-[44px] xl:min-h-0">
             <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Plato / Producto
           </button>
         </div>
       </div>
 
-      <div class="pp-panel border rounded-2xl overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+      <div id="inventory-table-wrap" class="pp-panel border rounded-2xl overflow-hidden">
+        <div id="inventory-table-scroll" class="overflow-x-auto">
+          <table id="inventory-table" class="w-full text-left text-xs">
             <thead class="pp-subpanel border-b border-slate-500/20 text-[11px] uppercase tracking-wider text-slate-400">
               <tr>
                 <th class="p-3">Producto / Plato</th>
@@ -904,8 +904,8 @@
     </div>
   </footer>
 
-  <!-- Mobile Bottom Dock (< lg) -->
-  <nav id="mobile-dock" aria-label="Menú Rápido Móvil" class="lg:hidden fixed bottom-0 inset-x-0 z-40 pp-glass backdrop-blur-lg border-t safe-pb px-2 pt-1.5 flex items-center justify-around no-print">
+  <!-- Mobile & Tablet Bottom Dock (< 1200px) -->
+  <nav id="mobile-dock" aria-label="Menú Rápido Móvil" class="pp-compact-1200-only fixed bottom-0 inset-x-0 z-40 pp-glass backdrop-blur-lg border-t safe-pb px-2 pt-1.5 flex items-center justify-around no-print">
     <button onclick="switchTab('tables')" id="dock-btn-tables" class="pp-mobile-dock-btn active flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-bold touch-target">
       <i data-lucide="layout-grid" class="w-5 h-5"></i><span>Mesas</span>
     </button>
@@ -923,7 +923,7 @@
     </button>
   </nav>
 
-  <!-- ================= MODAL: NAVEGACIÓN PRINCIPAL (MÓVIL Y TABLET < 1024px) ================= -->
+  <!-- ================= MODAL: NAVEGACIÓN PRINCIPAL (MÓVIL Y TABLET < 1200px) ================= -->
   <div id="modal-mobile-nav" onclick="if (event.target === this) closeMobileNavModal()"
     role="dialog" aria-modal="true" aria-labelledby="mobile-nav-modal-title"
     class="hidden fixed inset-0 z-[76] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
@@ -1027,7 +1027,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: FILTROS DE ZONA Y ESTADO (MÓVIL Y TABLET < 1024px) ================= -->
+  <!-- ================= MODAL: FILTROS DE ZONA Y ESTADO (MÓVIL Y TABLET < 1200px) ================= -->
   <div id="modal-tables-filter" onclick="if (event.target === this) closeTableFilterModal()"
     role="dialog" aria-modal="true" aria-labelledby="tables-filter-modal-title"
     class="hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
@@ -1113,10 +1113,10 @@
                   class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
             </div>
-            <!-- Mobile & Tablet Category Dropdown Trigger (< lg) -->
+            <!-- Mobile & Tablet Category Dropdown Trigger (< 1200px) -->
             <button id="to-menu-cat-trigger" type="button" onclick="openTableCategoryModal()"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-table-categories"
-              class="lg:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+              class="pp-compact-1200-only w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0">
                   <i data-lucide="layers" class="w-4 h-4"></i>
@@ -1132,8 +1132,8 @@
                 <i data-lucide="chevron-down" class="w-4 h-4 text-orange-400"></i>
               </div>
             </button>
-            <!-- Desktop Horizontal Pills (>= lg) -->
-            <div id="to-menu-categories" class="hidden lg:flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            <!-- Desktop Horizontal Pills (>= 1200px) -->
+            <div id="to-menu-categories" class="pp-desktop-1200-flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
 
           <!-- Menu Grid -->
@@ -2260,10 +2260,10 @@
         const mobPill = document.getElementById('mobile-nav-caja-pill');
         if (pill && label) {
           if (data.is_open) {
-            pill.className = 'cash-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-xs font-bold touch-target';
+            pill.className = 'cash-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-xs font-bold touch-target';
             label.textContent = 'Caja Abierta';
           } else {
-            pill.className = 'cash-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 text-xs font-bold touch-target';
+            pill.className = 'cash-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 text-xs font-bold touch-target';
             label.textContent = 'Caja Cerrada';
           }
         }
@@ -2863,7 +2863,7 @@
 
     function handleTableMenuSearch(shouldRenderGrid = true) {
       let categoryChanged = false;
-      if (window.innerWidth < 1024 && activeTableCategory !== 'Todos') {
+      if (window.innerWidth < 1200 && activeTableCategory !== 'Todos') {
         activeTableCategory = 'Todos';
         renderTableMenuCategories();
         categoryChanged = true;
@@ -4893,36 +4893,46 @@
       });
 
       const statusBadge = {
-        DISPONIBLE: 'bg-emerald-500/20 text-emerald-400',
-        PREPARACION: 'bg-cyan-500/20 text-cyan-400',
-        REORDENAR: 'bg-amber-500/20 text-amber-400',
-        AGOTADO: 'bg-rose-500/20 text-rose-400'
+        DISPONIBLE: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
+        PREPARACION: 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 border border-cyan-500/30',
+        REORDENAR: 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30',
+        AGOTADO: 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30'
       };
 
-      document.getElementById('inventory-table-body').innerHTML = rows.map(p => `
-        <tr class="hover:bg-slate-500/5">
-          <td class="p-3">
-            <div class="flex items-center gap-2">
-              ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-9 h-9 rounded-lg object-cover border border-slate-500/20" />` : ''}
-              <div>
-                <div class="font-bold text-white-adaptive">${escapeHtml(p.name)}</div>
-                <div class="text-[10px] font-mono text-slate-400">${escapeHtml(p.code)} • ${escapeHtml(p.presentation)}</div>
+      const tbody = document.getElementById('inventory-table-body');
+      if (!rows.length) {
+        const colCount = 6 + (isAdmin ? 1 : 0) + (canToggle ? 1 : 0);
+        tbody.innerHTML = `<tr class="inv-empty-row"><td colspan="${colCount}" class="p-6 text-center text-xs text-slate-400">No se encontraron platos o productos con ese filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(p => `
+        <tr class="hover:bg-slate-500/5 transition-colors">
+          <td class="p-3 inv-cell-product" data-label="Producto">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${p.image_url
+                ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-10 h-10 rounded-xl object-cover border border-slate-500/20 shrink-0" />`
+                : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-orange-500/20 flex items-center justify-center shrink-0 text-sm">${p.prep_station === 'Barra' ? '🍹' : '🍽️'}</div>`}
+              <div class="min-w-0">
+                <div class="font-bold text-sm sm:text-xs text-white-adaptive leading-snug">${escapeHtml(p.name)}</div>
+                <div class="inv-prod-sub text-[10px] font-mono text-slate-400">${escapeHtml(p.code)} • ${escapeHtml(p.presentation)}</div>
               </div>
             </div>
           </td>
-          <td class="p-3 text-slate-400">${escapeHtml(p.category)}</td>
-          <td class="p-3">${p.prep_station === 'Barra' ? '🍹 Barra' : '🔥 Cocina'}</td>
-          <td class="p-3 font-mono">${p.track_stock ? `${p.stock_current} (mín ${p.stock_min})` : 'Preparado al momento'}</td>
-          <td class="p-3 text-right font-mono font-bold text-orange-400">${formatCOP(p.sale_price)}</td>
-          ${isAdmin ? `<td class="p-3 text-right font-mono text-slate-400">${formatCOP(p.cost_price)}</td>` : ''}
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${statusBadge[p.status] || ''}">${p.status}</span></td>
+          <td class="p-3 inv-cell-meta inv-card-only font-mono text-xs font-bold text-white-adaptive" data-label="SKU / Código">${escapeHtml(p.code)} · ${escapeHtml(p.presentation)}</td>
+          <td class="p-3 inv-cell-meta font-semibold text-white-adaptive" data-label="Categoría">${escapeHtml(p.category)}</td>
+          <td class="p-3 inv-cell-meta font-semibold text-white-adaptive" data-label="Zona / Estación">${p.prep_station === 'Barra' ? '🍹 Barra' : '🔥 Cocina'}</td>
+          <td class="p-3 inv-cell-meta font-mono font-semibold text-white-adaptive" data-label="Stock / Cantidad">${p.track_stock ? `${p.stock_current} (mín ${p.stock_min})` : 'Al momento'}</td>
+          <td class="p-3 inv-cell-meta ${!isAdmin ? 'inv-span-2' : ''} text-right font-mono font-extrabold text-orange-600 dark:text-orange-400" data-label="Precio Carta">${formatCOP(p.sale_price)}</td>
+          ${isAdmin ? `<td class="p-3 inv-cell-meta text-right font-mono font-semibold text-slate-600 dark:text-slate-300" data-label="Costo">${formatCOP(p.cost_price)}</td>` : ''}
+          <td class="p-3 inv-cell-status" data-label="Estado"><span class="px-2.5 py-1 rounded-full text-[10px] font-black whitespace-nowrap ${statusBadge[p.status] || ''}">${p.status}</span></td>
           ${canToggle ? `
-            <td class="p-3 text-right space-x-1 whitespace-nowrap">
-              <button onclick="toggleProductAvailability(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold hover:border-cyan-400">${p.is_available ? 'Pausar' : 'Activar'}</button>
+            <td class="p-3 inv-cell-actions text-right space-x-1 whitespace-nowrap">
+              <button type="button" onclick="toggleProductAvailability(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold hover:border-cyan-400">${p.is_available ? 'Pausar' : 'Activar'}</button>
               ${isAdmin ? `
-                <button onclick="openProductModal(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold">Editar</button>
-                ${p.track_stock ? `<button onclick="openStockAdjustModal(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold">Stock</button>` : ''}
-                <button onclick="deleteProduct(${p.id})" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Eliminar</button>
+                <button type="button" onclick="openProductModal(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold hover:border-orange-400">Editar</button>
+                ${p.track_stock ? `<button type="button" onclick="openStockAdjustModal(${p.id})" class="px-2 py-1 rounded-lg pp-subpanel border font-bold hover:border-cyan-400">Stock</button>` : ''}
+                <button type="button" onclick="deleteProduct(${p.id})" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold hover:bg-rose-500/25">Eliminar</button>
               ` : ''}
             </td>
           ` : ''}
