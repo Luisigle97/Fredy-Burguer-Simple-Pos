@@ -1,8 +1,10 @@
 import json
+import os
 import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 
 BASE_URL = "http://127.0.0.1:8000"
 
@@ -785,7 +787,247 @@ def run_suite():
     }, token=cajero_token)
     print("   OK: Pago Individual Por Ítems, Partes Iguales, Reversa sin doble stock y Guardas OK")
 
-    print("\nALL 16 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
+    # =========================================================================
+    # 17. AUDITORÍA ESTRICTA, FILTROS, MOTIVOS OBLIGATORIOS Y EVENTOS CRÍTICOS
+    # =========================================================================
+    print("[17/19] Auditoría y trazabilidad (RBAC, filtros, anulaciones con motivo, descuentos y precios)...")
+    for bad_tok in (cajero_token, mesero_token):
+        c_rbac_aud, _ = request_json("GET", "/api/audit-logs", token=bad_tok)
+        assert c_rbac_aud == 403, f"Non-admin accessed audit logs: {c_rbac_aud}"
+        c_rbac_exp, _ = request_json("GET", "/api/audit-logs/export", token=bad_tok)
+        assert c_rbac_exp == 403, f"Non-admin exported audit logs: {c_rbac_exp}"
+
+    today_str = datetime.now().strftime("%Y-%m-%d")
+
+    # Open shift with notes -> close later -> check structured APERTURA & CIERRE
+    c_op_a, op_a = request_json("POST", "/api/cash-register/open", {
+        "initial_cash": 120000, "notes": "Inicio turno auditoría QA"
+    }, token=cajero_token)
+    assert c_op_a == 200
+
+    # Open table P5 -> test item cancellation empty reason -> 400 -> valid reason -> ITEM_CANCELADO
+    _, tbls_17 = request_json("GET", "/api/tables", token=mesero_token)
+    t_p5 = next(t for t in tbls_17 if t["code"] == "P5")
+    t_p6 = next(t for t in tbls_17 if t["code"] == "P6")
+    c_add17, add17 = request_json("POST", f"/api/tables/{t_p5['id']}/items", {
+        "guests": 2,
+        "items": [{"product_id": kitchen_dish["id"], "quantity": 2}]
+    }, token=mesero_token)
+    assert c_add17 == 200
+    it17_id = add17["order"]["items"][0]["id"]
+
+    c_it_blank, _ = request_json("PUT", f"/api/table-items/{it17_id}/status", {
+        "prep_status": "CANCELADO", "reason": "   "
+    }, token=cajero_token)
+    assert c_it_blank == 400, f"Blank item void reason was not rejected: {c_it_blank}"
+
+    c_it_ok, _ = request_json("PUT", f"/api/table-items/{it17_id}/status", {
+        "prep_status": "CANCELADO", "reason": "Cliente cambió de plato QA"
+    }, token=cajero_token)
+    assert c_it_ok == 200
+
+    # Table full void with blank reason -> 400 -> valid reason -> MESA_CANCELADA
+    c_ord_blank, _ = request_json("POST", f"/api/tables/{t_p5['id']}/cancel-order", {
+        "reason": "  "
+    }, token=cajero_token)
+    assert c_ord_blank == 400, f"Blank order void reason was not rejected: {c_ord_blank}"
+
+    c_ord_ok, _ = request_json("POST", f"/api/tables/{t_p5['id']}/cancel-order", {
+        "reason": "Cancelación completa prueba QA"
+    }, token=cajero_token)
+    assert c_ord_ok == 200
+
+    # POS manual discount -> DESCUENTO_MANUAL
+    c_disc, disc_sale = request_json("POST", "/api/sales", {
+        "items": [{"product_id": kitchen_dish["id"], "quantity": 1}],
+        "payment_method": "Efectivo",
+        "discount_amount": 5000,
+        "notes": "Descuento cortesía QA"
+    }, token=cajero_token)
+    assert c_disc == 200 and disc_sale["discount_amount"] == 5000
+
+    # Product price change -> CAMBIO_PRECIO
+    c_pnew, pnew = request_json("POST", "/api/products", {
+        "code": "QA-PRC-01", "name": "Plato Precio Audit", "category": "Entradas & Plátanos",
+        "presentation": "Porción", "prep_station": "Cocina", "track_stock": 0,
+        "cost_price": 5000, "sale_price": 15000
+    }, token=admin_token)
+    assert c_pnew == 200
+    c_pupd, _ = request_json("PUT", f"/api/products/{pnew['id']}", {
+        "sale_price": 18000, "cost_price": 6000
+    }, token=admin_token)
+    assert c_pupd == 200
+
+    # Check filters (event_type + username + date range + search)
+    c_a1, a_item_logs = request_json("GET", f"/api/audit-logs?event_type=ELIMINACION&date_from={today_str}&date_to={today_str}&search=Cliente%20cambi", token=admin_token)
+    assert c_a1 == 200 and any(l["action"] == "ITEM_CANCELADO" and "Cliente cambió de plato QA" in l["reason"] for l in a_item_logs)
+
+    c_a2, a_disc_logs = request_json("GET", "/api/audit-logs?event_type=DESCUENTO&username=cajero", token=admin_token)
+    assert c_a2 == 200 and any(l["action"] == "DESCUENTO_MANUAL" and l["amount"] == 5000 for l in a_disc_logs)
+
+    c_a3, a_prc_logs = request_json("GET", "/api/audit-logs?event_type=PRECIO&search=QA-PRC-01", token=admin_token)
+    assert c_a3 == 200 and any(l["action"] == "CAMBIO_PRECIO" and l["metadata"].get("old_sale_price") == 15000 and l["metadata"].get("new_sale_price") == 18000 for l in a_prc_logs)
+
+    c_a4, a_open_logs = request_json("GET", "/api/audit-logs?event_type=APERTURA&username=cajero", token=admin_token)
+    assert c_a4 == 200 and any(l["action"] == "APERTURA_CAJA" and l["metadata"].get("initial_cash") == 120000 for l in a_open_logs)
+
+    c_exp_a, exp_csv = request_json("GET", f"/api/audit-logs/export?date_from={today_str}", token=admin_token)
+    assert c_exp_a == 200 and b"CAMBIO_PRECIO" in exp_csv
+    request_json("DELETE", f"/api/products/{pnew['id']}", token=admin_token)
+    print("   OK: RBAC, filtros de auditoría, motivos obligatorios, descuentos y cambios de precio verificados")
+
+    # =========================================================================
+    # 18. RENDIMIENTO DE MESEROS, PROPINAS EFECTIVO VS ELECTRÓNICO Y LIQUIDACIÓN
+    # =========================================================================
+    print("[18/19] Rendimiento de meseros, ranking Top 3, desglose propinas y liquidación...")
+    for bad_tok in (cajero_token, mesero_token):
+        c_rw, _ = request_json("GET", "/api/waiters/performance", token=bad_tok)
+        assert c_rw == 403, f"Non-admin accessed waiter performance: {c_rw}"
+        c_rs, _ = request_json("POST", "/api/waiters/tips/settle", {"waiter_name": "Carlos Mesero"}, token=bad_tok)
+        assert c_rs == 403, f"Non-admin settled tips: {c_rs}"
+
+    mesero2_token, _ = login("mesero2", "mesero123")
+    # Laura Mesera serves P5 with Efectivo + $10,000 tip
+    c_add5, add5 = request_json("POST", f"/api/tables/{t_p5['id']}/items", {
+        "guests": 2, "items": [{"product_id": kitchen_dish["id"], "quantity": 1}]
+    }, token=mesero2_token)
+    assert c_add5 == 200, f"add5 failed: {c_add5} {add5}"
+    c_chk5, chk5 = request_json("POST", f"/api/tables/{t_p5['id']}/checkout", {
+        "split_mode": "full",
+        "payment_method": "Efectivo",
+        "tip_amount": 10000
+    }, token=cajero_token)
+    assert c_chk5 == 200, f"chk5 failed: {c_chk5} {chk5}"
+
+    # Carlos Mesero serves P6 with Mixto (50% Cash, 50% Datáfono) + $20,000 tip
+    c_add6, add6 = request_json("POST", f"/api/tables/{t_p6['id']}/items", {
+        "guests": 4, "items": [{"product_id": kitchen_dish["id"], "quantity": 2}]
+    }, token=mesero_token)
+    assert c_add6 == 200
+    sub6 = add6["order"]["remaining_subtotal"]
+    tot6 = sub6 + 20000
+    cash6 = round(tot6 / 2.0, 2)
+    card6 = round(tot6 - cash6, 2)
+    c_chk6, _ = request_json("POST", f"/api/tables/{t_p6['id']}/checkout", {
+        "split_mode": "full",
+        "payment_method": "Mixto",
+        "payment_splits": [
+            {"method": "Efectivo", "amount": cash6},
+            {"method": "Datáfono", "amount": card6}
+        ],
+        "card_voucher": "V-TIP-6",
+        "tip_amount": 20000
+    }, token=cajero_token)
+    assert c_chk6 == 200
+
+    c_wp, wp = request_json("GET", "/api/waiters/performance?preset=hoy", token=admin_token)
+    assert c_wp == 200 and len(wp["waiters"]) >= 2
+    assert wp["leaders"]["top_sales"] is not None
+    assert wp["leaders"]["top_avg_ticket"] is not None
+    assert wp["leaders"]["top_tips"] is not None
+    assert len(wp["leaders"]["podium"]) >= 2
+
+    laura = next(w for w in wp["waiters"] if "Laura" in w["waiter_name"])
+    assert laura["tips_total"] == 10000 and laura["tips_cash"] == 10000 and laura["tips_pending"] == 10000
+
+    carlos = next(w for w in wp["waiters"] if "Carlos" in w["waiter_name"])
+    assert carlos["tips_total"] >= 20000 and carlos["tips_electronic"] > 0 and carlos["tips_cash"] > 0
+
+    # Settle Laura's tips
+    c_set, set_res = request_json("POST", "/api/waiters/tips/settle", {
+        "waiter_id": laura["waiter_id"],
+        "waiter_name": laura["waiter_name"],
+        "date_from": wp["date_from"],
+        "date_to": wp["date_to"],
+        "payout_method": "Efectivo / Caja",
+        "notes": "Entrega QA fin de turno"
+    }, token=admin_token)
+    assert c_set == 200 and set_res["settlement"]["total_tips"] == 10000
+
+    # Verify Laura now has tips_pending == 0 and tips_delivered == 10000
+    _, wp2 = request_json("GET", "/api/waiters/performance?preset=hoy", token=admin_token)
+    laura2 = next(w for w in wp2["waiters"] if "Laura" in w["waiter_name"])
+    assert laura2["tips_pending"] == 0 and laura2["tips_delivered"] == 10000 and laura2["tip_status_summary"] == "ENTREGADA"
+
+    # Double-settle Laura returns 400
+    c_set_dup, _ = request_json("POST", "/api/waiters/tips/settle", {
+        "waiter_id": laura["waiter_id"],
+        "waiter_name": laura["waiter_name"]
+    }, token=admin_token)
+    assert c_set_dup == 400
+
+    # Export waiter tips CSV
+    c_wexp, wcsv = request_json("GET", "/api/waiters/tips/export?preset=hoy", token=admin_token)
+    assert c_wexp == 200 and b"Laura Mesera" in wcsv and b"Carlos Mesero" in wcsv
+
+    # Close the open shift and verify CIERRE_CAJA structured audit
+    request_json("POST", "/api/cash-register/close", {
+        "counted_cash": 200000, "counted_card": card6, "notes": "Arqueo QA completo"
+    }, token=cajero_token)
+    c_ac, close_logs = request_json("GET", "/api/audit-logs?event_type=CIERRE&username=cajero", token=admin_token)
+    assert c_ac == 200 and any(l["metadata"].get("observations") == "Arqueo QA completo" for l in close_logs)
+    print("   OK: Métricas por mesero, Top 3, efectivo vs electrónico, liquidación y arqueo verificados")
+
+    # =========================================================================
+    # 19. GESTIÓN DE IMÁGENES POR PRODUCTO (UPLOAD, REEMPLAZO Y BORRADO FÍSICO)
+    # =========================================================================
+    print("[19/19] Gestión de imágenes de producto (JPG/PNG/WEBP, reemplazo y eliminación física)...")
+    # RBAC check
+    minimal_png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc`\x00\x00\x00\x02\x00\x01"
+        b"\xe2!\xbc3\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    c_up_nonadmin, _ = request_multipart("/api/upload-image", "file", "test.png", minimal_png, "image/png", token=cajero_token)
+    assert c_up_nonadmin == 403
+
+    # Invalid extension / spoofed magic bytes rejected with 400
+    c_bad_ext, _ = request_multipart("/api/upload-image", "file", "shell.gif", b"GIF89a...", "image/gif", token=admin_token)
+    assert c_bad_ext == 400
+    c_bad_magic, _ = request_multipart("/api/upload-image", "file", "fake.png", b"NOT_A_PNG", "image/png", token=admin_token)
+    assert c_bad_magic == 400
+
+    # Valid PNG upload + disk verification
+    c_up1, up1 = request_multipart("/api/upload-image", "file", "plato1.png", minimal_png, "image/png", token=admin_token)
+    assert c_up1 == 200 and up1["url"].startswith("/uploads/")
+    uploads_dir = os.path.join(os.path.dirname(__file__), "uploads")
+    disk_path1 = os.path.join(uploads_dir, up1["filename"])
+    assert os.path.isfile(disk_path1), f"Uploaded image missing on disk: {disk_path1}"
+
+    # Create product referencing up1
+    c_pi, p_img = request_json("POST", "/api/products", {
+        "code": "QA-IMG-01", "name": "Cazuela Imagen QA", "category": "Platos Paisas & Parrilla",
+        "presentation": "Plato", "prep_station": "Cocina", "track_stock": 0,
+        "cost_price": 12000, "sale_price": 32000, "image_url": up1["url"]
+    }, token=admin_token)
+    assert c_pi == 200 and p_img["id"]
+
+    # Replace image with valid minimal JPEG bytes -> deletes disk_path1 automatically!
+    minimal_jpg = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"
+    c_up2, up2 = request_multipart("/api/upload-image", "file", "plato2.jpg", minimal_jpg, "image/jpeg", token=admin_token)
+    assert c_up2 == 200
+    disk_path2 = os.path.join(uploads_dir, up2["filename"])
+    assert os.path.isfile(disk_path2)
+
+    c_rep, _ = request_json("PUT", f"/api/products/{p_img['id']}", {"image_url": up2["url"]}, token=admin_token)
+    assert c_rep == 200
+    assert not os.path.exists(disk_path1), f"Replaced old image not deleted from disk: {disk_path1}"
+    assert os.path.isfile(disk_path2)
+
+    # Explicit DELETE /api/products/{id}/image removes disk_path2 & clears image_url in DB
+    c_del_img, del_img_res = request_json("DELETE", f"/api/products/{p_img['id']}/image", token=admin_token)
+    assert c_del_img == 200 and del_img_res["deleted_file"] is True
+    assert not os.path.exists(disk_path2), f"Deleted product image still exists on disk: {disk_path2}"
+
+    _, p_chk_img = request_json("GET", f"/api/products/{p_img['id']}", token=admin_token)
+    assert p_chk_img["image_url"] == ""
+    c_img_audit, img_logs = request_json("GET", "/api/audit-logs?event_type=ELIMINACION&search=QA-IMG-01", token=admin_token)
+    assert c_img_audit == 200 and any(l["action"] == "IMAGEN_ELIMINADA" for l in img_logs)
+
+    request_json("DELETE", f"/api/products/{p_img['id']}", token=admin_token)
+    print("   OK: Validación JPG/PNG/WEBP, reemplazo y eliminación física en servidor OK")
+
+    print("\nALL 19 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
 
 
 if __name__ == "__main__":

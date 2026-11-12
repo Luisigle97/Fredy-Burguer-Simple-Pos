@@ -343,6 +343,15 @@ html:not(.dark) .pp-hero-banner {
   }
 }
 
+.pp-dropzone {
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+.pp-dropzone-active {
+  border-color: #f97316 !important;
+  background-color: rgba(249, 115, 22, 0.12) !important;
+  transform: scale(0.995);
+}
+
 /* ============================================================================
    DESKTOP BREAKPOINT (>= 1200px): Traditional Tables & Full Horizontal Nav
    ============================================================================ */

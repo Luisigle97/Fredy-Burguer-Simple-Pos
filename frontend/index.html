@@ -267,36 +267,42 @@
       </div>
 
       <!-- Desktop Horizontal Module Strip (>= 1200px) -->
-      <div class="pp-desktop-1200-flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <button onclick="switchTab('tables')" id="tab-btn-tables" class="pp-tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all touch-target">
+      <div class="pp-desktop-1200-flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center flex-wrap gap-1">
+        <button onclick="switchTab('tables')" id="tab-btn-tables" class="pp-tab-btn active px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="layout-grid" class="w-4 h-4"></i> Mesas
         </button>
-        <button onclick="switchTab('kitchen')" id="tab-btn-kitchen" class="pp-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('kitchen')" id="tab-btn-kitchen" class="pp-tab-btn px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="chef-hat" class="w-4 h-4"></i> Cocina &amp; Barra
         </button>
-        <button onclick="switchTab('pos')" id="tab-btn-pos" class="pp-tab-btn cash-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('pos')" id="tab-btn-pos" class="pp-tab-btn cash-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="calculator" class="w-4 h-4"></i> POS Rápido
         </button>
-        <button onclick="switchTab('sales')" id="tab-btn-sales" class="pp-tab-btn cash-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('sales')" id="tab-btn-sales" class="pp-tab-btn cash-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="receipt" class="w-4 h-4"></i> Ventas &amp; Facturas
         </button>
-        <button onclick="switchTab('cash')" id="tab-btn-cash" class="pp-tab-btn cash-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('cash')" id="tab-btn-cash" class="pp-tab-btn cash-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="inbox" class="w-4 h-4"></i> Caja
         </button>
-        <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="pp-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="pp-tab-btn px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="utensils-crossed" class="w-4 h-4"></i> Carta &amp; Stock
         </button>
-        <button onclick="switchTab('finance')" id="tab-btn-finance" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('finance')" id="tab-btn-finance" class="pp-tab-btn admin-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Finanzas
         </button>
-        <button onclick="switchTab('purchases')" id="tab-btn-purchases" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('purchases')" id="tab-btn-purchases" class="pp-tab-btn admin-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="truck" class="w-4 h-4"></i> Compras
         </button>
-        <button onclick="switchTab('expenses')" id="tab-btn-expenses" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('expenses')" id="tab-btn-expenses" class="pp-tab-btn admin-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="wallet" class="w-4 h-4"></i> Gastos
         </button>
-        <button onclick="switchTab('users')" id="tab-btn-users" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('users')" id="tab-btn-users" class="pp-tab-btn admin-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="users" class="w-4 h-4"></i> Usuarios
+        </button>
+        <button onclick="switchTab('waiters')" id="tab-btn-waiters" class="pp-tab-btn admin-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+          <i data-lucide="award" class="w-4 h-4"></i> Meseros &amp; Propinas
+        </button>
+        <button onclick="switchTab('audit')" id="tab-btn-audit" class="pp-tab-btn admin-only px-2.5 2xl:px-3.5 py-2 rounded-xl text-[11px] 2xl:text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Auditoría
         </button>
       </div>
     </nav>
@@ -964,6 +970,189 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== VIEW 11: RENDIMIENTO DE MESEROS & PROPINAS (ADMIN) ==================== -->
+    <section id="view-waiters" class="view-section hidden admin-only space-y-4">
+      <div class="pp-panel border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-lg font-black text-white-adaptive flex items-center gap-2">
+            <i data-lucide="award" class="w-5 h-5 text-amber-500"></i>
+            Rendimiento de Meseros, Ventas y Propinas
+          </h2>
+          <p class="text-xs text-slate-400">Métricas conectadas a órdenes cerradas, desglose de propinas Efectivo vs. Electrónico y control de liquidación.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportWaitersReport()" class="px-3.5 py-2 rounded-xl pp-subpanel border border-emerald-500/35 hover:border-emerald-500 text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5 touch-target">
+            <i data-lucide="download" class="w-4 h-4"></i> Exportar Reporte CSV
+          </button>
+          <button type="button" onclick="loadWaitersPerformance()" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black inline-flex items-center gap-1.5 touch-target">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualizar
+          </button>
+        </div>
+      </div>
+
+      <!-- Date Preset & Custom Range Filters -->
+      <div class="pp-panel border rounded-2xl p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rango de fechas de meseros">
+          <button type="button" onclick="setWaiterPreset('hoy')" data-waiter-preset="hoy" class="pp-waiter-preset px-3.5 py-2 rounded-xl border text-xs font-bold touch-target transition-all">Hoy</button>
+          <button type="button" onclick="setWaiterPreset('semana')" data-waiter-preset="semana" class="pp-waiter-preset px-3.5 py-2 rounded-xl border text-xs font-bold touch-target transition-all">Esta semana</button>
+          <button type="button" onclick="setWaiterPreset('mes')" data-waiter-preset="mes" class="pp-waiter-preset px-3.5 py-2 rounded-xl border text-xs font-bold touch-target transition-all">Este mes</button>
+          <button type="button" onclick="setWaiterPreset('todo')" data-waiter-preset="todo" class="pp-waiter-preset px-3.5 py-2 rounded-xl border text-xs font-bold touch-target transition-all">Todo</button>
+          <button type="button" onclick="setWaiterPreset('personalizado')" data-waiter-preset="personalizado" class="pp-waiter-preset px-3.5 py-2 rounded-xl border text-xs font-bold touch-target transition-all">Personalizado</button>
+        </div>
+        <div id="waiter-custom-dates" class="hidden flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-1.5 text-xs text-slate-400 font-bold">
+            Desde:
+            <input id="waiter-date-from" type="date" class="pp-input px-2.5 py-1.5 rounded-xl border text-xs font-mono min-h-[44px]" />
+          </label>
+          <label class="flex items-center gap-1.5 text-xs text-slate-400 font-bold">
+            Hasta:
+            <input id="waiter-date-to" type="date" class="pp-input px-2.5 py-1.5 rounded-xl border text-xs font-mono min-h-[44px]" />
+          </label>
+          <button type="button" onclick="loadWaitersPerformance()" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black touch-target">Aplicar</button>
+        </div>
+        <div id="waiter-range-label" class="text-[11px] font-mono text-slate-400"></div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div id="waiter-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3"></div>
+
+      <!-- Visual Top 3 & Leaders Ranking -->
+      <div id="waiter-ranking-section" class="space-y-3">
+        <div id="waiter-leaders-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        <div class="pp-panel border rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display font-bold text-sm text-white-adaptive flex items-center gap-1.5">
+              <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i> Podio Top 3 — Participación de Ventas
+            </h3>
+            <span class="text-[11px] text-slate-400">En el período seleccionado</span>
+          </div>
+          <div id="waiter-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Desktop Waiter Performance Table (>= 1200px) -->
+      <div class="pp-desktop-1200-block pp-panel border rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="pp-subpanel border-b border-slate-500/20 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="p-3">Mesero</th>
+                <th class="p-3 text-center">Mesas / Tickets</th>
+                <th class="p-3 text-right">Ventas Netas</th>
+                <th class="p-3 text-right">Ticket Promedio</th>
+                <th class="p-3 text-right">Total Propinas</th>
+                <th class="p-3">Desglose (Efectivo vs. Electrónico)</th>
+                <th class="p-3">Estado Propinas</th>
+                <th class="p-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="waiters-table-body" class="divide-y divide-slate-500/15"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile & Tablet Waiter Performance Cards (< 1200px, Zero Scroll Horizontal) -->
+      <div id="waiters-cards-list" class="pp-compact-1200-only grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+      <!-- Tip Settlement Ledger -->
+      <div class="pp-panel border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-sm text-white-adaptive flex items-center gap-1.5">
+            <i data-lucide="history" class="w-4 h-4 text-cyan-400"></i> Historial Reciente de Liquidaciones de Propinas
+          </h3>
+          <span class="text-[11px] text-slate-400">Trazabilidad de entregas</span>
+        </div>
+        <div id="waiter-settlements-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 12: AUDITORÍA Y TRAZABILIDAD (ADMIN) ==================== -->
+    <section id="view-audit" class="view-section hidden admin-only space-y-4">
+      <div class="pp-panel border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-lg font-black text-white-adaptive flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-5 h-5 text-orange-500"></i>
+            Auditoría y Trazabilidad de Usuarios
+          </h2>
+          <p class="text-xs text-slate-400">Registro en tiempo real de aperturas/cierres de caja, anulaciones con motivo obligatorio, eliminaciones, descuentos y cambios de precios.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportAuditCsv()" class="px-3.5 py-2 rounded-xl pp-subpanel border border-emerald-500/35 hover:border-emerald-500 text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5 touch-target">
+            <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
+          </button>
+          <button type="button" onclick="loadAuditLogs()" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black inline-flex items-center gap-1.5 touch-target">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualizar
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div id="audit-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
+
+      <!-- Multi-criteria Filter Bar -->
+      <div class="pp-panel border rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 items-end">
+        <div>
+          <label for="audit-date-from" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Desde</label>
+          <input id="audit-date-from" type="date" onchange="loadAuditLogs()" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono min-h-[44px]" />
+        </div>
+        <div>
+          <label for="audit-date-to" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Hasta</label>
+          <input id="audit-date-to" type="date" onchange="loadAuditLogs()" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono min-h-[44px]" />
+        </div>
+        <div>
+          <label for="audit-user-filter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Usuario</label>
+          <select id="audit-user-filter" onchange="loadAuditLogs()" class="pp-input w-full pl-3 pr-7 py-2 rounded-xl border text-xs font-bold min-h-[44px] truncate">
+            <option value="todos">Todos los usuarios</option>
+          </select>
+        </div>
+        <div>
+          <label for="audit-event-filter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tipo de Evento</label>
+          <select id="audit-event-filter" onchange="loadAuditLogs()" class="pp-input w-full pl-3 pr-7 py-2 rounded-xl border text-xs font-bold min-h-[44px] truncate">
+            <option value="todos">Todos los eventos</option>
+            <option value="APERTURA">Apertura de caja</option>
+            <option value="CIERRE">Cierre / Arqueo de caja</option>
+            <option value="ANULACION">Anulación de cuentas / ventas</option>
+            <option value="ELIMINACION">Eliminación de ítems / productos</option>
+            <option value="DESCUENTO">Descuentos manuales</option>
+            <option value="PRECIO">Cambios de precios</option>
+            <option value="CAJA">Movimientos de caja</option>
+            <option value="PROPINAS">Liquidación de propinas</option>
+            <option value="SEGURIDAD">Accesos y usuarios</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2 lg:col-span-2 xl:col-span-2 flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <label for="audit-search" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Buscador rápido</label>
+            <input id="audit-search" type="text" oninput="scheduleAuditSearch()" placeholder="Mesa, ticket, motivo, producto..."
+              class="pp-input w-full px-3 py-2 rounded-xl border text-xs min-h-[44px]" />
+          </div>
+          <button type="button" onclick="resetAuditFilters()" title="Limpiar filtros" class="mt-5 px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold hover:border-orange-400/50 touch-target shrink-0">Limpiar</button>
+        </div>
+      </div>
+
+      <!-- Desktop Structured Table (>= 1200px) -->
+      <div class="pp-desktop-1200-block pp-panel border rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="pp-subpanel border-b border-slate-500/20 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="p-3">Fecha / Hora</th>
+                <th class="p-3">Evento</th>
+                <th class="p-3">Usuario / Rol</th>
+                <th class="p-3">Cuenta / Ref</th>
+                <th class="p-3 text-right">Monto</th>
+                <th class="p-3">Motivo, Arqueo &amp; Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body" class="divide-y divide-slate-500/15"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile & Tablet Structured Cards (< 1200px, Zero Horizontal Scroll) -->
+      <div id="audit-cards-list" class="pp-compact-1200-only grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
   </main>
 
   <!-- ================= GLOBAL FOOTER ================= -->
@@ -1073,6 +1262,16 @@
             class="pp-mobile-nav-item admin-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
             <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
             <span class="text-xs font-extrabold truncate flex-1">Usuarios</span>
+          </button>
+          <button type="button" onclick="selectMobileNavTab('waiters')" data-tab="waiters"
+            class="pp-mobile-nav-item admin-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
+            <i data-lucide="award" class="w-4 h-4 shrink-0"></i>
+            <span class="text-xs font-extrabold truncate flex-1">Meseros &amp; Propinas</span>
+          </button>
+          <button type="button" onclick="selectMobileNavTab('audit')" data-tab="audit"
+            class="pp-mobile-nav-item admin-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+            <span class="text-xs font-extrabold truncate flex-1">Auditoría y Logs</span>
           </button>
         </div>
 
@@ -1788,17 +1987,47 @@
           <input id="prod-available" type="checkbox" checked class="accent-emerald-500" /> Disponible en carta
         </label>
       </div>
-      <div class="flex items-center gap-3">
-        <img id="prod-img-preview" src="" alt="" class="hidden w-12 h-12 rounded-xl object-cover border" />
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-[11px] font-bold text-slate-400">Imagen del Producto / Plato</label>
+          <span id="prod-img-meta" class="text-[10px] font-bold text-slate-400">JPG, PNG o WEBP • Máx. 5 MB</span>
+        </div>
         <input id="prod-image-url" type="hidden" />
-        <label class="px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold cursor-pointer">
-          📷 Subir Foto
-          <input type="file" accept="image/*" capture="environment" onchange="uploadProductImage(this)" class="hidden" />
-        </label>
+        <input id="prod-image-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="uploadProductImage(this)" class="hidden" />
+        <div id="prod-img-dropzone"
+          ondragover="handleProductImageDragOver(event)"
+          ondragleave="handleProductImageDragLeave(event)"
+          ondrop="handleProductImageDrop(event)"
+          onclick="if (!event.target.closest('button')) document.getElementById('prod-image-file-input').click()"
+          class="pp-dropzone pp-subpanel border border-dashed border-slate-500/35 hover:border-orange-500/60 rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-3 cursor-pointer">
+          <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-500/25 bg-gradient-to-br from-orange-500/15 to-cyan-500/15 flex items-center justify-center shrink-0">
+            <img id="prod-img-preview" src="" alt="Vista previa del producto" class="hidden w-full h-full object-cover" />
+            <div id="prod-img-placeholder" class="flex flex-col items-center justify-center text-center p-1 text-slate-400">
+              <i data-lucide="image-plus" class="w-6 h-6 text-orange-400 mb-0.5"></i>
+              <span class="text-[9px] font-bold leading-tight">Sin foto</span>
+            </div>
+          </div>
+          <div class="flex-1 min-w-0 text-center sm:text-left space-y-2">
+            <p class="text-[11px] text-slate-400 leading-snug">
+              <span class="font-bold text-white-adaptive">Arrastra una imagen aquí</span> o haz clic para seleccionarla desde tu equipo.
+            </p>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <button type="button" onclick="event.stopPropagation(); document.getElementById('prod-image-file-input').click()"
+                class="px-3 py-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 text-orange-600 dark:text-orange-300 border border-orange-500/35 text-xs font-bold inline-flex items-center gap-1.5 min-h-[38px]">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span id="prod-img-upload-label">Subir foto</span>
+              </button>
+              <button id="prod-img-delete-btn" type="button" onclick="event.stopPropagation(); deleteProductImage()"
+                class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/35 text-xs font-bold inline-flex items-center gap-1.5 min-h-[38px]">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar imagen
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-black">Guardar en Carta</button>
+        <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl pp-subpanel border text-xs font-bold touch-target">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-black touch-target">Guardar en Carta</button>
       </div>
     </form>
   </div>
@@ -1924,22 +2153,58 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: AUDITORÍA ================= -->
-  <div id="modal-audit" class="hidden fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="pp-panel border rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="p-4 border-b border-slate-500/15 flex items-center justify-between">
-        <h3 class="font-display font-bold text-base">Bitácora de Auditoría</h3>
-        <button onclick="document.getElementById('modal-audit').classList.add('hidden')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- ================= MODAL: LIQUIDAR PROPINAS DE MESERO ================= -->
+  <div id="modal-tip-settlement" onclick="if (event.target === this) closeTipSettlementModal()" role="dialog" aria-modal="true" aria-labelledby="tip-settle-title"
+    class="hidden fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitTipSettlement(event)" class="pp-panel border border-slate-500/25 rounded-3xl w-full max-w-md p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="tip-settle-title" class="font-display font-black text-base text-white-adaptive">Liquidar y Entregar Propinas</h3>
+          <p id="tip-settle-waiter-subtitle" class="text-xs font-bold text-orange-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeTipSettlementModal()" aria-label="Cerrar liquidación" class="p-1.5 rounded-xl pp-subpanel border text-slate-400 hover:text-white touch-target">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
-      <div class="overflow-y-auto p-3 flex-1">
-        <table class="w-full text-left text-xs">
-          <thead class="pp-subpanel text-[11px] uppercase text-slate-400">
-            <tr><th class="p-2">Fecha</th><th class="p-2">Usuario</th><th class="p-2">Acción</th><th class="p-2">Módulo</th><th class="p-2">Detalle</th></tr>
-          </thead>
-          <tbody id="audit-body" class="divide-y divide-slate-500/15"></tbody>
-        </table>
+
+      <input type="hidden" id="tip-settle-waiter-id" />
+      <input type="hidden" id="tip-settle-waiter-name" />
+
+      <div class="pp-subpanel border border-slate-500/20 rounded-2xl p-3.5 grid grid-cols-3 gap-2 text-center">
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Efectivo</div>
+          <div id="tip-settle-cash" class="font-mono font-black text-xs text-emerald-500 mt-0.5">$0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Electrónico</div>
+          <div id="tip-settle-elec" class="font-mono font-black text-xs text-cyan-400 mt-0.5">$0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Total Pendiente</div>
+          <div id="tip-settle-total" class="font-mono font-black text-sm text-orange-400 mt-0.5">$0</div>
+        </div>
       </div>
-    </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label for="tip-settle-method" class="block text-[11px] font-bold text-slate-400 mb-1">Método de Entrega</label>
+          <select id="tip-settle-method" class="pp-input w-full px-3 py-2.5 rounded-xl border text-xs font-bold min-h-[44px]">
+            <option value="Efectivo / Caja">💵 Efectivo desde Caja</option>
+            <option value="Transferencia / Nequi">📱 Transferencia / Nequi</option>
+            <option value="Nómina / Corte Semanal">🧾 Incluido en Corte / Nómina</option>
+          </select>
+        </div>
+        <div>
+          <label for="tip-settle-notes" class="block text-[11px] font-bold text-slate-400 mb-1">Observaciones (opcional)</label>
+          <input id="tip-settle-notes" type="text" placeholder="Ej. Entrega completa cierre turno playa" class="pp-input w-full px-3 py-2.5 rounded-xl border text-xs min-h-[44px]" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeTipSettlementModal()" class="px-4 py-2.5 rounded-xl pp-subpanel border text-xs font-bold touch-target">Cancelar</button>
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-500/20 touch-target">Confirmar Entrega</button>
+      </div>
+    </form>
   </div>
 
   <!-- ================= MODAL: MANUAL OPERATIVO COMPLETO ================= -->
@@ -2632,8 +2897,25 @@
       finance: 'Finanzas',
       purchases: 'Compras',
       expenses: 'Gastos',
-      users: 'Usuarios'
+      users: 'Usuarios',
+      waiters: 'Meseros & Propinas',
+      audit: 'Auditoría'
     };
+
+    const ADMIN_ONLY_TABS = new Set(['finance', 'purchases', 'expenses', 'users', 'waiters', 'audit']);
+
+    function renderProductThumb(p, sizeClass = 'w-11 h-11 rounded-xl') {
+      const icon = p?.prep_station === 'Barra' ? '🍹' : '🍽️';
+      if (p?.image_url) {
+        return `<div class="${sizeClass} relative shrink-0 overflow-hidden bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-slate-500/20 flex items-center justify-center text-sm">
+          <span>${icon}</span>
+          <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name || '')}" loading="lazy"
+            onerror="this.remove()"
+            class="absolute inset-0 w-full h-full object-cover" />
+        </div>`;
+      }
+      return `<div class="${sizeClass} bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-orange-500/20 flex items-center justify-center shrink-0 text-sm">${icon}</div>`;
+    }
 
     function syncMobileNavState(tab) {
       const currentLabel = document.getElementById('nav-mobile-current-label');
@@ -2677,6 +2959,10 @@
     }
 
     function switchTab(tab) {
+      if (ADMIN_ONLY_TABS.has(tab) && currentUser?.role !== 'superadmin') {
+        showToast('Sección exclusiva para el rol Administrador', 'error');
+        return;
+      }
       activeTab = tab;
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(`view-${tab}`);
@@ -2715,6 +3001,8 @@
       else if (tab === 'purchases') loadPurchases();
       else if (tab === 'expenses') loadExpenses();
       else if (tab === 'users') loadUsers();
+      else if (tab === 'waiters') loadWaitersPerformance();
+      else if (tab === 'audit') initAuditView();
 
       lucide.createIcons();
     }
@@ -3248,6 +3536,11 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      const tipSettleModal = document.getElementById('modal-tip-settlement');
+      if (tipSettleModal && !tipSettleModal.classList.contains('hidden')) {
+        closeTipSettlementModal();
+        return;
+      }
       const confirmModal = document.getElementById('modal-confirm');
       if (confirmModal && !confirmModal.classList.contains('hidden')) {
         resolveConfirmModal(false);
@@ -3303,10 +3596,7 @@
         return `
           <div class="pp-subpanel border ${unavailable ? 'opacity-50' : 'hover:border-orange-500/50'} rounded-xl p-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-500/20" />` : `
-                <div class="w-11 h-11 rounded-lg bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-orange-500/20 flex items-center justify-center shrink-0 text-sm">
-                  ${p.prep_station === 'Barra' ? '🍹' : '🍽️'}
-                </div>`}
+              ${renderProductThumb(p, 'w-11 h-11 rounded-lg')}
               <div class="min-w-0">
                 <div class="font-bold text-xs text-white-adaptive truncate">${escapeHtml(p.name)}</div>
                 <div class="text-[10px] text-slate-400 truncate">${stationIcon} ${p.track_stock ? `• Stock ${p.stock_current}` : ''}</div>
@@ -3624,11 +3914,13 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    async function updateTableItemStatus(itemId, status) {
+    async function updateTableItemStatus(itemId, status, reason = null) {
       try {
+        const bodyPayload = { prep_status: status };
+        if (reason !== null && reason !== undefined) bodyPayload.reason = reason;
         await apiFetch(`/table-items/${itemId}/status`, {
           method: 'PUT',
-          body: JSON.stringify({ prep_status: status })
+          body: JSON.stringify(bodyPayload)
         });
         await refreshActiveTableOrder();
         return true;
@@ -3640,20 +3932,26 @@
 
     async function cancelSingleTableItem(itemId) {
       const it = (activeTableData?.order?.items || []).find(x => x.id === itemId);
-      const { confirmed } = await showConfirmModal({
-        title: 'Cancelar ítem de comanda',
-        message: '¿Estás seguro de cancelar este producto del pedido? Si maneja inventario, se devolverá al stock.',
+      const { confirmed, value } = await showConfirmModal({
+        title: 'Anular ítem de comanda',
+        message: '¿Estás seguro de eliminar o anular este producto del pedido? Si maneja inventario, se devolverá al stock.',
         targetName: it ? `${it.quantity}x ${it.product_name}` : `Ítem #${itemId}`,
         confirmText: 'Confirmar / Anular',
         cancelText: 'Cancelar',
         variant: 'danger',
-        icon: 'trash-2'
+        icon: 'trash-2',
+        showInput: true,
+        inputLabel: 'Motivo obligatorio de anulación / eliminación',
+        inputValue: '',
+        inputPlaceholder: 'Ej. Cliente cambió de plato o error de comanda',
+        inputRequired: true,
+        inputMinLength: 3
       });
       if (!confirmed) return;
-      const ok = await updateTableItemStatus(itemId, 'CANCELADO');
+      const ok = await updateTableItemStatus(itemId, 'CANCELADO', value);
       if (ok) {
         await loadProducts();
-        showToast('Ítem cancelado y devuelto a stock si aplica', 'info');
+        showToast('Ítem anulado, registrado en auditoría y devuelto a stock si aplica', 'info');
       }
     }
 
@@ -3768,23 +4066,24 @@
       const tbl = activeTableData.table;
       const { confirmed, value } = await showConfirmModal({
         title: 'Anular cuenta de mesa',
-        message: '¿Estás seguro de anular toda la cuenta activa de esta mesa? Esta acción revertirá las unidades de barra si aplica.',
+        message: '¿Estás seguro de anular toda la cuenta activa de esta mesa? Esta acción revertirá las unidades de barra si aplica y quedará registrada en auditoría.',
         targetName: tbl ? `${tbl.code} — ${tbl.name}` : '',
         confirmText: 'Confirmar / Anular',
         cancelText: 'Cancelar',
         variant: 'danger',
         icon: 'ban',
         showInput: true,
-        inputLabel: 'Motivo de anulación completa',
-        inputValue: 'Anulado a solicitud de gerencia',
-        inputPlaceholder: 'Ej. Error de digitación o cortesía',
-        inputRequired: true
+        inputLabel: 'Motivo obligatorio de anulación completa',
+        inputValue: '',
+        inputPlaceholder: 'Ej. Error de digitación, cliente se retiró o cortesía',
+        inputRequired: true,
+        inputMinLength: 4
       });
       if (!confirmed) return;
       try {
         const res = await apiFetch(`/tables/${tbl.id}/cancel-order`, {
           method: 'POST',
-          body: JSON.stringify({ reason: value || 'Anulado a solicitud de gerencia' })
+          body: JSON.stringify({ reason: value })
         });
         showToast(res.message, 'warning');
         closeTableOrderModal();
@@ -4736,10 +5035,7 @@
           <div onclick="${unavail ? '' : `addToPOSCart(${p.id})`}"
             class="pp-subpanel border ${unavail ? 'opacity-50 cursor-not-allowed' : (inCart ? 'border-orange-500/55 ring-1 ring-orange-500/25 cursor-pointer' : 'hover:border-orange-500/50 cursor-pointer')} rounded-xl p-2.5 flex items-center justify-between gap-2.5 transition-all">
             <div class="flex items-center gap-2.5 min-w-0">
-              ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-500/20" />` : `
-                <div class="w-11 h-11 rounded-lg bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-orange-500/20 flex items-center justify-center shrink-0 text-sm">
-                  ${p.prep_station === 'Barra' ? '🍹' : '🍽️'}
-                </div>`}
+              ${renderProductThumb(p, 'w-11 h-11 rounded-lg')}
               <div class="min-w-0">
                 <div class="font-bold text-xs text-white-adaptive truncate">${escapeHtml(p.name)}</div>
                 <div class="text-[10px] text-slate-400 truncate">${stationIcon} ${p.track_stock ? `• Stock ${p.stock_current}` : ''}</div>
@@ -5114,20 +5410,21 @@
       const s = allSales.find(x => x.id === saleId);
       const { confirmed, value } = await showConfirmModal({
         title: 'Anular venta',
-        message: '¿Estás seguro de anular y devolver esta venta? Se restaurará el inventario de los productos vinculados.',
+        message: '¿Estás seguro de anular y devolver esta venta? Se restaurará el inventario de los productos vinculados y se registrará en auditoría.',
         targetName: s ? `Ticket #${s.ticket_no} • ${formatCOP(s.total_sale)}` : `Venta #${saleId}`,
         confirmText: 'Confirmar / Anular',
         cancelText: 'Cancelar',
         variant: 'danger',
         icon: 'rotate-ccw',
         showInput: true,
-        inputLabel: 'Motivo de devolución / anulación',
-        inputValue: 'Error en cobro',
-        inputPlaceholder: 'Ej: Error en cobro',
-        inputRequired: true
+        inputLabel: 'Motivo obligatorio de devolución / anulación',
+        inputValue: '',
+        inputPlaceholder: 'Ej: Error en cobro o devolución solicitada',
+        inputRequired: true,
+        inputMinLength: 4
       });
       if (!confirmed) return;
-      const reason = value || 'Error en cobro';
+      const reason = value;
       try {
         const res = await apiFetch(`/sales/${saleId}/refund`, {
           method: 'POST',
@@ -5459,9 +5756,7 @@
         <tr class="hover:bg-slate-500/5 transition-colors">
           <td class="p-3 inv-cell-product" data-label="Producto">
             <div class="flex items-center gap-2.5 min-w-0">
-              ${p.image_url
-                ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-10 h-10 rounded-xl object-cover border border-slate-500/20 shrink-0" />`
-                : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-orange-500/20 flex items-center justify-center shrink-0 text-sm">${p.prep_station === 'Barra' ? '🍹' : '🍽️'}</div>`}
+              ${renderProductThumb(p, 'w-10 h-10 rounded-xl')}
               <div class="min-w-0">
                 <div class="font-bold text-sm sm:text-xs text-white-adaptive leading-snug">${escapeHtml(p.name)}</div>
                 <div class="inv-prod-sub text-[10px] font-mono text-slate-400">${escapeHtml(p.code)} • ${escapeHtml(p.presentation)}</div>
@@ -5497,8 +5792,43 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    function openProductModal(id = null) {
+    let prodTempUploadedUrl = '';
+    const ALLOWED_IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+    const ALLOWED_IMG_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+    const MAX_PRODUCT_IMG_BYTES = 5 * 1024 * 1024;
+
+    function syncProductImageUI(url) {
+      const cleanUrl = (url || '').trim();
+      const urlInput = document.getElementById('prod-image-url');
       const preview = document.getElementById('prod-img-preview');
+      const placeholder = document.getElementById('prod-img-placeholder');
+      const delBtn = document.getElementById('prod-img-delete-btn');
+      const uploadLabel = document.getElementById('prod-img-upload-label');
+      const metaEl = document.getElementById('prod-img-meta');
+      if (urlInput) urlInput.value = cleanUrl;
+
+      if (cleanUrl) {
+        preview.src = cleanUrl;
+        preview.classList.remove('hidden');
+        placeholder?.classList.add('hidden');
+        delBtn?.classList.remove('hidden');
+        if (uploadLabel) uploadLabel.textContent = 'Reemplazar foto';
+        if (metaEl) metaEl.textContent = 'JPG, PNG o WEBP • Foto cargada';
+      } else {
+        preview.removeAttribute('src');
+        preview.classList.add('hidden');
+        placeholder?.classList.remove('hidden');
+        delBtn?.classList.add('hidden');
+        if (uploadLabel) uploadLabel.textContent = 'Subir foto';
+        if (metaEl) metaEl.textContent = 'JPG, PNG o WEBP • Máx. 5 MB';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openProductModal(id = null) {
+      prodTempUploadedUrl = '';
+      const fileInp = document.getElementById('prod-image-file-input');
+      if (fileInp) fileInp.value = '';
       if (id) {
         const p = allProducts.find(x => x.id === id);
         if (!p) return;
@@ -5517,9 +5847,7 @@
         document.getElementById('prod-min').value = p.stock_min;
         document.getElementById('prod-track-stock').checked = p.track_stock === 1;
         document.getElementById('prod-available').checked = p.is_available === 1;
-        document.getElementById('prod-image-url').value = p.image_url || '';
-        if (p.image_url) { preview.src = p.image_url; preview.classList.remove('hidden'); }
-        else preview.classList.add('hidden');
+        syncProductImageUI(p.image_url || '');
       } else {
         document.getElementById('prod-modal-title').textContent = 'Nuevo Plato o Bebida';
         document.getElementById('prod-id').value = '';
@@ -5533,25 +5861,111 @@
         document.getElementById('prod-min').value = 6;
         document.getElementById('prod-track-stock').checked = false;
         document.getElementById('prod-available').checked = true;
-        document.getElementById('prod-image-url').value = '';
-        preview.classList.add('hidden');
+        syncProductImageUI('');
       }
       document.getElementById('modal-product').classList.remove('hidden');
+      lucide.createIcons();
     }
-    function closeProductModal() { document.getElementById('modal-product').classList.add('hidden'); }
+
+    function cleanupTempProductUpload(urlToDelete) {
+      if (!urlToDelete || !urlToDelete.startsWith('/uploads/')) return;
+      apiFetch(`/upload-image?url=${encodeURIComponent(urlToDelete)}`, { method: 'DELETE' }).catch(() => {});
+    }
+
+    function closeProductModal(discardTemp = true) {
+      document.getElementById('modal-product').classList.add('hidden');
+      document.getElementById('prod-img-dropzone')?.classList.remove('pp-dropzone-active');
+      if (discardTemp && prodTempUploadedUrl) {
+        cleanupTempProductUpload(prodTempUploadedUrl);
+      }
+      prodTempUploadedUrl = '';
+    }
+
+    function handleProductImageDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('prod-img-dropzone')?.classList.add('pp-dropzone-active');
+    }
+
+    function handleProductImageDragLeave(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('prod-img-dropzone')?.classList.remove('pp-dropzone-active');
+    }
+
+    function handleProductImageDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('prod-img-dropzone')?.classList.remove('pp-dropzone-active');
+      const files = e.dataTransfer?.files;
+      if (files && files[0]) uploadProductImageFile(files[0]);
+    }
 
     async function uploadProductImage(input) {
       if (!input.files || !input.files[0]) return;
+      await uploadProductImageFile(input.files[0]);
+      input.value = '';
+    }
+
+    async function uploadProductImageFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!ALLOWED_IMG_EXTS.includes(ext) && !ALLOWED_IMG_MIMES.includes(file.type)) {
+        showToast('Formato no permitido. Usa únicamente imágenes JPG, PNG o WEBP.', 'error');
+        return;
+      }
+      if (file.size <= 0) {
+        showToast('El archivo de imagen está vacío.', 'error');
+        return;
+      }
+      if (file.size > MAX_PRODUCT_IMG_BYTES) {
+        showToast('La imagen supera el peso máximo permitido de 5 MB.', 'error');
+        return;
+      }
       const fd = new FormData();
-      fd.append('file', input.files[0]);
+      fd.append('file', file);
       try {
+        const prevTemp = prodTempUploadedUrl;
         const res = await apiFetch('/upload-image', { method: 'POST', body: fd });
-        document.getElementById('prod-image-url').value = res.url;
-        const preview = document.getElementById('prod-img-preview');
-        preview.src = res.url;
-        preview.classList.remove('hidden');
-        showToast('Imagen subida correctamente', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+        prodTempUploadedUrl = res.url;
+        if (prevTemp && prevTemp !== res.url) cleanupTempProductUpload(prevTemp);
+        syncProductImageUI(res.url);
+        showToast('Imagen cargada. Pulsa "Guardar en Carta" para aplicarla.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteProductImage() {
+      const id = document.getElementById('prod-id').value;
+      const prodName = document.getElementById('prod-name').value.trim() || 'Este producto';
+      const currentUrl = document.getElementById('prod-image-url').value.trim();
+      if (!currentUrl) return;
+
+      const { confirmed } = await showConfirmModal({
+        title: 'Eliminar imagen del producto',
+        message: 'Se quitará la imagen en la carta/POS y se eliminará el archivo del servidor de forma permanente.',
+        targetName: prodName,
+        confirmText: 'Sí, eliminar imagen',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'trash-2'
+      });
+      if (!confirmed) return;
+
+      try {
+        if (prodTempUploadedUrl) {
+          cleanupTempProductUpload(prodTempUploadedUrl);
+          prodTempUploadedUrl = '';
+        }
+        if (id) {
+          await apiFetch(`/products/${id}/image`, { method: 'DELETE' });
+          await loadProducts();
+        }
+        syncProductImageUI('');
+        showToast('Imagen eliminada correctamente', 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     async function submitProductForm(e) {
@@ -5570,12 +5984,12 @@
         stock_min: Number(document.getElementById('prod-min').value) || 6,
         track_stock: document.getElementById('prod-track-stock').checked ? 1 : 0,
         is_available: document.getElementById('prod-available').checked ? 1 : 0,
-        image_url: document.getElementById('prod-image-url').value || null
+        image_url: document.getElementById('prod-image-url').value.trim() || ''
       };
       try {
         if (id) await apiFetch(`/products/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
         else await apiFetch('/products', { method: 'POST', body: JSON.stringify(payload) });
-        closeProductModal();
+        closeProductModal(false);
         await loadProducts();
         showToast('Carta actualizada', 'success');
       } catch (err) { showToast(err.message, 'error'); }
@@ -5910,18 +6324,547 @@
       document.getElementById('modal-wifi').classList.remove('hidden');
     }
 
-    async function openAuditModal() {
-      const logs = await apiFetch('/audit-logs');
-      document.getElementById('audit-body').innerHTML = logs.map(l => `
-        <tr>
-          <td class="p-2 text-slate-400 whitespace-nowrap">${escapeHtml(l.timestamp || l.log_date || '')}</td>
-          <td class="p-2 font-bold">${escapeHtml(l.username)}</td>
-          <td class="p-2 font-mono text-cyan-400">${escapeHtml(l.action)}</td>
-          <td class="p-2">${escapeHtml(l.module)}</td>
-          <td class="p-2">${escapeHtml(l.details)}</td>
-        </tr>
-      `).join('');
-      document.getElementById('modal-audit').classList.remove('hidden');
+    // ---------------- VIEW 11: WAITERS PERFORMANCE & TIPS ----------------
+    let waiterPreset = 'hoy';
+    let lastWaiterPerfData = null;
+
+    function syncWaiterPresetButtons() {
+      document.querySelectorAll('.pp-waiter-preset').forEach(btn => {
+        const active = btn.getAttribute('data-waiter-preset') === waiterPreset;
+        btn.className = active
+          ? 'pp-waiter-preset px-3.5 py-2 rounded-xl border border-orange-500 bg-orange-500 text-white text-xs font-black shadow-md shadow-orange-500/20 touch-target transition-all'
+          : 'pp-waiter-preset px-3.5 py-2 rounded-xl border pp-subpanel text-xs font-bold hover:border-orange-500/50 touch-target transition-all';
+      });
+      const customBox = document.getElementById('waiter-custom-dates');
+      if (customBox) customBox.classList.toggle('hidden', waiterPreset !== 'personalizado');
+    }
+
+    function setWaiterPreset(preset) {
+      waiterPreset = preset || 'hoy';
+      syncWaiterPresetButtons();
+      if (waiterPreset !== 'personalizado') {
+        loadWaitersPerformance();
+      } else {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const fEl = document.getElementById('waiter-date-from');
+        const tEl = document.getElementById('waiter-date-to');
+        if (fEl && !fEl.value) fEl.value = todayStr;
+        if (tEl && !tEl.value) tEl.value = todayStr;
+        loadWaitersPerformance();
+      }
+    }
+
+    async function loadWaitersPerformance() {
+      if (currentUser?.role !== 'superadmin') return;
+      syncWaiterPresetButtons();
+      const params = new URLSearchParams({ preset: waiterPreset });
+      if (waiterPreset === 'personalizado') {
+        const df = document.getElementById('waiter-date-from')?.value || '';
+        const dt = document.getElementById('waiter-date-to')?.value || '';
+        if (df) params.set('date_from', df);
+        if (dt) params.set('date_to', dt);
+      }
+      try {
+        const data = await apiFetch(`/waiters/performance?${params.toString()}`);
+        lastWaiterPerfData = data;
+        renderWaiterPerformanceView(data);
+      } catch (err) {
+        showToast(err.message || 'Error al cargar rendimiento de meseros', 'error');
+      }
+    }
+
+    function getTipStatusBadge(status, pendingAmt, deliveredAmt) {
+      if (status === 'ENTREGADA') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">✅ Entregada (${formatCOP(deliveredAmt)})</span>`;
+      }
+      if (status === 'PARCIAL') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35">⏳ Parcial (Pend: ${formatCOP(pendingAmt)})</span>`;
+      }
+      if (status === 'PENDIENTE') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-500/35">🕒 Pendiente (${formatCOP(pendingAmt)})</span>`;
+      }
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold pp-subpanel border text-slate-400">Sin propinas</span>`;
+    }
+
+    function renderWaiterPerformanceView(data) {
+      const s = data.summary || {};
+      const leaders = data.leaders || {};
+      const waiters = data.waiters || [];
+
+      const rangeEl = document.getElementById('waiter-range-label');
+      if (rangeEl) {
+        rangeEl.textContent = (data.date_from || data.date_to)
+          ? `Período: ${data.date_from || '...'} al ${data.date_to || '...'}`
+          : 'Período: Histórico completo';
+      }
+
+      document.getElementById('waiter-kpis').innerHTML = `
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Ventas Netas Mesas</div><div class="font-mono font-black text-base sm:text-lg text-orange-500 mt-1">${formatCOP(s.total_sales || 0)}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Mesas / Cuentas</div><div class="font-mono font-black text-base sm:text-lg text-white-adaptive mt-1">${s.total_tables_served || 0} <span class="text-[11px] text-slate-400 font-semibold">(${s.total_tickets || 0} tks)</span></div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Total Propinas</div><div class="font-mono font-black text-base sm:text-lg text-cyan-500 mt-1">${formatCOP(s.total_tips || 0)}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">💵 Propina Efectivo</div><div class="font-mono font-black text-base sm:text-lg text-emerald-500 mt-1">${formatCOP(s.tips_cash || 0)}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">💳 Propina Electrónica</div><div class="font-mono font-black text-base sm:text-lg text-indigo-400 mt-1">${formatCOP(s.tips_electronic || 0)}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">⏳ Pendiente Entrega</div><div class="font-mono font-black text-base sm:text-lg text-amber-500 mt-1">${formatCOP(s.tips_pending || 0)}</div><div class="text-[10px] text-emerald-500 font-bold">Entregada: ${formatCOP(s.tips_delivered || 0)}</div></div>
+      `;
+
+      const renderLeaderCard = (title, badge, icon, accentCls, w, mainVal, subText) => {
+        if (!w || (w.tables_served === 0 && w.tips_total === 0 && w.total_sales === 0)) {
+          return `
+            <div class="pp-panel border rounded-2xl p-4 opacity-75">
+              <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">${badge}</div>
+              <div class="font-display font-black text-sm text-white-adaptive mt-1">${title}</div>
+              <div class="text-xs text-slate-400 mt-2">Sin movimientos en este período</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="pp-panel border ${accentCls} rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[10px] font-black uppercase tracking-wider text-amber-500">${badge}</div>
+              <div class="font-display font-black text-base text-white-adaptive truncate mt-0.5">${escapeHtml(w.waiter_name)}</div>
+              <div class="text-[11px] text-slate-400 truncate">${title}</div>
+              <div class="font-mono font-black text-lg text-orange-500 mt-1">${mainVal}</div>
+              <div class="text-[10px] text-slate-400 font-semibold">${subText}</div>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-500 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <i data-lucide="${icon}" class="w-5 h-5"></i>
+            </div>
+          </div>
+        `;
+      };
+
+      document.getElementById('waiter-leaders-cards').innerHTML = [
+        renderLeaderCard(
+          'Mayor Volumen de Ventas',
+          '🏆 Líder Ventas',
+          'trending-up',
+          'border-orange-500/35',
+          leaders.top_sales,
+          leaders.top_sales ? formatCOP(leaders.top_sales.total_sales) : '$0',
+          leaders.top_sales ? `${leaders.top_sales.tables_served} mesas • ${leaders.top_sales.tickets_count} tickets` : ''
+        ),
+        renderLeaderCard(
+          'Ticket Promedio Más Alto',
+          '🎯 Líder Ticket Prom.',
+          'target',
+          'border-cyan-500/35',
+          leaders.top_avg_ticket,
+          leaders.top_avg_ticket ? formatCOP(leaders.top_avg_ticket.avg_ticket) : '$0',
+          leaders.top_avg_ticket ? `En ${leaders.top_avg_ticket.tables_served} mesa(s)` : ''
+        ),
+        renderLeaderCard(
+          'Mayor Recaudación de Propinas',
+          '🪙 Líder Propinas',
+          'coins',
+          'border-emerald-500/35',
+          leaders.top_tips,
+          leaders.top_tips ? formatCOP(leaders.top_tips.tips_total) : '$0',
+          leaders.top_tips ? `💵 ${formatCOP(leaders.top_tips.tips_cash)} • 💳 ${formatCOP(leaders.top_tips.tips_electronic)}` : ''
+        )
+      ].join('');
+
+      const podium = leaders.podium || [];
+      const maxSales = podium.length ? Math.max(...podium.map(x => x.total_sales), 1) : 1;
+      const medals = ['🥇 #1', '🥈 #2', '🥉 #3'];
+      const medalStyles = [
+        'border-amber-500/45 bg-amber-500/10',
+        'border-slate-400/35 bg-slate-500/10',
+        'border-orange-700/35 bg-orange-900/10'
+      ];
+      const podiumEl = document.getElementById('waiter-podium');
+      if (!podium.length) {
+        podiumEl.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-4">Aún no hay ventas cerradas asignadas a meseros en este rango.</div>`;
+      } else {
+        podiumEl.innerHTML = podium.map((w, idx) => {
+          const pct = Math.min(100, Math.max(6, Math.round((w.total_sales / maxSales) * 100)));
+          return `
+            <div class="pp-subpanel border ${medalStyles[idx] || ''} rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-amber-500">${medals[idx] || `#${idx + 1}`}</span>
+                <span class="text-[11px] font-mono text-slate-400">${w.tables_served} mesas</span>
+              </div>
+              <div class="font-display font-black text-sm text-white-adaptive truncate">${escapeHtml(w.waiter_name)}</div>
+              <div class="w-full h-2 rounded-full bg-slate-500/20 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span class="font-black text-orange-500">${formatCOP(w.total_sales)}</span>
+                <span class="text-cyan-500 font-bold">Prop: ${formatCOP(w.tips_total)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tbody = document.getElementById('waiters-table-body');
+      const cardsEl = document.getElementById('waiters-cards-list');
+      if (!waiters.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-xs text-slate-400">No hay meseros registrados ni actividad en el período.</td></tr>`;
+        cardsEl.innerHTML = `<div class="col-span-full pp-panel border rounded-2xl p-6 text-center text-xs text-slate-400">No hay meseros registrados ni actividad en el período.</div>`;
+      } else {
+        tbody.innerHTML = waiters.map(w => {
+          const badge = getTipStatusBadge(w.tip_status_summary, w.tips_pending, w.tips_delivered);
+          const safeNameAttr = escapeHtml(w.waiter_name).replace(/'/g, '&#39;');
+          return `
+            <tr class="hover:bg-slate-500/5 transition-colors">
+              <td class="p-3">
+                <div class="font-bold text-white-adaptive">${escapeHtml(w.waiter_name)}</div>
+                <div class="text-[10px] font-mono text-slate-400">${w.username ? '@' + escapeHtml(w.username) : escapeHtml(w.role)}</div>
+              </td>
+              <td class="p-3 text-center font-mono font-bold">${w.tables_served} <span class="text-[10px] text-slate-400">(${w.tickets_count} tks)</span></td>
+              <td class="p-3 text-right font-mono font-black text-orange-500">${formatCOP(w.total_sales)}</td>
+              <td class="p-3 text-right font-mono font-bold text-cyan-500">${formatCOP(w.avg_ticket)}</td>
+              <td class="p-3 text-right font-mono font-black text-white-adaptive">${formatCOP(w.tips_total)}</td>
+              <td class="p-3 text-[11px] font-mono space-y-0.5">
+                <div class="text-emerald-500 font-bold">💵 Efec: ${formatCOP(w.tips_cash)}</div>
+                <div class="text-indigo-400 font-bold">💳 Elec: ${formatCOP(w.tips_electronic)}</div>
+              </td>
+              <td class="p-3">${badge}</td>
+              <td class="p-3 text-right whitespace-nowrap space-x-1">
+                ${w.tips_pending > 0.01
+                  ? `<button type="button" onclick="openTipSettlementModal('${safeNameAttr}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px]">Liquidar</button>`
+                  : `<span class="px-2 py-1 text-[10px] text-slate-400 font-semibold">Al día</span>`}
+                <button type="button" onclick="exportWaitersReport('${safeNameAttr}')" class="px-2.5 py-1.5 rounded-lg pp-subpanel border font-bold text-[11px] hover:border-cyan-400">CSV</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        cardsEl.innerHTML = waiters.map(w => {
+          const badge = getTipStatusBadge(w.tip_status_summary, w.tips_pending, w.tips_delivered);
+          const safeNameAttr = escapeHtml(w.waiter_name).replace(/'/g, '&#39;');
+          return `
+            <article class="pp-panel border rounded-2xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-500/15">
+                <div class="min-w-0">
+                  <h4 class="font-display font-black text-sm text-white-adaptive truncate">${escapeHtml(w.waiter_name)}</h4>
+                  <div class="text-[11px] font-mono text-slate-400">${w.username ? '@' + escapeHtml(w.username) + ' · ' : ''}${escapeHtml(w.role)}</div>
+                </div>
+                <div class="shrink-0">${badge}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="pp-subpanel border rounded-xl p-2.5">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Ventas Netas</div>
+                  <div class="font-mono font-black text-sm text-orange-500 mt-0.5">${formatCOP(w.total_sales)}</div>
+                </div>
+                <div class="pp-subpanel border rounded-xl p-2.5">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Ticket Promedio</div>
+                  <div class="font-mono font-black text-sm text-cyan-500 mt-0.5">${formatCOP(w.avg_ticket)}</div>
+                </div>
+                <div class="pp-subpanel border rounded-xl p-2.5">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Mesas / Tickets</div>
+                  <div class="font-mono font-bold text-white-adaptive mt-0.5">${w.tables_served} mesas · ${w.tickets_count} tks</div>
+                </div>
+                <div class="pp-subpanel border rounded-xl p-2.5">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Total Propinas</div>
+                  <div class="font-mono font-black text-white-adaptive mt-0.5">${formatCOP(w.tips_total)}</div>
+                </div>
+                <div class="pp-subpanel border rounded-xl p-2.5">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">💵 Propina Efectivo</div>
+                  <div class="font-mono font-bold text-emerald-500 mt-0.5">${formatCOP(w.tips_cash)}</div>
+                </div>
+                <div class="pp-subpanel border rounded-xl p-2.5">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">💳 Propina Electrónica</div>
+                  <div class="font-mono font-bold text-indigo-400 mt-0.5">${formatCOP(w.tips_electronic)}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                ${w.tips_pending > 0.01
+                  ? `<button type="button" onclick="openTipSettlementModal('${safeNameAttr}')" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black touch-target">Liquidar ${formatCOP(w.tips_pending)}</button>`
+                  : `<button type="button" disabled class="px-3 py-2.5 rounded-xl pp-subpanel border text-xs font-bold text-slate-400 opacity-60 touch-target">Sin saldo pendiente</button>`}
+                <button type="button" onclick="exportWaitersReport('${safeNameAttr}')" class="px-3 py-2.5 rounded-xl pp-subpanel border hover:border-cyan-400 text-xs font-bold touch-target inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="download" class="w-4 h-4"></i> Reporte CSV
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      const settlements = data.settlements || [];
+      const settEl = document.getElementById('waiter-settlements-list');
+      if (!settlements.length) {
+        settEl.innerHTML = `<div class="col-span-full text-xs text-slate-400 text-center py-4">No se han registrado liquidaciones de propinas aún.</div>`;
+      } else {
+        settEl.innerHTML = settlements.map(st => `
+          <div class="pp-subpanel border rounded-xl p-3 space-y-1 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-black text-emerald-500">#${escapeHtml(st.settlement_no)}</span>
+              <span class="text-[10px] font-mono text-slate-400">${escapeHtml(st.settled_at)}</span>
+            </div>
+            <div class="font-bold text-white-adaptive">${escapeHtml(st.waiter_name)} — <span class="font-mono text-orange-500">${formatCOP(st.total_tips)}</span></div>
+            <div class="text-[10px] text-slate-400">💵 ${formatCOP(st.tips_cash)} • 💳 ${formatCOP(st.tips_electronic)} • ${escapeHtml(st.payout_method)}</div>
+            <div class="text-[10px] text-slate-400">Entregado por: ${escapeHtml(st.settled_by_name)}${st.notes ? ' • ' + escapeHtml(st.notes) : ''}</div>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function openTipSettlementModal(waiterName) {
+      const w = (lastWaiterPerfData?.waiters || []).find(x => x.waiter_name === waiterName);
+      if (!w || w.tips_pending <= 0.01) {
+        showToast('Este mesero no tiene propinas pendientes por liquidar.', 'info');
+        return;
+      }
+      document.getElementById('tip-settle-waiter-id').value = w.waiter_id ?? '';
+      document.getElementById('tip-settle-waiter-name').value = w.waiter_name;
+      document.getElementById('tip-settle-waiter-subtitle').textContent = `Mesero: ${w.waiter_name}`;
+      document.getElementById('tip-settle-cash').textContent = formatCOP(w.tips_pending_cash ?? w.tips_cash);
+      document.getElementById('tip-settle-elec').textContent = formatCOP(w.tips_pending_electronic ?? w.tips_electronic);
+      document.getElementById('tip-settle-total').textContent = formatCOP(w.tips_pending);
+      document.getElementById('tip-settle-notes').value = '';
+      document.getElementById('modal-tip-settlement').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTipSettlementModal() {
+      document.getElementById('modal-tip-settlement')?.classList.add('hidden');
+    }
+
+    async function submitTipSettlement(e) {
+      e.preventDefault();
+      const widRaw = document.getElementById('tip-settle-waiter-id').value;
+      const payload = {
+        waiter_id: widRaw ? Number(widRaw) : null,
+        waiter_name: document.getElementById('tip-settle-waiter-name').value.trim(),
+        date_from: lastWaiterPerfData?.date_from || '',
+        date_to: lastWaiterPerfData?.date_to || '',
+        payout_method: document.getElementById('tip-settle-method').value,
+        notes: document.getElementById('tip-settle-notes').value.trim()
+      };
+      try {
+        const res = await apiFetch('/waiters/tips/settle', { method: 'POST', body: JSON.stringify(payload) });
+        closeTipSettlementModal();
+        showToast(res.message || 'Propinas liquidadas con éxito', 'success');
+        await loadWaitersPerformance();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function exportWaitersReport(waiterName = '') {
+      if (currentUser?.role !== 'superadmin') return;
+      const params = new URLSearchParams({ preset: waiterPreset });
+      if (waiterPreset === 'personalizado') {
+        const df = document.getElementById('waiter-date-from')?.value || '';
+        const dt = document.getElementById('waiter-date-to')?.value || '';
+        if (df) params.set('date_from', df);
+        if (dt) params.set('date_to', dt);
+      }
+      if (waiterName) params.set('waiter_name', waiterName);
+      try {
+        const resp = await fetch(`${API_URL}/waiters/tips/export?${params.toString()}`, {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (!resp.ok) throw new Error('Error al exportar reporte de propinas');
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = waiterName
+          ? `Propinas_${waiterName.replace(/\s+/g, '_')}.csv`
+          : `Reporte_Meseros_Propinas_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Reporte de meseros y propinas descargado', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // ---------------- VIEW 12: AUDIT & USER TRACEABILITY ----------------
+    let auditSearchTimer = null;
+
+    function openAuditModal() {
+      if (currentUser?.role !== 'superadmin') {
+        showToast('Sección exclusiva para el Administrador', 'error');
+        return;
+      }
+      switchTab('audit');
+    }
+
+    async function initAuditView() {
+      if (currentUser?.role !== 'superadmin') return;
+      const userSel = document.getElementById('audit-user-filter');
+      if (userSel && userSel.options.length <= 1) {
+        try {
+          const users = await apiFetch('/users');
+          const opts = ['<option value="todos">Todos los usuarios</option>']
+            .concat(users.map(u => `<option value="${escapeHtml(u.username)}">${escapeHtml(u.full_name)} (@${escapeHtml(u.username)})</option>`))
+            .concat(['<option value="sistema">Sistema / Automático</option>']);
+          userSel.innerHTML = opts.join('');
+        } catch {}
+      }
+      await loadAuditLogs();
+    }
+
+    function scheduleAuditSearch() {
+      clearTimeout(auditSearchTimer);
+      auditSearchTimer = setTimeout(() => loadAuditLogs(), 220);
+    }
+
+    function resetAuditFilters() {
+      const ids = ['audit-date-from', 'audit-date-to', 'audit-search'];
+      ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const uSel = document.getElementById('audit-user-filter');
+      if (uSel) uSel.value = 'todos';
+      const eSel = document.getElementById('audit-event-filter');
+      if (eSel) eSel.value = 'todos';
+      loadAuditLogs();
+    }
+
+    function getAuditFilterParams() {
+      const params = new URLSearchParams({ limit: '250' });
+      const df = document.getElementById('audit-date-from')?.value || '';
+      const dt = document.getElementById('audit-date-to')?.value || '';
+      const usr = document.getElementById('audit-user-filter')?.value || 'todos';
+      const evt = document.getElementById('audit-event-filter')?.value || 'todos';
+      const q = (document.getElementById('audit-search')?.value || '').trim();
+      if (df) params.set('date_from', df);
+      if (dt) params.set('date_to', dt);
+      if (usr && usr !== 'todos') params.set('username', usr);
+      if (evt && evt !== 'todos') params.set('event_type', evt);
+      if (q) params.set('search', q);
+      return params;
+    }
+
+    const AUDIT_CATEGORY_BADGES = {
+      APERTURA: { label: 'Apertura Caja', cls: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/35' },
+      CIERRE: { label: 'Cierre / Arqueo', cls: 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/35' },
+      ANULACION: { label: 'Anulación', cls: 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/35' },
+      ELIMINACION: { label: 'Eliminación', cls: 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/35' },
+      DESCUENTO: { label: 'Descuento', cls: 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/35' },
+      PRECIO: { label: 'Cambio Precio', cls: 'bg-orange-500/20 text-orange-600 dark:text-orange-400 border-orange-500/35' },
+      CAJA: { label: 'Mov. Caja', cls: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/35' },
+      PROPINAS: { label: 'Propinas', cls: 'bg-emerald-500/20 text-emerald-500 border-emerald-500/35' },
+      SEGURIDAD: { label: 'Seguridad', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/35' },
+      OPERACION: { label: 'Operación', cls: 'bg-slate-500/20 text-slate-400 border-slate-500/30' }
+    };
+
+    function formatAuditMetaChips(log) {
+      const m = log.metadata || {};
+      const chips = [];
+      if (m.expected_cash !== undefined) chips.push(`Esp: ${formatCOP(m.expected_cash)}`);
+      if (m.counted_cash !== undefined) chips.push(`Cont: ${formatCOP(m.counted_cash)}`);
+      if (m.difference !== undefined) chips.push(`Dif: ${m.difference >= 0 ? '+' : ''}${formatCOP(m.difference)}`);
+      if (m.old_sale_price !== undefined && m.new_sale_price !== undefined) {
+        chips.push(`Venta: ${formatCOP(m.old_sale_price)} → ${formatCOP(m.new_sale_price)}`);
+      }
+      if (m.affected_items) chips.push(`Productos: ${escapeHtml(m.affected_items)}`);
+      return chips.map(c => `<span class="inline-block px-2 py-0.5 rounded-lg pp-subpanel border text-[10px] font-mono">${c}</span>`).join(' ');
+    }
+
+    async function loadAuditLogs() {
+      if (currentUser?.role !== 'superadmin') return;
+      try {
+        const logs = await apiFetch(`/audit-logs?${getAuditFilterParams().toString()}`);
+        renderAuditLogs(logs);
+      } catch (err) {
+        showToast(err.message || 'Error al cargar auditoría', 'error');
+      }
+    }
+
+    function renderAuditLogs(logs) {
+      const total = logs.length;
+      const cashShifts = logs.filter(l => ['APERTURA', 'CIERRE'].includes(l.event_category)).length;
+      const voids = logs.filter(l => ['ANULACION', 'ELIMINACION'].includes(l.event_category)).length;
+      const sensitive = logs.filter(l => ['DESCUENTO', 'PRECIO'].includes(l.event_category)).length;
+
+      document.getElementById('audit-kpis').innerHTML = `
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Eventos Filtrados</div><div class="font-mono font-black text-lg text-white-adaptive mt-1">${total}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Aperturas &amp; Cierres</div><div class="font-mono font-black text-lg text-cyan-500 mt-1">${cashShifts}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Anulaciones / Eliminaciones</div><div class="font-mono font-black text-lg text-rose-500 mt-1">${voids}</div></div>
+        <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] font-bold text-slate-400">Descuentos &amp; Precios</div><div class="font-mono font-black text-lg text-amber-500 mt-1">${sensitive}</div></div>
+      `;
+
+      const tbody = document.getElementById('audit-table-body');
+      const cardsEl = document.getElementById('audit-cards-list');
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">No se encontraron eventos de auditoría con los filtros seleccionados.</td></tr>`;
+        cardsEl.innerHTML = `<div class="col-span-full pp-panel border rounded-2xl p-6 text-center text-xs text-slate-400">No se encontraron eventos de auditoría con los filtros seleccionados.</div>`;
+        return;
+      }
+
+      tbody.innerHTML = logs.map(l => {
+        const badge = AUDIT_CATEGORY_BADGES[l.event_category] || AUDIT_CATEGORY_BADGES.OPERACION;
+        const metaChips = formatAuditMetaChips(l);
+        return `
+          <tr class="hover:bg-slate-500/5 align-top transition-colors">
+            <td class="p-3 text-slate-400 font-mono whitespace-nowrap">${escapeHtml(l.timestamp || '')}</td>
+            <td class="p-3 whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black border ${badge.cls}">${badge.label}</span>
+              <div class="font-mono text-[10px] text-slate-400 mt-0.5">${escapeHtml(l.action)}</div>
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              <div class="font-bold text-white-adaptive">${escapeHtml(l.user_fullname || l.username || 'Sistema')}</div>
+              <div class="text-[10px] font-mono text-cyan-400">@${escapeHtml(l.username || 'sistema')} · ${escapeHtml(l.user_role || '')}</div>
+            </td>
+            <td class="p-3 font-mono font-bold text-orange-400 whitespace-nowrap">${escapeHtml(l.target_ref || l.module || '-')}</td>
+            <td class="p-3 text-right font-mono font-black whitespace-nowrap">${Number(l.amount || 0) > 0 ? formatCOP(l.amount) : '-'}</td>
+            <td class="p-3 space-y-1 max-w-md">
+              ${l.reason ? `<div class="text-[11px] font-bold text-rose-500 dark:text-rose-300">Motivo / Obs: ${escapeHtml(l.reason)}</div>` : ''}
+              <div class="text-xs text-white-adaptive leading-snug">${escapeHtml(l.details)}</div>
+              ${metaChips ? `<div class="flex flex-wrap gap-1 pt-0.5">${metaChips}</div>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      cardsEl.innerHTML = logs.map(l => {
+        const badge = AUDIT_CATEGORY_BADGES[l.event_category] || AUDIT_CATEGORY_BADGES.OPERACION;
+        const metaChips = formatAuditMetaChips(l);
+        return `
+          <article class="pp-panel border rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-500/15">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${badge.cls} shrink-0">${badge.label}</span>
+                <span class="font-mono text-[10px] text-slate-400 truncate">${escapeHtml(l.action)}</span>
+              </div>
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${escapeHtml(l.timestamp || '')}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="pp-subpanel border rounded-xl p-2 min-w-0">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Usuario</div>
+                <div class="font-bold text-white-adaptive truncate">${escapeHtml(l.user_fullname || l.username || 'Sistema')}</div>
+                <div class="text-[10px] font-mono text-cyan-400 truncate">@${escapeHtml(l.username || 'sistema')}</div>
+              </div>
+              <div class="pp-subpanel border rounded-xl p-2 min-w-0">
+                <div class="text-[10px] font-bold uppercase text-slate-400">${Number(l.amount || 0) > 0 ? 'Monto / Ref' : 'Módulo / Ref'}</div>
+                ${Number(l.amount || 0) > 0 ? `<div class="font-mono font-black text-orange-500">${formatCOP(l.amount)}</div>` : ''}
+                <div class="font-mono text-[11px] font-bold text-white-adaptive truncate">${escapeHtml(l.target_ref || l.module || '-')}</div>
+              </div>
+            </div>
+            ${l.reason ? `<div class="px-2.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-[11px] font-bold text-rose-500 dark:text-rose-300">Motivo / Obs: ${escapeHtml(l.reason)}</div>` : ''}
+            <p class="text-xs text-white-adaptive leading-relaxed">${escapeHtml(l.details)}</p>
+            ${metaChips ? `<div class="flex flex-wrap gap-1">${metaChips}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function exportAuditCsv() {
+      if (currentUser?.role !== 'superadmin') return;
+      try {
+        const resp = await fetch(`${API_URL}/audit-logs/export?${getAuditFilterParams().toString()}`, {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        if (!resp.ok) throw new Error('Error al exportar auditoría');
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Auditoria_Playa_Paisa_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Registro de auditoría exportado en CSV', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     const MANUAL_TAB_LABELS = {

@@ -307,9 +307,26 @@ def init_database():
         module TEXT NOT NULL,
         details TEXT NOT NULL,
         ip_address TEXT DEFAULT '127.0.0.1',
-        status TEXT DEFAULT 'EXITOSO'
+        status TEXT DEFAULT 'EXITOSO',
+        event_category TEXT DEFAULT 'OPERACION',
+        target_ref TEXT DEFAULT '',
+        amount REAL DEFAULT 0,
+        reason TEXT DEFAULT '',
+        metadata_json TEXT DEFAULT '{}'
     );
     """)
+
+    cursor.execute("PRAGMA table_info(audit_logs);")
+    audit_cols = [col[1] for col in cursor.fetchall()]
+    for col_name, col_def in [
+        ("event_category", "TEXT DEFAULT 'OPERACION'"),
+        ("target_ref", "TEXT DEFAULT ''"),
+        ("amount", "REAL DEFAULT 0"),
+        ("reason", "TEXT DEFAULT ''"),
+        ("metadata_json", "TEXT DEFAULT '{}'"),
+    ]:
+        if col_name not in audit_cols:
+            cursor.execute(f"ALTER TABLE audit_logs ADD COLUMN {col_name} {col_def};")
 
     # 12. Cash registers table
     cursor.execute("""
@@ -357,6 +374,38 @@ def init_database():
     for col_name, col_def in alter_cr:
         if col_name not in cr_cols:
             cursor.execute(f"ALTER TABLE cash_registers ADD COLUMN {col_name} {col_def};")
+
+    # Waiter & tips settlement columns on sales
+    cursor.execute("PRAGMA table_info(sales);")
+    sales_extra_cols = [col[1] for col in cursor.fetchall()]
+    for col_name, col_def in [
+        ("waiter_id", "INTEGER"),
+        ("tip_status", "TEXT DEFAULT 'PENDIENTE'"),
+        ("tip_settlement_id", "INTEGER"),
+        ("tip_settled_at", "TIMESTAMP"),
+    ]:
+        if col_name not in sales_extra_cols:
+            cursor.execute(f"ALTER TABLE sales ADD COLUMN {col_name} {col_def};")
+
+    cursor.execute("""
+        UPDATE sales
+        SET waiter_id = (
+            SELECT table_orders.waiter_id
+            FROM table_orders
+            WHERE table_orders.id = sales.table_order_id
+        )
+        WHERE waiter_id IS NULL AND table_order_id IS NOT NULL
+    """)
+    cursor.execute("""
+        UPDATE sales
+        SET waiter_id = (
+            SELECT users.id
+            FROM users
+            WHERE LOWER(TRIM(users.full_name)) = LOWER(TRIM(sales.waiter_name))
+            LIMIT 1
+        )
+        WHERE waiter_id IS NULL AND TRIM(COALESCE(waiter_name, '')) != ''
+    """)
 
     # 13. Cash movements table
     cursor.execute("""
@@ -428,10 +477,35 @@ def init_database():
     );
     """)
 
+    # 17. Waiter tip settlements ledger
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS waiter_tip_settlements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        settlement_no TEXT UNIQUE NOT NULL,
+        waiter_id INTEGER,
+        waiter_name TEXT NOT NULL,
+        date_from TEXT DEFAULT '',
+        date_to TEXT DEFAULT '',
+        sales_count INTEGER DEFAULT 0,
+        total_tips REAL NOT NULL DEFAULT 0,
+        tips_cash REAL NOT NULL DEFAULT 0,
+        tips_electronic REAL NOT NULL DEFAULT 0,
+        payout_method TEXT DEFAULT 'Efectivo / Caja',
+        notes TEXT DEFAULT '',
+        settled_by_id INTEGER,
+        settled_by_name TEXT NOT NULL,
+        settled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
     # Useful indexes
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_table_orders_status ON table_orders(table_id, status);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_table_items_status ON table_order_items(table_order_id, prep_status);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_dataphone_tx_ref ON dataphone_transactions(tx_ref);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_logs(timestamp);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_audit_category ON audit_logs(event_category);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_logs(user_id, username);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sales_waiter_tips ON sales(waiter_id, waiter_name, tip_status, sale_date);")
 
     # Default users
     default_users = [
