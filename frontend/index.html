@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Playa Paisa — POS Restaurante, Mesas & Comandas (@playa.paisa)</title>
-  <link rel="icon" type="image/jpeg" href="assets/img/playa-paisa-logo.jpg" />
+  <title>Simple POS Multisector — Caja, Mesas, Comandas e Inventario</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f97316'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M18 22h28l-2 22H20L18 22zm6 0v-4a8 8 0 0 1 16 0v4' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -90,19 +90,19 @@
 <body class="min-h-screen antialiased selection:bg-orange-500/30 selection:text-orange-200 pb-20">
 
   <!-- Toast Notification Stack -->
-  <div id="toast-container" class="fixed bottom-20 right-4 sm:right-5 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
+  <div id="toast-container" style="z-index: 999999;" class="fixed bottom-20 right-4 sm:right-5 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
 
   <!-- ================= LOGIN OVERLAY ================= -->
-  <div id="modal-login" class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+  <div id="modal-login" class="pp-login-backdrop fixed inset-0 z-[80] flex items-center justify-center p-4 backdrop-blur-md overflow-y-auto">
     <div class="pp-panel border rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-2xl relative my-auto">
       <div class="flex flex-col items-center text-center mb-6">
         <div class="relative mb-3">
-          <img src="assets/img/playa-paisa-logo.jpg" alt="Playa Paisa Logo" class="w-24 h-24 rounded-full object-cover border-2 border-orange-500 shadow-lg shadow-orange-500/25" />
-          <span class="absolute -bottom-1 -right-1 bg-cyan-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full border-2 border-[#0C1A26]">POS v2</span>
+          <div id="login-brand-logo-wrap" class="w-24 h-24 rounded-full overflow-hidden border-2 border-orange-500 shadow-lg shadow-orange-500/25 flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-3xl">SP</div>
+          <span class="pp-pos-badge-ring absolute -bottom-1 -right-1 bg-cyan-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full border-2">POS v2</span>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-black tracking-tight text-white-adaptive">PLAYA PAISA</h1>
-        <p class="text-xs sm:text-sm text-cyan-400 font-semibold">@playa.paisa • Restaurante &amp; Bar</p>
-        <p class="text-xs text-slate-400 mt-1">Control de Mesas, Comandas Móviles y Caja</p>
+        <h1 id="login-brand-name" class="font-display text-2xl sm:text-3xl font-black tracking-tight text-white-adaptive">Mi Negocio POS</h1>
+        <p id="login-brand-sub" class="text-xs sm:text-sm text-cyan-600 dark:text-cyan-400 font-semibold">@mi.negocio • Punto de Venta Multisector</p>
+        <p id="login-brand-tagline" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Control de Caja, Ventas, Inventario y Comandas</p>
       </div>
 
       <form id="form-login" onsubmit="handleLoginSubmit(event)" class="space-y-4">
@@ -140,7 +140,13 @@
           </button>
           <button type="button" onclick="quickDemoLogin('mesero','mesero123')"
             class="pp-subpanel border rounded-xl py-2.5 px-2 text-center hover:border-emerald-500/60 transition-all touch-target">
-            <div class="text-base leading-none mb-1">🌴</div>
+            <div class="flex justify-center mb-1 text-emerald-500">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4a1 1 0 0 1 1 1v1a7 7 0 0 1 7 7H4a7 7 0 0 1 7-7V5a1 1 0 0 1 1-1Z"/>
+                <path d="M3 16h18"/>
+                <path d="M5 19h14"/>
+              </svg>
+            </div>
             <div class="text-[11px] font-extrabold text-emerald-400">Mesero</div>
             <div class="text-[10px] text-slate-400 font-mono">mesero</div>
           </button>
@@ -167,30 +173,34 @@
   <header class="sticky top-0 z-40 w-full max-w-[100vw] overflow-x-clip pp-glass backdrop-blur-lg border-b no-print">
     <div class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
       <!-- Brand -->
-      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="switchTab('tables')">
-        <img src="assets/img/playa-paisa-logo.jpg" alt="Playa Paisa" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-orange-500/80 shrink-0 shadow" />
+      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="handleBrandHeaderClick()">
+        <div id="header-brand-logo-wrap" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-orange-500/80 shrink-0 shadow flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-xs sm:text-sm">SP</div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="font-display font-black text-sm sm:text-lg tracking-tight text-white-adaptive truncate">PLAYA PAISA</span>
+            <span id="header-brand-name" class="font-display font-black text-sm sm:text-lg tracking-tight text-white-adaptive truncate">Mi Negocio POS</span>
+            <button type="button" onclick="event.stopPropagation(); openBusinessBrandModal()" title="Personalizar Negocio y Sector" aria-label="Personalizar Negocio y Sector"
+              class="admin-only p-1 rounded-lg hover:bg-orange-500/15 text-slate-400 hover:text-orange-500 transition-colors shrink-0">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
             <span class="pp-desktop-1200-inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> En vivo
             </span>
           </div>
-          <p class="hidden sm:block text-[11px] text-slate-400 truncate">@playa.paisa • Restaurante &amp; Bar</p>
+          <p id="header-brand-sub" class="hidden sm:block text-[11px] text-slate-400 truncate">@mi.negocio • Punto de Venta Multisector</p>
         </div>
       </div>
 
       <!-- Live Status Pills + Utilities -->
       <div class="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
         <!-- Bill Alert Pill -->
-        <button id="badge-bills-btn" onclick="filterTablesToBill()" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold animate-pulse touch-target" title="Mesas pidiendo cuenta">
+        <button id="badge-bills-btn" onclick="filterTablesToBill()" class="sector-tables-only hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold animate-pulse touch-target" title="Mesas pidiendo cuenta">
           <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
           <span id="badge-bills-count">0</span>
           <span class="pp-desktop-1200-inline">Cuenta</span>
         </button>
 
         <!-- Kitchen Pending Pill (Desktop >= 1200px) -->
-        <button id="badge-kitchen-btn" onclick="switchTab('kitchen')" class="pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-500/50 transition-all touch-target" title="Ver Cocina y Barra">
+        <button id="badge-kitchen-btn" onclick="switchTab('kitchen')" class="sector-kds-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-500/50 transition-all touch-target" title="Ver Cocina y Barra">
           <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i>
           <span id="badge-kitchen-count" class="font-mono">0</span>
           <span class="hidden xl:inline text-slate-400">Cocina/Bar</span>
@@ -226,7 +236,7 @@
 
         <!-- Theme Toggle -->
         <button onclick="toggleTheme()" class="inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-amber-400/50 transition-all touch-target" aria-label="Cambiar Tema Claro u Oscuro" title="Cambiar Tema Claro / Oscuro">
-          <i id="theme-icon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-amber-500"></i>
         </button>
 
         <!-- User + Logout -->
@@ -268,10 +278,10 @@
 
       <!-- Desktop Horizontal Module Strip (>= 1200px) -->
       <div class="pp-desktop-1200-flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <button onclick="switchTab('tables')" id="tab-btn-tables" class="pp-tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('tables')" id="tab-btn-tables" class="pp-tab-btn sector-tables-only active px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="layout-grid" class="w-4 h-4"></i> Mesas
         </button>
-        <button onclick="switchTab('kitchen')" id="tab-btn-kitchen" class="pp-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+        <button onclick="switchTab('kitchen')" id="tab-btn-kitchen" class="pp-tab-btn sector-kds-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="chef-hat" class="w-4 h-4"></i> Cocina &amp; Barra
         </button>
         <button onclick="switchTab('pos')" id="tab-btn-pos" class="pp-tab-btn cash-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
@@ -284,13 +294,17 @@
           <i data-lucide="inbox" class="w-4 h-4"></i> Caja
         </button>
         <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="pp-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
-          <i data-lucide="utensils-crossed" class="w-4 h-4"></i> Carta &amp; Stock
+          <i data-lucide="utensils-crossed" class="w-4 h-4"></i> <span id="tab-inventory-label">Carta &amp; Stock</span>
         </button>
         <button onclick="switchTab('finance')" id="tab-btn-finance" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Finanzas
         </button>
-        <button onclick="switchTab('waiters')" id="tab-btn-waiters" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
-          <i data-lucide="award" class="w-4 h-4"></i> Meseros
+        <button onclick="switchTab('waiters')" id="tab-btn-waiters" class="pp-tab-btn admin-only sector-waiters-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
+          <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4a1 1 0 0 1 1 1v1a7 7 0 0 1 7 7H4a7 7 0 0 1 7-7V5a1 1 0 0 1 1-1Z"/>
+            <path d="M3 16h18"/>
+            <path d="M5 19h14"/>
+          </svg> Meseros
         </button>
         <button onclick="switchTab('purchases')" id="tab-btn-purchases" class="pp-tab-btn admin-only px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-500/10 flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="truck" class="w-4 h-4"></i> Compras
@@ -378,9 +392,6 @@
         <!-- Desktop Horizontal Zone Pills (>= 1200px) -->
         <div class="pp-desktop-1200-flex items-center gap-2 overflow-x-auto no-scrollbar pb-0" id="tables-zone-pills">
           <button onclick="setTableZoneFilter('Todas')" data-zone="Todas" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0 touch-target">Todas las Zonas</button>
-          <button onclick="setTableZoneFilter('Zona Playa')" data-zone="Zona Playa" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🏖️ Zona Playa</button>
-          <button onclick="setTableZoneFilter('Terraza Kiosco')" data-zone="Terraza Kiosco" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🌴 Terraza Kiosco</button>
-          <button onclick="setTableZoneFilter('Salón & Barra')" data-zone="Salón & Barra" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🍹 Salón &amp; Barra</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -485,8 +496,8 @@
                 <div class="relative flex-1 min-w-0">
                   <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                   <input id="pos-search" type="text"
-                    onfocus="handlePOSSearch(false)" onclick="handlePOSSearch(false)" oninput="handlePOSSearch(true)"
-                    placeholder="Buscar plato, bebida, cóctel o código..."
+                    onfocus="handlePOSSearch(false)" onclick="handlePOSSearch(false)" oninput="handlePOSSearch(true)" onkeydown="handlePOSSearchKeydown(event)"
+                    placeholder="Buscar producto, código de barras o SKU (Enter agrega)..."
                     class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500 min-h-[46px]" />
                 </div>
                 <button id="pos-cat-trigger" type="button" onclick="openMenuCategoryModal('pos')"
@@ -952,8 +963,8 @@
     <section id="view-users" class="view-section hidden space-y-4">
       <div class="pp-panel border rounded-2xl p-4 flex items-center justify-between">
         <div>
-          <h2 class="font-display text-lg font-black">Equipo Playa Paisa (Administradores, Cajeros y Meseros)</h2>
-          <p class="text-xs text-slate-400">Crea cuentas personales para cada mesero para saber qué mesa atiende y usar desde su celular.</p>
+          <h2 id="users-view-title" class="font-display text-lg font-black">Equipo del Negocio (Administradores, Cajeros y Meseros)</h2>
+          <p class="text-xs text-slate-400">Crea cuentas personales para cada integrante del equipo y controla sus accesos desde PC, tablet o celular.</p>
         </div>
         <button onclick="openUserModal()" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black flex items-center gap-1.5">
           <i data-lucide="user-plus" class="w-4 h-4"></i> Nuevo Usuario
@@ -977,7 +988,11 @@
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div>
             <h2 class="font-display text-lg font-black flex items-center gap-2 text-white-adaptive">
-              <i data-lucide="award" class="w-5 h-5 text-orange-500"></i>
+              <svg viewBox="0 0 24 24" class="w-5 h-5 text-orange-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4a1 1 0 0 1 1 1v1a7 7 0 0 1 7 7H4a7 7 0 0 1 7-7V5a1 1 0 0 1 1-1Z"/>
+                <path d="M3 16h18"/>
+                <path d="M5 19h14"/>
+              </svg>
               Rendimiento de Meseros, Ventas y Propinas
             </h2>
             <p class="text-xs text-slate-400">Métricas sobre cuentas cerradas y facturadas, desglose Efectivo vs. Electrónico y liquidación de propinas.</p>
@@ -1128,6 +1143,7 @@
               <option value="PRECIO">Cambios de precio</option>
               <option value="PROPINAS">Liquidación de propinas</option>
               <option value="IMAGEN">Gestión de imágenes</option>
+              <option value="CONFIG">Configuración y marca</option>
               <option value="VENTA">Ventas y cobros</option>
             </select>
           </div>
@@ -1179,17 +1195,17 @@
 
   <!-- Mobile & Tablet Bottom Dock (< 1200px) -->
   <nav id="mobile-dock" aria-label="Menú Rápido Móvil" class="pp-compact-1200-only fixed bottom-0 inset-x-0 z-40 pp-glass backdrop-blur-lg border-t safe-pb px-2 pt-1.5 flex items-center justify-around no-print">
-    <button onclick="switchTab('tables')" id="dock-btn-tables" class="pp-mobile-dock-btn active flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-bold touch-target">
+    <button onclick="switchTab('tables')" id="dock-btn-tables" class="pp-mobile-dock-btn sector-tables-only active flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-bold touch-target">
       <i data-lucide="layout-grid" class="w-5 h-5"></i><span>Mesas</span>
     </button>
-    <button onclick="switchTab('kitchen')" id="dock-btn-kitchen" class="pp-mobile-dock-btn flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-semibold text-slate-400 touch-target">
+    <button onclick="switchTab('kitchen')" id="dock-btn-kitchen" class="pp-mobile-dock-btn sector-kds-only flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-semibold text-slate-400 touch-target">
       <i data-lucide="chef-hat" class="w-5 h-5"></i><span>Cocina</span>
     </button>
     <button onclick="switchTab('pos')" id="dock-btn-pos" class="pp-mobile-dock-btn cash-only flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-semibold text-slate-400 touch-target">
       <i data-lucide="calculator" class="w-5 h-5"></i><span>POS</span>
     </button>
     <button onclick="switchTab('inventory')" id="dock-btn-inventory" class="pp-mobile-dock-btn flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-semibold text-slate-400 touch-target">
-      <i data-lucide="utensils-crossed" class="w-5 h-5"></i><span>Carta</span>
+      <i data-lucide="utensils-crossed" class="w-5 h-5"></i><span id="dock-inventory-label">Carta</span>
     </button>
     <button onclick="openWifiModal()" class="pp-mobile-dock-btn flex flex-col items-center gap-0.5 py-1 px-3 text-[11px] font-semibold text-cyan-400 touch-target">
       <i data-lucide="qr-code" class="w-5 h-5"></i><span>Wi-Fi</span>
@@ -1220,12 +1236,12 @@
       <div class="p-4 overflow-y-auto space-y-4 safe-pb">
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="selectMobileNavTab('tables')" data-tab="tables"
-            class="pp-mobile-nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
+            class="pp-mobile-nav-item sector-tables-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
             <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
             <span class="text-xs font-extrabold truncate flex-1">Mesas</span>
           </button>
           <button type="button" onclick="selectMobileNavTab('kitchen')" data-tab="kitchen"
-            class="pp-mobile-nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
+            class="pp-mobile-nav-item sector-kds-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
             <i data-lucide="chef-hat" class="w-4 h-4 shrink-0"></i>
             <span class="text-xs font-extrabold truncate flex-1">Cocina &amp; Barra</span>
           </button>
@@ -1255,8 +1271,12 @@
             <span class="text-xs font-extrabold truncate flex-1">Finanzas</span>
           </button>
           <button type="button" onclick="selectMobileNavTab('waiters')" data-tab="waiters"
-            class="pp-mobile-nav-item admin-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
-            <i data-lucide="award" class="w-4 h-4 shrink-0"></i>
+            class="pp-mobile-nav-item admin-only sector-waiters-only flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4a1 1 0 0 1 1 1v1a7 7 0 0 1 7 7H4a7 7 0 0 1 7-7V5a1 1 0 0 1 1-1Z"/>
+              <path d="M3 16h18"/>
+              <path d="M5 19h14"/>
+            </svg>
             <span class="text-xs font-extrabold truncate flex-1">Meseros</span>
           </button>
           <button type="button" onclick="selectMobileNavTab('purchases')" data-tab="purchases"
@@ -1303,6 +1323,11 @@
               class="admin-only flex items-center gap-2 px-3 py-2.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-emerald-400/50 touch-target">
               <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400 shrink-0"></i>
               <span class="truncate">Reporte Excel</span>
+            </button>
+            <button type="button" onclick="closeMobileNavModal(); openBusinessBrandModal()"
+              class="admin-only col-span-2 flex items-center gap-2 px-3 py-2.5 rounded-xl pp-subpanel border border-orange-500/35 text-xs font-bold hover:border-orange-500 touch-target">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange-500 shrink-0"></i>
+              <span class="truncate">Personalizar Negocio &amp; Sector</span>
             </button>
           </div>
         </div>
@@ -1531,16 +1556,8 @@
         <button onclick="closeItemNoteModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <p id="note-item-title" class="text-xs font-bold text-orange-400"></p>
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="appendNoteChip('Sin cebolla')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-orange-400">Sin cebolla</button>
-        <button type="button" onclick="appendNoteChip('Término 3/4')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-orange-400">Término 3/4</button>
-        <button type="button" onclick="appendNoteChip('Bien fría')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-cyan-400">Bien fría</button>
-        <button type="button" onclick="appendNoteChip('Sin hielo')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-cyan-400">Sin hielo</button>
-        <button type="button" onclick="appendNoteChip('Arroz con coco')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-emerald-400">Arroz con coco</button>
-        <button type="button" onclick="appendNoteChip('Poco picante')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-amber-400">Poco picante</button>
-        <button type="button" onclick="appendNoteChip('Para compartir')" class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-amber-400">Para compartir</button>
-      </div>
-      <textarea id="note-item-input" rows="3" placeholder="Ej. Sin cebolla, michelada con sal y limón..."
+      <div id="note-quick-chips" class="flex flex-wrap gap-1.5"></div>
+      <textarea id="note-item-input" rows="3" placeholder="Ej. Sin cebolla, bien fría, empacar aparte..."
         class="pp-input w-full p-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="closeItemNoteModal()" class="px-4 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
@@ -1841,14 +1858,14 @@
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-400 mb-1">Nombre Visible</label>
-        <input id="tf-name" type="text" required placeholder="Mesa Playa 5" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+        <input id="tf-name" type="text" required placeholder="Ej. Mesa 5 / Mesa VIP 1" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-400 mb-1">Zona</label>
         <select id="tf-zone" class="pp-input w-full px-3 py-2 rounded-xl border text-xs">
-          <option value="Zona Playa">Zona Playa</option>
-          <option value="Terraza Kiosco">Terraza Kiosco</option>
-          <option value="Salón & Barra">Salón &amp; Barra</option>
+          <option value="Terraza">Terraza</option>
+          <option value="Salón Principal">Salón Principal</option>
+          <option value="Barra Lounge">Barra Lounge</option>
         </select>
       </div>
       <div class="grid grid-cols-2 gap-2">
@@ -1944,31 +1961,25 @@
       <input type="hidden" id="prod-id" />
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-[11px] font-bold text-slate-400 mb-1">Código SKU</label>
-          <input id="prod-code" type="text" required placeholder="PP-050" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono" />
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Código SKU / Barras</label>
+          <input id="prod-code" type="text" required placeholder="SKU-050 o EAN13" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono" />
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 mb-1">Presentación</label>
-          <input id="prod-pres" type="text" required value="Plato / Porción" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+          <input id="prod-pres" type="text" required value="Unidad / Porción" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
         </div>
       </div>
       <div>
-        <label class="block text-[11px] font-bold text-slate-400 mb-1">Nombre del Plato o Bebida</label>
+        <label class="block text-[11px] font-bold text-slate-400 mb-1">Nombre del Producto o Plato</label>
         <input id="prod-name" type="text" required class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold text-slate-400 mb-1">Categoría</label>
-          <select id="prod-category" class="pp-input w-full px-3 py-2 rounded-xl border text-xs">
-            <option>Platos Paisas &amp; Parrilla</option>
-            <option>Pescados &amp; Mariscos</option>
-            <option>Entradas &amp; Plátanos</option>
-            <option>Cócteles &amp; Micheladas</option>
-            <option>Cervezas</option>
-            <option>Bebidas &amp; Jugos</option>
-            <option>Licores &amp; Botellas</option>
-            <option>Postres &amp; Adiciones</option>
+          <select id="prod-category" onchange="handleProductCategorySelectChange()" class="pp-input w-full px-3 py-2 rounded-xl border text-xs">
+            <option>Platos Principales</option>
           </select>
+          <input id="prod-category-custom" type="text" placeholder="Escribe el nombre de la categoría..." class="hidden mt-1.5 pp-input w-full px-3 py-2 rounded-xl border text-xs" />
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-400 mb-1">Estación de Comanda</label>
@@ -2125,8 +2136,8 @@
       <input id="uf-username" type="text" required placeholder="Usuario (sin espacios)" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       <input id="uf-fullname" type="text" required placeholder="Nombre Completo" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       <select id="uf-role" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
-        <option value="mesero">🌴 Mesero (Toma pedidos en celular/tablet)</option>
-        <option value="vendedor">🧾 Cajero / Barra (Cobra mesas, POS, Caja)</option>
+        <option value="mesero">🍽️ Mesero / Asesor (Toma pedidos en celular/tablet)</option>
+        <option value="vendedor">🧾 Cajero / Barra (Cobra cuentas, POS, Caja)</option>
         <option value="superadmin">👑 Super Admin (Control Total)</option>
       </select>
       <div id="uf-pass-wrap">
@@ -2146,7 +2157,7 @@
         <h3 class="font-display font-black text-base text-white-adaptive">Conectar Celular / Tablet</h3>
         <button onclick="document.getElementById('modal-wifi').classList.add('hidden')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-slate-400">Escanea este QR con la cámara del celular o tablet del mesero conectado al mismo Wi-Fi del restaurante.</p>
+      <p class="text-xs text-slate-400">Escanea este QR con la cámara del celular o tablet conectado a la misma red Wi-Fi del establecimiento.</p>
       <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow">
         <div id="qrcode-container"></div>
       </div>
@@ -2183,20 +2194,19 @@
     <div class="pp-panel border rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-slate-500/15 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <img src="assets/img/playa-paisa-logo.jpg" alt="Playa Paisa" class="w-8 h-8 rounded-full object-cover border border-orange-500 shrink-0" />
+          <div id="manual-brand-logo-wrap" class="w-8 h-8 rounded-full overflow-hidden border border-orange-500 shrink-0 flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-xs">SP</div>
           <div class="min-w-0">
-            <h3 id="manual-modal-title" class="font-display font-black text-base text-white-adaptive truncate">Manual Operativo — Playa Paisa POS</h3>
-            <p class="text-[11px] text-slate-400 truncate">Guía rápida por rol, conexión Wi-Fi y flujo completo de servicio</p>
+            <h3 id="manual-modal-title" class="font-display font-black text-base text-white-adaptive truncate">Manual Operativo — Simple POS</h3>
+            <p class="text-[11px] text-slate-400 truncate">Guía por rol, adaptabilidad multisector, código de barras, Wi-Fi y flujo completo</p>
           </div>
         </div>
         <button id="manual-close-btn" type="button" onclick="closeManualModal()" aria-label="Cerrar manual operativo"
           class="p-1.5 rounded-lg pp-subpanel border text-slate-400 hover:text-white touch-target shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- Manual Navigation: Dropdown (< 1200px) + Tabs (>= 1200px) -->
+      <!-- Manual Navigation: Unified Dropdown (Desktop, Tablet & Mobile) -->
       <div class="px-4 py-2.5 border-b border-slate-500/15 shrink-0">
-        <!-- Mobile & Tablet Dropdown (< 1200px) -->
-        <div class="pp-compact-1200-only relative">
+        <div id="manual-dropdown-wrap" class="relative">
           <button id="manual-dropdown-trigger" type="button" onclick="toggleManualDropdown()"
             aria-haspopup="listbox" aria-expanded="false" aria-controls="manual-dropdown-menu"
             class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 transition-all touch-target text-left">
@@ -2206,7 +2216,7 @@
               </span>
               <div class="min-w-0">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">Sección del Manual</div>
-                <div id="manual-dropdown-current" class="text-xs font-black text-white-adaptive truncate">🌴 Meseros</div>
+                <div id="manual-dropdown-current" class="text-xs font-black text-white-adaptive truncate">🍽️ Meseros &amp; Zonas</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -2219,7 +2229,7 @@
             class="hidden mt-2 pp-panel border border-slate-500/25 rounded-2xl p-1.5 shadow-xl space-y-1">
             <button type="button" role="option" onclick="setManualTab('meseros')" data-manual-option="meseros" aria-selected="true"
               class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
-              <span>🌴 Meseros</span>
+              <span>🍽️ Meseros &amp; Zonas</span>
               <span class="manual-check text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
             </button>
             <button type="button" role="option" onclick="setManualTab('cocina')" data-manual-option="cocina" aria-selected="false"
@@ -2229,12 +2239,12 @@
             </button>
             <button type="button" role="option" onclick="setManualTab('caja')" data-manual-option="caja" aria-selected="false"
               class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
-              <span>🧾 Caja &amp; Cobros</span>
+              <span>🧾 Caja, Cobros &amp; Escáner</span>
               <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
             </button>
             <button type="button" role="option" onclick="setManualTab('admin')" data-manual-option="admin" aria-selected="false"
               class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
-              <span>👑 Carta &amp; Imágenes</span>
+              <span>👑 Marca, Sector &amp; Catálogo</span>
               <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
             </button>
             <button type="button" role="option" onclick="setManualTab('meseros_audit')" data-manual-option="meseros_audit" aria-selected="false"
@@ -2249,16 +2259,6 @@
             </button>
           </div>
         </div>
-
-        <!-- Desktop Horizontal Tabs (>= 1200px) -->
-        <div id="manual-desktop-tabs" class="pp-desktop-1200-flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" onclick="setManualTab('meseros')" data-manual-tab="meseros" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0">🌴 Meseros</button>
-          <button type="button" onclick="setManualTab('cocina')" data-manual-tab="cocina" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🔥 Cocina &amp; Barra</button>
-          <button type="button" onclick="setManualTab('caja')" data-manual-tab="caja" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🧾 Caja &amp; Cobros</button>
-          <button type="button" onclick="setManualTab('admin')" data-manual-tab="admin" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">👑 Carta &amp; Imágenes</button>
-          <button type="button" onclick="setManualTab('meseros_audit')" data-manual-tab="meseros_audit" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🏆 Propinas &amp; Auditoría</button>
-          <button type="button" onclick="setManualTab('wifi')" data-manual-tab="wifi" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">📱 Wi-Fi &amp; Roles</button>
-        </div>
       </div>
 
       <!-- Tab Panels -->
@@ -2266,16 +2266,16 @@
         <!-- TAB: MESEROS -->
         <div id="manual-panel-meseros" class="manual-panel space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-emerald-400 text-sm">1. Abrir mesa y tomar pedido por rondas</div>
-            <p>En <b>Mesas</b>, filtra por <i>Zona Playa</i>, <i>Terraza Kiosco</i> o <i>Salón &amp; Barra</i> y toca cualquier tarjeta. Ajusta <b>👥 Comensales</b> y usa <b>+ Pedir</b> para sumar platos o bebidas al borrador inferior.</p>
+            <div class="font-black text-emerald-400 text-sm">1. Abrir mesa o ubicación y tomar pedido por rondas</div>
+            <p>En <b>Mesas</b> (disponible para Restaurante, Bar y giros con atención en salón), filtra por las zonas configuradas del negocio y toca cualquier tarjeta. Ajusta <b>👥 Comensales</b> y usa <b>+ Pedir</b> para sumar productos al borrador inferior.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-amber-400 text-sm">2. Notas rápidas para Cocina o Barra</div>
-            <p>Debajo de cada producto en el borrador, pulsa <b>📝 Agregar nota</b> para elegir chips de un toque (<i>Sin cebolla</i>, <i>Término 3/4</i>, <i>Bien fría</i>, <i>Sin hielo</i>, <i>Arroz con coco</i>) o escribir una indicación personalizada.</p>
+            <p>Debajo de cada producto en el borrador, pulsa <b>📝 Agregar nota</b> para elegir chips rápidos contextuales del giro comercial o escribir una indicación personalizada.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-cyan-400 text-sm">3. Enviar ronda, entregar y pedir cuenta</div>
-            <p>Pulsa <b>Enviar Ronda</b> para despachar a Cocina/Barra (<code>Ronda #1</code>, <code>Ronda #2</code>...). Cuando un plato cambie a verde <b>LISTO</b> en la pestaña <b>🧾 Cuenta</b>, tócalo con <b>Entregar</b>. También puedes usar <b>Cambiar Mesa</b>, <b>Ver Pre-Cuenta</b> o <b>Pedir Cuenta</b> (pone la mesa en alerta parpadeante para Caja).</p>
+            <p>Pulsa <b>Enviar Ronda</b> para despachar a Cocina/Barra (<code>Ronda #1</code>, <code>Ronda #2</code>...). Cuando un producto cambie a verde <b>LISTO</b> en la pestaña <b>🧾 Cuenta</b>, tócalo con <b>Entregar</b>. También puedes usar <b>Cambiar Mesa</b>, <b>Ver Pre-Cuenta</b> o <b>Pedir Cuenta</b> (activa alerta parpadeante para Caja).</p>
           </div>
         </div>
 
@@ -2283,11 +2283,11 @@
         <div id="manual-panel-cocina" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-orange-400 text-sm">1. Filtrar por Estación (Cocina vs. Barra)</div>
-            <p>Abre la pestaña <b>Cocina &amp; Barra</b> en la pantalla correspondiente y elige <b>Todos</b>, <b>🔥 Cocina</b> o <b>🍹 Barra</b>. Los pedidos llegan ordenados por llegada (FIFO) agrupados por mesa y ronda.</p>
+            <p>Abre la pestaña <b>Cocina &amp; Barra</b> en la pantalla correspondiente y elige <b>Todos</b>, <b>🔥 Cocina</b> o <b>🍹 Barra</b>. Los pedidos llegan en orden FIFO agrupados por mesa y ronda.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-cyan-400 text-sm">2. Flujo de preparación y alertas</div>
-            <p>Toca <b>🔥 Empezar</b> → <b>✅ ¡Listo!</b> → <b>🍽️ Entregado</b>. Las notas especiales de los meseros resaltan en recuadro amarillo, el reloj <code>⏱ Xm</code> cambia de color si supera los 10/20 min, y puedes activar o silenciar el timbre desde <b>Sonido: ON/OFF</b>.</p>
+            <p>Toca <b>🔥 Empezar</b> → <b>✅ ¡Listo!</b> → <b>🍽️ Entregado</b>. Las notas especiales resaltan en recuadro amarillo, el reloj <code>⏱ Xm</code> alerta demoras (+10/+20 min) y puedes silenciar o activar el timbre desde <b>Sonido: ON/OFF</b>.</p>
           </div>
         </div>
 
@@ -2295,31 +2295,35 @@
         <div id="manual-panel-caja" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-emerald-400 text-sm">1. Apertura de Turno e Ingresos/Retiros</div>
-            <p>Antes de iniciar servicio, entra a <b>Caja → + Abrir Turno de Caja</b> y digita la base inicial en efectivo. Durante el turno puedes registrar entradas o retiros manuales de dinero.</p>
+            <p>Antes de iniciar servicio o ventas en mostrador, entra a <b>Caja → + Abrir Turno de Caja</b> y digita la base inicial en efectivo. Durante el turno puedes registrar entradas o retiros manuales.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas, Cuentas Separadas, Datáfono y Mixto</div>
-            <p>Toca una mesa (en especial las que parpadean con <b>💳 CUENTA</b>) y elige <b>Cobrar &amp; Liberar Mesa</b> (cuenta completa) o <b>👥 Pago Individual / Dividir</b> para cobrar por separado (<b>Por Ítems</b> lo que consumió cada persona o <b>Partes Iguales / Monto</b>), emitiendo un ticket independiente por comensal hasta saldar la mesa. Elige método: <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (voucher opcional o <b>📡 Enviar al Datáfono</b>), o <b>🔀 Pago Mixto</b>.</p>
+            <p>Toca una mesa o atiende en <b>POS Rápido</b>. Para mesas elige <b>Cobrar &amp; Liberar Mesa</b> (cuenta completa) o <b>👥 Pago Individual / Dividir</b> (por ítems o partes iguales). Selecciona <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (voucher o Webhook/Simulador) o <b>🔀 Pago Mixto</b>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">3. POS Rápido, Categorías y Seguridad de Acciones</div>
-            <p>En <b>POS Rápido</b> (Mostrador, Para Llevar o Domicilio), selecciona categorías desde el menú desplegable tanto en PC como en móvil/tablet; al activar el buscador, el filtro regresa automáticamente a <b>Todos</b>. En pantallas compactas alterna entre <b>Catálogo</b> y <b>Pedido</b> con la barra inferior fija. Las anulaciones y eliminaciones solicitan confirmación segura y motivo obligatorio en pantalla.</p>
+            <div class="font-black text-cyan-400 text-sm">3. POS Rápido, Categorías y Lector de Código de Barras / SKU</div>
+            <p>En <b>POS Rápido</b> (ideal para Licoreras, Minimarkets, Tiendas, Mostrador o Domicilio), filtra por categoría desde el selector desplegable o escanea un código de barras/SKU en el buscador y presiona <b>Enter</b> para agregar inmediatamente el producto al carrito.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-amber-400 text-sm">4. Tickets 80mm, Cierre de Lote y Reporte Z</div>
-            <p>Cada cobro abre el comprobante térmico 80mm con desglose de pago y voucher. En <b>Caja</b> puedes ajustar el % informativo de comisión datáfono o el conector Webhook/Simulador; al cerrar turno (<b>Cerrar Caja</b>) arqueas el efectivo y el <b>Cierre de Lote del Datáfono</b> para el Reporte Z.</p>
+            <p>Cada cobro abre el comprobante térmico 80mm con el nombre comercial, NIT, prefijo de ticket, dirección y pie configurados en tu negocio. Al cerrar turno (<b>Cerrar Caja</b>) arqueas el efectivo y el <b>Cierre de Lote del Datáfono</b> para el Reporte Z.</p>
           </div>
         </div>
 
         <!-- TAB: ADMIN -->
         <div id="manual-panel-admin" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">1. Carta, Stock en Vivo y Gestión de Imágenes</div>
-            <p>En <b>Carta &amp; Stock</b> (adaptado a tarjetas verticales sin scroll horizontal en móvil y tablet), cajeros y admin pueden <b>Pausar / Activar</b> un plato con un clic. Como <b>Super Admin</b>, al crear o editar un producto puedes arrastrar y soltar imágenes (<b>JPG, PNG o WEBP</b>, máx. 5 MB), ver la miniatura cuadrada en vivo y eliminarla de forma segura (borrando archivos huérfanos en disco).</p>
+            <div class="font-black text-orange-400 text-sm">1. Personalización de Marca, Logo y Giro Comercial (Super Admin)</div>
+            <p>Haz clic en el ícono de lápiz junto al nombre en la cabecera superior (o en <b>Menú Principal → Personalizar Negocio &amp; Sector</b>) para cargar tu <b>Logotipo</b>, nombre comercial, NIT, teléfono, prefijo de ticket (ej. <code>POS</code>) y seleccionar el sector (<b>Restaurante, Bar, Licorera, Minimarket o Tienda</b>) activando o desactivando <i>Mesas</i>, <i>Cocina KDS</i> y <i>Meseros</i>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">2. Finanzas, Compras, Gastos, Usuarios y Excel</div>
-            <p>Como <b>Super Admin</b> puedes consultar ingresos, utilidad neta, propinas y gráficas en <b>Finanzas</b>, sumar mercancía en <b>Compras</b>, anotar egresos en <b>Gastos</b> (descuenta de caja si se paga en efectivo), gestionar cuentas en <b>Usuarios</b> y descargar el reporte <b>Excel (.xlsx)</b> multi-hoja en COP.</p>
+            <div class="font-black text-emerald-400 text-sm">2. Catálogo, Stock en Vivo, Categorías e Imágenes</div>
+            <p>En <b>Carta &amp; Stock</b> / <b>Catálogo &amp; Stock</b> puedes pausar o activar productos con un clic. Como <b>Super Admin</b>, crea categorías propias directamente desde el modal de producto, asigna códigos SKU/EAN y arrastra imágenes (<b>JPG, PNG o WEBP</b>, máx. 5 MB).</p>
+          </div>
+          <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
+            <div class="font-black text-cyan-400 text-sm">3. Finanzas, Compras, Gastos, Usuarios y Excel</div>
+            <p>Consulta ingresos, utilidad neta, compras, egresos, gestión de cuentas y descarga reportes <b>Excel (.xlsx)</b> multi-hoja en COP con el nombre de tu negocio.</p>
           </div>
         </div>
 
@@ -2327,11 +2331,11 @@
         <div id="manual-panel-meseros_audit" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-orange-400 text-sm">1. Rendimiento de Meseros, Podio y Liquidación de Propinas (Admin)</div>
-            <p>En la pestaña <b>Meseros</b> analiza ventas, cuentas atendidas y ticket promedio por período (<b>Hoy</b>, <b>Esta semana</b>, <b>Este mes</b> o <b>Personalizado</b>), revisa el <b>Podio Top 3</b> y consulta el desglose exacto de propinas en <b>Efectivo vs Electrónico</b>. Pulsa <b>Liquidar</b> para entregar propinas pendientes, registrar observaciones y exportar el reporte en Excel.</p>
+            <p>En <b>Meseros</b> analiza ventas, cuentas atendidas y ticket promedio por período, revisa el <b>Podio Top 3</b> y consulta propinas en <b>Efectivo vs Electrónico</b> con liquidación y exportación a Excel.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-emerald-400 text-sm">2. Auditoría y Trazabilidad Forense (Admin)</div>
-            <p>Desde <b>🛡️ Auditoría</b> supervisa cronológicamente <b>aperturas y cierres de caja</b>, <b>anulaciones de cuentas o ventas</b> (con monto, productos y motivo obligatorio), <b>eliminación de ítems de comanda</b>, <b>descuentos manuales</b>, <b>cambios de precio</b>, liquidación de propinas e imágenes. Filtra por rango de fechas, usuario, tipo de evento o buscador rápido.</p>
+            <p>Desde <b>🛡️ Auditoría</b> supervisa aperturas/cierres de caja, anulaciones con motivo obligatorio, eliminaciones, descuentos manuales, cambios de precio, gestión de imágenes y cambios de <b>Configuración y Marca</b>.</p>
           </div>
         </div>
 
@@ -2339,7 +2343,7 @@
         <div id="manual-panel-wifi" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-cyan-400 text-sm">Conectar Celulares y Tablets al Wi-Fi Local</div>
-            <p>1) Inicia <code>iniciar_servidor.bat</code> en la PC de Caja. 2) Conecta celulares/tablets al mismo Wi-Fi. 3) Pulsa <b>Wi-Fi QR</b> en la barra superior y escanea el código con la cámara del celular. (Si Windows bloquea la red local, permite <i>Python</i> en redes privadas).</p>
+            <p>1) Inicia <code>iniciar_servidor.bat</code> en la PC principal (o accede a tu dominio en la nube). 2) Conecta celulares/tablets a la red. 3) Pulsa <b>Wi-Fi QR</b> en la barra superior y escanea el código con la cámara del celular.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-emerald-400 text-sm">Usuarios Iniciales de Prueba</div>
@@ -2353,6 +2357,134 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- ================= MODAL: CONFIGURACIÓN DE NEGOCIO, MARCA Y GIRO COMERCIAL (ADMIN) ================= -->
+  <div id="modal-business-brand" style="z-index: 10050;" onclick="if (event.target === this) closeBusinessBrandModal()"
+    role="dialog" aria-modal="true" aria-labelledby="bb-modal-title"
+    class="hidden fixed inset-0 z-[10050] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
+    <form onsubmit="saveBusinessBranding(event)" class="pp-panel border border-slate-500/25 rounded-3xl w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-500/15 pb-3">
+        <div class="min-w-0">
+          <h3 id="bb-modal-title" class="font-display font-black text-base sm:text-lg text-white-adaptive truncate">Personalizar Negocio, Logo y Sector</h3>
+          <p class="text-[11px] text-slate-400 truncate">Adapta la identidad visual, tickets 80mm y módulos activos a tu tipo de comercio</p>
+        </div>
+        <button type="button" onclick="closeBusinessBrandModal()" aria-label="Cerrar configuración de negocio"
+          class="p-1.5 rounded-xl pp-subpanel border text-slate-400 hover:text-rose-400 touch-target shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Logo Upload + Identity -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+        <div class="sm:col-span-4 flex flex-col items-center gap-2.5 pp-subpanel border rounded-2xl p-3.5 text-center">
+          <div id="bb-logo-preview" class="w-20 h-20 rounded-full overflow-hidden border-2 border-orange-500/80 flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-2xl shadow">SP</div>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            <label for="bb-logo-file" class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-[11px] font-black transition-all">
+              Subir Logo
+            </label>
+            <input id="bb-logo-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleBrandLogoFile(event)" class="hidden" />
+            <button type="button" onclick="removeBrandLogo()" class="px-2.5 py-1.5 rounded-xl pp-panel border text-[11px] font-bold text-slate-400 hover:text-rose-400">Quitar</button>
+          </div>
+          <input id="bb-logo-url" type="hidden" />
+          <p class="text-[10px] text-slate-400 leading-tight">JPG, PNG o WEBP (máx. 5 MB)</p>
+        </div>
+
+        <div class="sm:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="sm:col-span-2">
+            <label for="bb-name" class="block text-[11px] font-bold text-slate-400 mb-1">Nombre Comercial del Negocio</label>
+            <input id="bb-name" type="text" required maxlength="80" placeholder="Ej. La Esquina Gourmet / Licorera El Puerto" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+          </div>
+          <div>
+            <label for="bb-subtitle" class="block text-[11px] font-bold text-slate-400 mb-1">Subtítulo / Eslogan</label>
+            <input id="bb-subtitle" type="text" maxlength="90" placeholder="Ej. Restaurante &amp; Bar / Minimarket 24h" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+          </div>
+          <div>
+            <label for="bb-handle" class="block text-[11px] font-bold text-slate-400 mb-1">Usuario / Instagram</label>
+            <input id="bb-handle" type="text" maxlength="60" placeholder="@mi.negocio" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono" />
+          </div>
+          <div>
+            <label for="bb-nit" class="block text-[11px] font-bold text-slate-400 mb-1">NIT / RUT (opcional)</label>
+            <input id="bb-nit" type="text" maxlength="40" placeholder="900.123.456-7" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono" />
+          </div>
+          <div>
+            <label for="bb-prefix" class="block text-[11px] font-bold text-slate-400 mb-1">Prefijo de Ticket</label>
+            <input id="bb-prefix" type="text" maxlength="8" placeholder="POS" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-mono uppercase" />
+          </div>
+          <div>
+            <label for="bb-phone" class="block text-[11px] font-bold text-slate-400 mb-1">Teléfono / WhatsApp</label>
+            <input id="bb-phone" type="text" maxlength="40" placeholder="300 000 0000" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+          </div>
+          <div>
+            <label for="bb-address" class="block text-[11px] font-bold text-slate-400 mb-1">Dirección</label>
+            <input id="bb-address" type="text" maxlength="100" placeholder="Calle Principal # 10-20" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="bb-footer" class="block text-[11px] font-bold text-slate-400 mb-1">Mensaje Pie de Ticket 80mm / WhatsApp</label>
+            <input id="bb-footer" type="text" maxlength="140" placeholder="¡Gracias por su compra!" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Sector Presets -->
+      <div class="space-y-2 pt-2 border-t border-slate-500/15">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-black uppercase tracking-wider text-slate-400">Sector / Tipo de Establecimiento</label>
+          <span class="text-[10px] text-cyan-600 dark:text-cyan-400 font-bold">Ajusta zonas, categorías y módulos automáticamente</span>
+        </div>
+        <div id="bb-sector-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <button type="button" onclick="selectBrandSectorPreset('restaurante')" data-bb-sector="restaurante" class="bb-sector-btn pp-subpanel border rounded-xl p-2.5 text-center transition-all">
+            <div class="text-lg leading-none mb-1">🍽️</div>
+            <div class="text-[11px] font-extrabold">Restaurante</div>
+          </button>
+          <button type="button" onclick="selectBrandSectorPreset('bar')" data-bb-sector="bar" class="bb-sector-btn pp-subpanel border rounded-xl p-2.5 text-center transition-all">
+            <div class="text-lg leading-none mb-1">🍻</div>
+            <div class="text-[11px] font-extrabold">Bar / Gastrobar</div>
+          </button>
+          <button type="button" onclick="selectBrandSectorPreset('licorera')" data-bb-sector="licorera" class="bb-sector-btn pp-subpanel border rounded-xl p-2.5 text-center transition-all">
+            <div class="text-lg leading-none mb-1">🍾</div>
+            <div class="text-[11px] font-extrabold">Licorera</div>
+          </button>
+          <button type="button" onclick="selectBrandSectorPreset('minimarket')" data-bb-sector="minimarket" class="bb-sector-btn pp-subpanel border rounded-xl p-2.5 text-center transition-all">
+            <div class="text-lg leading-none mb-1">🛒</div>
+            <div class="text-[11px] font-extrabold">Minimarket</div>
+          </button>
+          <button type="button" onclick="selectBrandSectorPreset('tienda')" data-bb-sector="tienda" class="bb-sector-btn pp-subpanel border rounded-xl p-2.5 text-center transition-all col-span-2 sm:col-span-1">
+            <div class="text-lg leading-none mb-1">🏪</div>
+            <div class="text-[11px] font-extrabold">Tienda</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Module Flags & Landing Tab -->
+      <div class="pp-subpanel border rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="space-y-2">
+          <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">Módulos Activos</div>
+          <label class="flex items-center gap-2 font-bold cursor-pointer">
+            <input id="bb-enable-tables" type="checkbox" checked class="accent-orange-500" /> Módulo de Mesas / Zonas
+          </label>
+          <label class="flex items-center gap-2 font-bold cursor-pointer">
+            <input id="bb-enable-kds" type="checkbox" checked class="accent-orange-500" /> Comandas Cocina &amp; Barra (KDS)
+          </label>
+          <label class="flex items-center gap-2 font-bold cursor-pointer">
+            <input id="bb-enable-waiters" type="checkbox" checked class="accent-orange-500" /> Reporte Meseros y Propinas
+          </label>
+        </div>
+        <div class="space-y-2">
+          <label for="bb-landing" class="block text-[10px] font-black uppercase tracking-wider text-slate-400">Pantalla Inicial al Ingresar</label>
+          <select id="bb-landing" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
+            <option value="tables">Mesas y Zonas</option>
+            <option value="pos">POS Rápido / Mostrador</option>
+          </select>
+          <p class="text-[10px] text-slate-400 leading-snug">Para Licoreras, Minimarkets y Tiendas se recomienda desactivar Mesas/KDS y arrancar directo en <b>POS Rápido</b>.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeBusinessBrandModal()" class="px-4 py-2.5 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 text-xs font-black shadow-lg">Guardar Configuración</button>
+      </div>
+    </form>
   </div>
 
   <!-- ================= MODAL GLOBAL: CONFIRMACIÓN PERSONALIZADA ================= -->
@@ -2530,9 +2662,313 @@
       } catch { /* audio blocked until user gesture */ }
     }
 
+    // ---------------- BUSINESS BRANDING & MULTISECTOR PRESETS ----------------
+    const DEFAULT_BUSINESS_PROFILE = {
+      business_name: 'Mi Negocio POS',
+      business_subtitle: 'Restaurante & Bar',
+      business_handle: '@mi.negocio',
+      business_nit: '',
+      business_address: '',
+      business_phone: '',
+      business_footer: '¡Gracias por su visita y preferencia!',
+      business_logo_url: '',
+      business_sector: 'restaurante',
+      enable_tables: 1,
+      enable_kds: 1,
+      enable_waiters: 1,
+      default_landing_tab: 'tables',
+      ticket_prefix: 'POS'
+    };
+
+    const SECTOR_PRESETS = {
+      restaurante: {
+        label: 'Restaurante',
+        enable_tables: 1, enable_kds: 1, enable_waiters: 1,
+        default_landing_tab: 'tables',
+        inventory_label: 'Carta & Stock',
+        dock_inventory_label: 'Carta',
+        track_stock_default: false,
+        zones: [
+          { value: 'Terraza', label: 'Terraza', emoji: '☀️' },
+          { value: 'Salón Principal', label: 'Salón Principal', emoji: '🍽️' },
+          { value: 'Barra Lounge', label: 'Barra Lounge', emoji: '🍹' }
+        ],
+        categories: ['Platos Principales', 'Pescados & Mariscos', 'Entradas & Compartir', 'Cócteles & Micheladas', 'Cervezas', 'Bebidas & Jugos', 'Licores & Botellas', 'Postres & Adiciones'],
+        note_chips: ['Sin cebolla', 'Término 3/4', 'Bien fría', 'Sin hielo', 'Poco picante', 'Para compartir', 'Para llevar']
+      },
+      bar: {
+        label: 'Bar / Gastrobar',
+        enable_tables: 1, enable_kds: 1, enable_waiters: 1,
+        default_landing_tab: 'tables',
+        inventory_label: 'Carta & Barra',
+        dock_inventory_label: 'Carta',
+        track_stock_default: true,
+        zones: [
+          { value: 'Barra Central', label: 'Barra Central', emoji: '🍹' },
+          { value: 'Salón Lounge', label: 'Salón Lounge', emoji: '🛋️' },
+          { value: 'Zona VIP', label: 'Zona VIP', emoji: '✨' },
+          { value: 'Terraza', label: 'Terraza', emoji: '🌙' }
+        ],
+        categories: ['Cócteles & Autor', 'Cervezas Artesanales', 'Shots & Coctelería', 'Botellas & Licores', 'Picadas & Snacks', 'Bebidas sin Alcohol'],
+        note_chips: ['Con hielo', 'Sin hielo', 'Michelada c/ sal y limón', 'Copa escarchada', 'Poca mezcla', 'Para compartir']
+      },
+      licorera: {
+        label: 'Licorera / Depósito',
+        enable_tables: 0, enable_kds: 0, enable_waiters: 0,
+        default_landing_tab: 'pos',
+        inventory_label: 'Catálogo & Stock',
+        dock_inventory_label: 'Stock',
+        track_stock_default: true,
+        zones: [
+          { value: 'Mostrador', label: 'Mostrador', emoji: '🧾' },
+          { value: 'Vitrina VIP', label: 'Vitrina VIP', emoji: '🥂' },
+          { value: 'Domicilios', label: 'Domicilios', emoji: '🛵' }
+        ],
+        categories: ['Aguardiente & Ron', 'Whisky & Destilados', 'Cervezas & Sixpacks', 'Vinos & Espumosos', 'Mezcladores & Hielo', 'Cigarrillos & Snacks'],
+        note_chips: ['Bien frío', 'Con bolsa de hielo', 'Domicilio urgente', 'Regalo / Empaque', 'Con vasos']
+      },
+      minimarket: {
+        label: 'Minimarket / Despensa',
+        enable_tables: 0, enable_kds: 0, enable_waiters: 0,
+        default_landing_tab: 'pos',
+        inventory_label: 'Catálogo & Stock',
+        dock_inventory_label: 'Stock',
+        track_stock_default: true,
+        zones: [
+          { value: 'Caja Rápida', label: 'Caja Rápida', emoji: '⚡' },
+          { value: 'Neveras', label: 'Neveras', emoji: '❄️' },
+          { value: 'Bodega', label: 'Bodega', emoji: '📦' }
+        ],
+        categories: ['Abarrotes & Despensa', 'Lácteos & Charcutería', 'Bebidas & Gaseosas', 'Snacks & Panadería', 'Aseo & Hogar', 'Cuidado Personal', 'Licores & Cervezas'],
+        note_chips: ['Sin bolsa plástica', 'Bolsa reutilizable', 'Domicilio', 'Empacar frío aparte']
+      },
+      tienda: {
+        label: 'Tienda / Comercio',
+        enable_tables: 0, enable_kds: 0, enable_waiters: 0,
+        default_landing_tab: 'pos',
+        inventory_label: 'Catálogo & Stock',
+        dock_inventory_label: 'Stock',
+        track_stock_default: true,
+        zones: [
+          { value: 'Mostrador', label: 'Mostrador', emoji: '🏪' },
+          { value: 'Vitrina', label: 'Vitrina', emoji: '🏷️' },
+          { value: 'Bodega', label: 'Bodega', emoji: '📦' }
+        ],
+        categories: ['Destacados', 'Bebidas & Snacks', 'Accesorios', 'Hogar & Variedades', 'Servicios', 'Otros'],
+        note_chips: ['Envuelto para regalo', 'Domicilio', 'Separado / Abono', 'Factura empresa']
+      }
+    };
+
+    let currentBusinessProfile = { ...DEFAULT_BUSINESS_PROFILE };
+    let modalBrandSector = 'restaurante';
+
+    function getBrandInitials(name) {
+      const words = String(name || 'SP').trim().split(/\s+/).filter(Boolean);
+      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+      return (words[0] || 'SP').slice(0, 2).toUpperCase();
+    }
+
+    function renderBrandLogoMarkup(logoUrl, name, sizeClasses = 'w-10 h-10 text-xs') {
+      const cleanUrl = (logoUrl || '').trim();
+      const initials = escapeHtml(getBrandInitials(name));
+      if (cleanUrl) {
+        return `<img src="${escapeHtml(cleanUrl)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover block" onerror="this.remove();" />`;
+      }
+      return `<span class="select-none">${initials}</span>`;
+    }
+
+    function getWaiterIconSvg(cls = 'w-3.5 h-3.5 inline-block shrink-0 align-text-bottom') {
+      return `<svg viewBox="0 0 24 24" class="${cls}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a1 1 0 0 1 1 1v1a7 7 0 0 1 7 7H4a7 7 0 0 1 7-7V5a1 1 0 0 1 1-1Z"/><path d="M3 16h18"/><path d="M5 19h14"/></svg>`;
+    }
+
+    function getActiveSectorPreset() {
+      return SECTOR_PRESETS[currentBusinessProfile.business_sector] || SECTOR_PRESETS.restaurante;
+    }
+
+    function applyBusinessBrandingUI() {
+      const b = currentBusinessProfile;
+      const preset = getActiveSectorPreset();
+      const name = (b.business_name || 'Mi Negocio POS').trim();
+      const sub = [b.business_handle, b.business_subtitle].filter(Boolean).join(' • ') || preset.label;
+
+      document.title = `${name} — Simple POS (${preset.label})`;
+      const loginName = document.getElementById('login-brand-name');
+      const loginSub = document.getElementById('login-brand-sub');
+      const loginLogo = document.getElementById('login-brand-logo-wrap');
+      if (loginName) loginName.textContent = name;
+      if (loginSub) loginSub.textContent = sub;
+      if (loginLogo) loginLogo.innerHTML = renderBrandLogoMarkup(b.business_logo_url, name);
+
+      const headName = document.getElementById('header-brand-name');
+      const headSub = document.getElementById('header-brand-sub');
+      const headLogo = document.getElementById('header-brand-logo-wrap');
+      if (headName) headName.textContent = name;
+      if (headSub) headSub.textContent = sub;
+      if (headLogo) headLogo.innerHTML = renderBrandLogoMarkup(b.business_logo_url, name);
+
+      const manualLogo = document.getElementById('manual-brand-logo-wrap');
+      const manualTitle = document.getElementById('manual-modal-title');
+      if (manualLogo) manualLogo.innerHTML = renderBrandLogoMarkup(b.business_logo_url, name);
+      if (manualTitle) manualTitle.textContent = `Manual Operativo — ${name}`;
+
+      const usersTitle = document.getElementById('users-view-title');
+      if (usersTitle) usersTitle.textContent = `Equipo ${name} (Administradores, Cajeros y Meseros)`;
+
+      const invTabLabel = document.getElementById('tab-inventory-label');
+      const dockInvLabel = document.getElementById('dock-inventory-label');
+      if (invTabLabel) invTabLabel.textContent = preset.inventory_label || 'Carta & Stock';
+      if (dockInvLabel) dockInvLabel.textContent = preset.dock_inventory_label || 'Carta';
+
+      // Apply multisector module visibility gates on <body>
+      document.body.setAttribute('data-sector', b.business_sector || 'restaurante');
+      document.body.setAttribute('data-tables', String(Number(b.enable_tables) ? 1 : 0));
+      document.body.setAttribute('data-kds', String(Number(b.enable_kds) ? 1 : 0));
+      document.body.setAttribute('data-waiters', String(Number(b.enable_waiters) ? 1 : 0));
+
+      renderTablesZoneFilterPills();
+      populateCategorySelectors();
+      if (activeTab === 'pos') renderPOSCategories();
+
+      // If current view is now disabled by sector config, redirect safely to POS
+      if (activeTab === 'tables' && !Number(b.enable_tables)) switchTab('pos');
+      else if (activeTab === 'kitchen' && !Number(b.enable_kds)) switchTab(Number(b.enable_tables) ? 'tables' : 'pos');
+      else if (activeTab === 'waiters' && !Number(b.enable_waiters)) switchTab('finance');
+    }
+
+    async function loadBusinessBranding() {
+      try {
+        const res = await fetch(`${API_URL}/settings/business`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            currentBusinessProfile = { ...DEFAULT_BUSINESS_PROFILE, ...data };
+            applyBusinessBrandingUI();
+          }
+        }
+      } catch { /* fallback to defaults if offline */ }
+    }
+
+    function handleBrandHeaderClick() {
+      const tab = (currentBusinessProfile.default_landing_tab === 'pos' || !Number(currentBusinessProfile.enable_tables)) ? 'pos' : 'tables';
+      switchTab(tab);
+    }
+
+    function openBusinessBrandModal() {
+      if (currentUser?.role !== 'superadmin') return;
+      const b = currentBusinessProfile;
+      document.getElementById('bb-name').value = b.business_name || '';
+      document.getElementById('bb-subtitle').value = b.business_subtitle || '';
+      document.getElementById('bb-handle').value = b.business_handle || '';
+      document.getElementById('bb-nit').value = b.business_nit || '';
+      document.getElementById('bb-prefix').value = b.ticket_prefix || 'POS';
+      document.getElementById('bb-phone').value = b.business_phone || '';
+      document.getElementById('bb-address').value = b.business_address || '';
+      document.getElementById('bb-footer').value = b.business_footer || '';
+      document.getElementById('bb-logo-url').value = b.business_logo_url || '';
+      document.getElementById('bb-logo-preview').innerHTML = renderBrandLogoMarkup(b.business_logo_url, b.business_name);
+      const fileInp = document.getElementById('bb-logo-file');
+      if (fileInp) fileInp.value = '';
+
+      modalBrandSector = b.business_sector || 'restaurante';
+      syncBrandSectorButtonsUI(modalBrandSector);
+      document.getElementById('bb-enable-tables').checked = Number(b.enable_tables) === 1;
+      document.getElementById('bb-enable-kds').checked = Number(b.enable_kds) === 1;
+      document.getElementById('bb-enable-waiters').checked = Number(b.enable_waiters) === 1;
+      document.getElementById('bb-landing').value = b.default_landing_tab === 'pos' ? 'pos' : 'tables';
+
+      document.getElementById('modal-business-brand').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeBusinessBrandModal() {
+      document.getElementById('modal-business-brand')?.classList.add('hidden');
+    }
+
+    function syncBrandSectorButtonsUI(sector) {
+      document.querySelectorAll('.bb-sector-btn').forEach(btn => {
+        const active = btn.getAttribute('data-bb-sector') === sector;
+        btn.className = `bb-sector-btn rounded-xl p-2.5 text-center transition-all border ${
+          active
+            ? 'border-2 border-orange-500 bg-orange-500/15 text-orange-600 dark:text-orange-300 shadow-sm'
+            : 'pp-subpanel border-slate-500/20 hover:border-orange-500/50'
+        }${btn.getAttribute('data-bb-sector') === 'tienda' ? ' col-span-2 sm:col-span-1' : ''}`;
+      });
+    }
+
+    function selectBrandSectorPreset(sector) {
+      const preset = SECTOR_PRESETS[sector] || SECTOR_PRESETS.restaurante;
+      modalBrandSector = sector;
+      syncBrandSectorButtonsUI(sector);
+      document.getElementById('bb-enable-tables').checked = preset.enable_tables === 1;
+      document.getElementById('bb-enable-kds').checked = preset.enable_kds === 1;
+      document.getElementById('bb-enable-waiters').checked = preset.enable_waiters === 1;
+      document.getElementById('bb-landing').value = preset.default_landing_tab;
+    }
+
+    async function handleBrandLogoFile(e) {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext) && !['image/jpeg', 'image/png', 'image/webp'].includes((file.type || '').toLowerCase())) {
+        showToast('Formato no permitido. Usa JPG, PNG o WEBP.', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('El logo supera el máximo de 5 MB.', 'error');
+        return;
+      }
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await apiFetch('/upload-image', { method: 'POST', body: fd });
+        document.getElementById('bb-logo-url').value = res.url || '';
+        document.getElementById('bb-logo-preview').innerHTML = renderBrandLogoMarkup(res.url || '', document.getElementById('bb-name').value);
+        showToast('Logo cargado. Pulsa Guardar Configuración para aplicar.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Error subiendo logotipo', 'error');
+      }
+    }
+
+    function removeBrandLogo() {
+      document.getElementById('bb-logo-url').value = '';
+      document.getElementById('bb-logo-preview').innerHTML = renderBrandLogoMarkup('', document.getElementById('bb-name').value);
+    }
+
+    async function saveBusinessBranding(e) {
+      e.preventDefault();
+      const payload = {
+        business_name: document.getElementById('bb-name').value.trim(),
+        business_subtitle: document.getElementById('bb-subtitle').value.trim(),
+        business_handle: document.getElementById('bb-handle').value.trim(),
+        business_nit: document.getElementById('bb-nit').value.trim(),
+        ticket_prefix: document.getElementById('bb-prefix').value.trim().toUpperCase() || 'POS',
+        business_phone: document.getElementById('bb-phone').value.trim(),
+        business_address: document.getElementById('bb-address').value.trim(),
+        business_footer: document.getElementById('bb-footer').value.trim(),
+        business_logo_url: document.getElementById('bb-logo-url').value.trim(),
+        business_sector: modalBrandSector,
+        enable_tables: document.getElementById('bb-enable-tables').checked ? 1 : 0,
+        enable_kds: document.getElementById('bb-enable-kds').checked ? 1 : 0,
+        enable_waiters: document.getElementById('bb-enable-waiters').checked ? 1 : 0,
+        default_landing_tab: document.getElementById('bb-landing').value
+      };
+      try {
+        const res = await apiFetch('/settings/business', {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+        currentBusinessProfile = { ...DEFAULT_BUSINESS_PROFILE, ...(res.settings || payload) };
+        applyBusinessBrandingUI();
+        closeBusinessBrandModal();
+        showToast(res.message || 'Configuración de negocio guardada', 'success');
+      } catch (err) {
+        showToast(err.message || 'Error guardando configuración', 'error');
+      }
+    }
+
     // ---------------- THEME ----------------
     function initTheme() {
-      const saved = localStorage.getItem('pp_theme') || 'dark';
+      const saved = localStorage.getItem('pp_theme') || 'light';
       document.documentElement.classList.toggle('dark', saved === 'dark');
       updateThemeIcon();
     }
@@ -2623,8 +3059,10 @@
       }
       document.body.setAttribute('data-role', currentUser.role);
 
+      await loadBusinessBranding();
       await loadInitialData();
-      switchTab('tables');
+      const landTab = (currentBusinessProfile.default_landing_tab === 'pos' || !Number(currentBusinessProfile.enable_tables)) ? 'pos' : 'tables';
+      switchTab(landTab);
       startSyncLoop();
       lucide.createIcons();
     }
@@ -2770,7 +3208,7 @@
     async function requestLogout() {
       const { confirmed } = await showConfirmModal({
         title: 'Cerrar sesión',
-        message: '¿Estás seguro de cerrar tu sesión actual en Playa Paisa POS?',
+        message: `¿Estás seguro de cerrar tu sesión actual en ${currentBusinessProfile.business_name || 'el sistema POS'}?`,
         targetName: currentUser ? `${currentUser.full_name} (@${currentUser.username})` : '',
         confirmText: 'Cerrar sesión',
         cancelText: 'Cancelar',
@@ -2816,7 +3254,7 @@
         }
         if (s.version !== lastSyncVersion) {
           lastSyncVersion = s.version;
-          await loadProducts();
+          await Promise.all([loadProducts(), loadBusinessBranding()]);
           if (activeTab === 'tables') await loadTables(false);
           if (activeTab === 'kitchen') await loadKitchenOrders(true);
           if (activeTableData && !document.getElementById('modal-table-order').classList.contains('hidden')) {
@@ -2913,8 +3351,11 @@
         const isActive = btn.getAttribute('data-tab') === tab;
         const preserveAdmin = btn.classList.contains('admin-only') ? 'admin-only ' : '';
         const preserveCash = btn.classList.contains('cash-only') ? 'cash-only ' : '';
+        const preserveTables = btn.classList.contains('sector-tables-only') ? 'sector-tables-only ' : '';
+        const preserveKds = btn.classList.contains('sector-kds-only') ? 'sector-kds-only ' : '';
+        const preserveWaiters = btn.classList.contains('sector-waiters-only') ? 'sector-waiters-only ' : '';
         btn.setAttribute('aria-current', isActive ? 'page' : 'false');
-        btn.className = `pp-mobile-nav-item ${preserveAdmin}${preserveCash}flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target ${
+        btn.className = `pp-mobile-nav-item ${preserveAdmin}${preserveCash}${preserveTables}${preserveKds}${preserveWaiters}flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] touch-target ${
           isActive
             ? 'border-2 border-orange-500 bg-orange-500/15 text-orange-600 dark:text-orange-300 shadow-sm shadow-orange-500/15'
             : 'pp-subpanel border-slate-500/20 text-white-adaptive hover:border-orange-500/50'
@@ -3009,15 +3450,34 @@
       }
     }
 
+    function getEffectiveCategoryList() {
+      const presetCats = getActiveSectorPreset().categories || [];
+      const dbCats = allProducts.map(p => p.category).filter(Boolean);
+      return [...new Set([...presetCats, ...dbCats])];
+    }
+
     function populateCategorySelectors() {
-      const cats = [...new Set(allProducts.map(p => p.category))];
+      const dbCats = [...new Set(allProducts.map(p => p.category).filter(Boolean))];
+      const allCats = getEffectiveCategoryList();
+
       const invSel = document.getElementById('inv-cat-filter');
       if (invSel) {
         const current = invSel.value || 'Todos';
         invSel.innerHTML = `<option value="Todos">Todas las categorías</option>` +
-          cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-        invSel.value = current;
+          dbCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        invSel.value = (current === 'Todos' || dbCats.includes(current)) ? current : 'Todos';
       }
+
+      const prodSel = document.getElementById('prod-category');
+      if (prodSel) {
+        const currentProd = prodSel.value || '';
+        prodSel.innerHTML = allCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+          `<option value="__custom__">+ Nueva categoría...</option>`;
+        if (currentProd && [...allCats, '__custom__'].includes(currentProd)) {
+          prodSel.value = currentProd;
+        }
+      }
+
       const purSel = document.getElementById('pur-product');
       if (purSel) {
         purSel.innerHTML = allProducts.map(p =>
@@ -3029,6 +3489,7 @@
     // ---------------- VIEW 1: MESAS ----------------
     async function loadTables(showFeedback = false) {
       allTables = await apiFetch('/tables');
+      renderTablesZoneFilterPills();
       syncMobileTableFilterSummary();
       updateTablesKPIs();
       renderTablesGrid();
@@ -3049,12 +3510,61 @@
       document.getElementById('kpi-tables-total').textContent = formatCOP(totalOpen);
     }
 
-    const TABLE_ZONE_OPTIONS = [
-      { value: 'Todas', label: 'Todas las Zonas', emoji: '🧭' },
-      { value: 'Zona Playa', label: 'Zona Playa', emoji: '🏖️' },
-      { value: 'Terraza Kiosco', label: 'Terraza Kiosco', emoji: '🌴' },
-      { value: 'Salón & Barra', label: 'Salón & Barra', emoji: '🍹' }
-    ];
+    const ZONE_EMOJI_HINTS = {
+      'Terraza': '☀️',
+      'Terraza Kiosco': '🌴',
+      'Zona Playa': '🏖️',
+      'Salón Principal': '🍽️',
+      'Salón & Barra': '🍹',
+      'Barra Lounge': '🍸',
+      'Barra Central': '🍹',
+      'Salón Lounge': '🛋️',
+      'Zona VIP': '✨',
+      'Mostrador': '🧾',
+      'Vitrina VIP': '🥂',
+      'Domicilios': '🛵',
+      'Caja Rápida': '⚡',
+      'Neveras': '❄️',
+      'Bodega': '📦',
+      'Vitrina': '🏷️'
+    };
+
+    function getEffectiveTableZoneOptions() {
+      const presetZones = getActiveSectorPreset().zones || [];
+      const seen = new Set(['Todas']);
+      const opts = [{ value: 'Todas', label: 'Todas las Zonas', emoji: '🧭' }];
+
+      // Include live DB zones first if tables already exist in DB, then add sector presets
+      for (const t of allTables) {
+        const z = (t.zone || '').trim();
+        if (z && !seen.has(z)) {
+          seen.add(z);
+          const match = presetZones.find(p => p.value === z);
+          opts.push({ value: z, label: z, emoji: match?.emoji || ZONE_EMOJI_HINTS[z] || '📍' });
+        }
+      }
+      for (const pz of presetZones) {
+        if (!seen.has(pz.value)) {
+          seen.add(pz.value);
+          opts.push(pz);
+        }
+      }
+      return opts;
+    }
+
+    function renderTablesZoneFilterPills() {
+      const wrap = document.getElementById('tables-zone-pills');
+      if (!wrap) return;
+      const opts = getEffectiveTableZoneOptions();
+      if (tableZoneFilter !== 'Todas' && !opts.some(o => o.value === tableZoneFilter)) {
+        tableZoneFilter = 'Todas';
+      }
+      wrap.innerHTML = opts.map(opt => {
+        const active = opt.value === tableZoneFilter;
+        const text = opt.value === 'Todas' ? opt.label : `${opt.emoji} ${opt.label}`;
+        return `<button onclick='setTableZoneFilter(${JSON.stringify(opt.value)})' data-zone="${escapeHtml(opt.value)}" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold ${active ? 'bg-orange-500 text-white' : 'pp-subpanel border'} shrink-0 touch-target">${escapeHtml(text)}</button>`;
+      }).join('');
+    }
 
     const TABLE_STATUS_OPTIONS = [
       { value: 'Todos', label: 'Todos los estados', emoji: '📋' },
@@ -3068,10 +3578,11 @@
     let draftTableStatusFilter = 'Todos';
 
     function syncMobileTableFilterSummary() {
+      const zoneOpts = getEffectiveTableZoneOptions();
       const statusVal = document.getElementById('tables-status-filter')?.value || 'Todos';
       const labelEl = document.getElementById('tables-mobile-filter-label');
       const badgeEl = document.getElementById('tables-mobile-filter-badge');
-      const zoneOpt = TABLE_ZONE_OPTIONS.find(z => z.value === tableZoneFilter) || TABLE_ZONE_OPTIONS[0];
+      const zoneOpt = zoneOpts.find(z => z.value === tableZoneFilter) || zoneOpts[0];
       const stOpt = TABLE_STATUS_OPTIONS.find(s => s.value === statusVal) || TABLE_STATUS_OPTIONS[0];
       const activeCount = (tableZoneFilter !== 'Todas' ? 1 : 0) + (statusVal !== 'Todos' ? 1 : 0);
 
@@ -3093,8 +3604,9 @@
     function renderTableFilterModalSections() {
       const zonesGrid = document.getElementById('tables-modal-zones-grid');
       const statusGrid = document.getElementById('tables-modal-status-grid');
+      const zoneOpts = getEffectiveTableZoneOptions();
       if (zonesGrid) {
-        zonesGrid.innerHTML = TABLE_ZONE_OPTIONS.map((opt, idx) => {
+        zonesGrid.innerHTML = zoneOpts.map((opt, idx) => {
           const active = opt.value === draftTableZoneFilter;
           const cnt = opt.value === 'Todas'
             ? allTables.length
@@ -3158,7 +3670,8 @@
     }
 
     function pickModalTableZone(idx) {
-      draftTableZoneFilter = (TABLE_ZONE_OPTIONS[idx] || TABLE_ZONE_OPTIONS[0]).value;
+      const opts = getEffectiveTableZoneOptions();
+      draftTableZoneFilter = (opts[idx] || opts[0]).value;
       renderTableFilterModalSections();
     }
 
@@ -3267,7 +3780,7 @@
             ${ord ? `
               <div class="pt-2 border-t border-slate-500/15 space-y-1.5">
                 <div class="flex items-center justify-between text-xs">
-                  <span class="text-slate-400 truncate max-w-[110px]">🌴 ${escapeHtml(ord.waiter_name)}</span>
+                  <span class="text-slate-400 truncate max-w-[110px] inline-flex items-center gap-1">${getWaiterIconSvg('w-3.5 h-3.5 text-emerald-500 shrink-0')} ${escapeHtml(ord.waiter_name)}</span>
                   <span class="font-mono text-[11px] text-cyan-400 font-bold">⏱ ${ord.elapsed_minutes}m</span>
                 </div>
                 <div class="flex items-center justify-between gap-1">
@@ -3380,15 +3893,18 @@
 
     function getTableCategoryEmoji(cat) {
       const lc = (cat || '').toLowerCase();
-      if (lc === 'todos') return '🍽️';
+      if (lc === 'todos') return '🏷️';
       if (lc.includes('bandeja') || lc.includes('fuerte') || lc.includes('plato')) return '🍲';
       if (lc.includes('mar') || lc.includes('ceviche') || lc.includes('pescad')) return '🐟';
-      if (lc.includes('entrada') || lc.includes('plátan') || lc.includes('platan') || lc.includes('picada')) return '🍌';
-      if (lc.includes('cóctel') || lc.includes('coctel') || lc.includes('michelada') || lc.includes('trago')) return '🍹';
+      if (lc.includes('entrada') || lc.includes('plátan') || lc.includes('platan') || lc.includes('picada') || lc.includes('snack')) return '🥨';
+      if (lc.includes('cóctel') || lc.includes('coctel') || lc.includes('michelada') || lc.includes('trago') || lc.includes('shot')) return '🍹';
       if (lc.includes('cerveza')) return '🍺';
-      if (lc.includes('bebida') || lc.includes('jugo') || lc.includes('refresco') || lc.includes('café') || lc.includes('cafe')) return '🥤';
+      if (lc.includes('vino') || lc.includes('whisky') || lc.includes('licor') || lc.includes('aguardiente') || lc.includes('ron') || lc.includes('botella')) return '🍾';
+      if (lc.includes('bebida') || lc.includes('jugo') || lc.includes('refresco') || lc.includes('café') || lc.includes('cafe') || lc.includes('gaseosa')) return '🥤';
       if (lc.includes('postre') || lc.includes('dulce')) return '🍨';
-      if (lc.includes('adicion') || lc.includes('extra') || lc.includes('acompañ')) return '➕';
+      if (lc.includes('abarrote') || lc.includes('despensa') || lc.includes('lácteo') || lc.includes('lacteo')) return '🛒';
+      if (lc.includes('aseo') || lc.includes('hogar') || lc.includes('cuidado')) return '🧴';
+      if (lc.includes('adicion') || lc.includes('extra') || lc.includes('acompañ') || lc.includes('hielo')) return '➕';
       return '🏷️';
     }
 
@@ -3676,6 +4192,13 @@
       const item = tableDraftItems[idx];
       if (!item) return;
       document.getElementById('note-item-title').textContent = item.name;
+      const chipsWrap = document.getElementById('note-quick-chips');
+      if (chipsWrap) {
+        const chips = getActiveSectorPreset().note_chips || ['Bien fría', 'Para llevar'];
+        chipsWrap.innerHTML = chips.map(ch =>
+          `<button type="button" onclick='appendNoteChip(${JSON.stringify(ch)})' class="px-2.5 py-1 rounded-lg pp-subpanel border text-xs font-semibold hover:border-orange-400">${escapeHtml(ch)}</button>`
+        ).join('');
+      }
       document.getElementById('note-item-input').value = item.item_notes || '';
       document.getElementById('modal-item-note').classList.remove('hidden');
       lucide.createIcons();
@@ -3999,7 +4522,8 @@
 
       body.innerHTML = `
         <div class="text-center border-b pb-2">
-          <div class="font-black text-sm">PLAYA PAISA (@playa.paisa)</div>
+          <div class="font-black text-sm uppercase">${escapeHtml(currentBusinessProfile.business_name || 'Mi Negocio POS')}</div>
+          ${currentBusinessProfile.business_handle ? `<div>${escapeHtml(currentBusinessProfile.business_handle)}</div>` : ''}
           <div>${escapeHtml(tbl.name)} • Mesero: ${escapeHtml(ord.waiter_name)}</div>
           <div>Orden: ${escapeHtml(ord.order_no)}</div>
         </div>
@@ -4733,9 +5257,18 @@
     function openTableFormModal(tableId = null) {
       const form = document.getElementById('modal-table-form');
       const delBtn = document.getElementById('tf-btn-delete');
-      if (tableId) {
-        const t = allTables.find(x => x.id === tableId);
-        if (!t) return;
+      const zoneSel = document.getElementById('tf-zone');
+      const zoneOpts = getEffectiveTableZoneOptions().filter(z => z.value !== 'Todas');
+      const targetTable = tableId ? allTables.find(x => x.id === tableId) : null;
+      const allZones = zoneOpts.map(z => z.value);
+      if (targetTable?.zone && !allZones.includes(targetTable.zone)) {
+        allZones.unshift(targetTable.zone);
+      }
+      if (zoneSel) {
+        zoneSel.innerHTML = allZones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
+      }
+      if (targetTable) {
+        const t = targetTable;
         document.getElementById('tf-title').textContent = `Editar ${t.name}`;
         document.getElementById('tf-id').value = t.id;
         document.getElementById('tf-code').value = t.code;
@@ -4752,7 +5285,7 @@
         document.getElementById('tf-code').disabled = false;
         document.getElementById('tf-code').value = '';
         document.getElementById('tf-name').value = '';
-        document.getElementById('tf-zone').value = 'Zona Playa';
+        document.getElementById('tf-zone').value = allZones[0] || 'Terraza';
         document.getElementById('tf-capacity').value = 4;
         document.getElementById('tf-status').value = 'LIBRE';
         document.getElementById('tf-res-note').value = '';
@@ -4964,6 +5497,36 @@
 
     function handlePOSSearch(shouldRenderGrid = true) {
       handleCatalogSearchReset('pos', shouldRenderGrid);
+    }
+
+    function handlePOSSearchKeydown(e) {
+      if (e.key !== 'Enter') return;
+      const inp = document.getElementById('pos-search');
+      const raw = (inp?.value || '').trim();
+      if (!raw) return;
+      e.preventDefault();
+      const q = raw.toLowerCase();
+      // Exact SKU/barcode match takes priority, else single text match
+      let match = allProducts.find(p => (p.code || '').trim().toLowerCase() === q);
+      if (!match && q.length >= 2) {
+        const candidates = allProducts.filter(p => (`${p.name} ${p.code}`).toLowerCase().includes(q));
+        if (candidates.length === 1) match = candidates[0];
+      }
+      if (!match) {
+        showToast(`Sin coincidencia exacta para "${raw}"`, 'warning');
+        return;
+      }
+      const unavail = !match.is_available || (match.track_stock === 1 && match.stock_current <= 0);
+      if (unavail) {
+        showToast(`"${match.name}" está agotado o inactivo`, 'warning');
+        return;
+      }
+      addToPOSCart(match.id);
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      renderPOSProducts();
     }
 
     function setPOSOrderType(otype) {
@@ -5238,10 +5801,16 @@
         sale.dataphone_tx_ref ? `Ref ${escapeHtml(sale.dataphone_tx_ref)}` : ''
       ].filter(Boolean).join(' • ');
 
+      const b = currentBusinessProfile;
+      const bizLine2 = [b.business_handle, b.business_subtitle].filter(Boolean).join(' • ');
+      const bizFiscal = [b.business_nit ? `NIT: ${b.business_nit}` : '', b.business_phone ? `Tel: ${b.business_phone}` : ''].filter(Boolean).join(' • ');
+
       body.innerHTML = `
         <div class="text-center border-b border-dashed border-slate-400 pb-2">
-          <div class="font-black text-sm">PLAYA PAISA RESTAURANTE &amp; BAR</div>
-          <div>Instagram: @playa.paisa</div>
+          <div class="font-black text-sm uppercase">${escapeHtml(b.business_name || 'Mi Negocio POS')}</div>
+          ${bizLine2 ? `<div>${escapeHtml(bizLine2)}</div>` : ''}
+          ${bizFiscal ? `<div>${escapeHtml(bizFiscal)}</div>` : ''}
+          ${b.business_address ? `<div>${escapeHtml(b.business_address)}</div>` : ''}
           <div>Ticket: #${escapeHtml(sale.ticket_no)} • ${escapeHtml(sale.sale_date)}</div>
           ${sale.table_name ? `<div class="font-bold">Mesa: ${escapeHtml(sale.table_name)}</div>` : `<div>Canal: ${escapeHtml(sale.order_type || 'Mostrador')}</div>`}
           ${sale.payer_label ? `<div class="font-bold">Cliente / Parte: ${escapeHtml(sale.payer_label)}</div>` : ''}
@@ -5263,7 +5832,7 @@
           ${cardDetails ? `<div class="text-[10px] bg-slate-100 rounded p-1.5 mt-1 font-semibold">💳 Datáfono: ${cardDetails}</div>` : ''}
           ${(sale.table_remaining_after > 0) ? `<div class="text-[10px] bg-amber-100 text-amber-900 rounded p-1.5 mt-1 font-bold text-center">Saldo pendiente en mesa tras este pago: ${formatCOP(sale.table_remaining_after)}</div>` : ''}
         </div>
-        <p class="text-center text-[10px] pt-2 text-slate-600">¡Gracias por disfrutar en Playa Paisa! 🌴</p>
+        <p class="text-center text-[10px] pt-2 text-slate-600">${escapeHtml(b.business_footer || '¡Gracias por su visita y preferencia!')}</p>
       `;
       document.getElementById('modal-receipt').classList.remove('hidden');
       lucide.createIcons();
@@ -5271,13 +5840,17 @@
 
     function shareReceiptWhatsApp() {
       if (!lastReceiptData) return;
+      const b = currentBusinessProfile;
       const cardRef = lastReceiptData.card_voucher ? ` • Voucher #${lastReceiptData.card_voucher}` : '';
       const isAbono = lastReceiptData.split_type === 'equal' || lastReceiptData.split_type === 'amount' || lastReceiptData.split_type === 'abono_final';
       const itemLines = isAbono
         ? [`• ${lastReceiptData.payer_label || 'Pago individual de cuenta'}: ${formatCOP(lastReceiptData.subtotal)}`]
         : (lastReceiptData.items || []).map(i => `• ${i.quantity}x ${i.product_name}: ${formatCOP(i.subtotal_sale ?? i.unit_price * i.quantity)}`);
+      const headerBrand = b.business_handle
+        ? `*${(b.business_name || 'MI NEGOCIO').toUpperCase()}* (${b.business_handle})`
+        : `*${(b.business_name || 'MI NEGOCIO').toUpperCase()}*`;
       const lines = [
-        `*PLAYA PAISA RESTAURANTE & BAR* (@playa.paisa)`,
+        headerBrand,
         `Ticket: #${lastReceiptData.ticket_no}`,
         lastReceiptData.table_name ? `Mesa: ${lastReceiptData.table_name}` : `Canal: ${lastReceiptData.order_type || 'Mostrador'}`,
         lastReceiptData.payer_label ? `Cliente / Parte: ${lastReceiptData.payer_label}` : '',
@@ -5285,7 +5858,7 @@
         lastReceiptData.tip_amount > 0 ? `Propina: ${formatCOP(lastReceiptData.tip_amount)}` : '',
         `*TOTAL: ${formatCOP(lastReceiptData.total_sale)} COP* (${lastReceiptData.payment_method}${cardRef})`,
         lastReceiptData.table_remaining_after > 0 ? `Saldo pendiente en mesa: ${formatCOP(lastReceiptData.table_remaining_after)}` : '',
-        `¡Gracias por su visita! 🌴`
+        b.business_footer || '¡Gracias por su visita y preferencia!'
       ].filter(Boolean).join('\n');
       const phone = (lastReceiptData.customer_phone || '').replace(/\D/g, '');
       const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}` : `https://wa.me/?text=${encodeURIComponent(lines)}`;
@@ -5300,7 +5873,7 @@
       const el = document.getElementById('receipt-printable-body');
       html2pdf().from(el).set({
         margin: 8,
-        filename: `Ticket_${lastReceiptData?.ticket_no || 'PlayaPaisa'}.pdf`,
+        filename: `Ticket_${lastReceiptData?.ticket_no || 'POS'}.pdf`,
         html2canvas: { scale: 2 },
         jsPDF: { unit: 'mm', format: [80, 180], orientation: 'portrait' }
       }).save();
@@ -5664,7 +6237,8 @@
     function renderZReportModal(r) {
       document.getElementById('z-report-body').innerHTML = `
         <div class="text-center border-b border-dashed border-slate-400 pb-2">
-          <div class="font-black text-sm">REPORTE Z — PLAYA PAISA</div>
+          <div class="font-black text-sm uppercase">REPORTE Z — ${escapeHtml(currentBusinessProfile.business_name || 'MI NEGOCIO POS')}</div>
+          ${currentBusinessProfile.business_nit ? `<div>NIT: ${escapeHtml(currentBusinessProfile.business_nit)}</div>` : ''}
           <div>Turno #${r.id} • Cajero: ${escapeHtml(r.closed_by || r.opened_by)}</div>
           <div>Cierre: ${escapeHtml(r.closed_at || '')}</div>
         </div>
@@ -5806,11 +6380,28 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function handleProductCategorySelectChange() {
+      const sel = document.getElementById('prod-category');
+      const customInp = document.getElementById('prod-category-custom');
+      if (!sel || !customInp) return;
+      const isCustom = sel.value === '__custom__';
+      customInp.classList.toggle('hidden', !isCustom);
+      customInp.required = isCustom;
+      if (isCustom) customInp.focus();
+    }
+
     function openProductModal(id = null) {
       pendingTempUploadedUrl = '';
       savedProdImageUrl = '';
       const fileInput = document.getElementById('prod-img-file');
       if (fileInput) fileInput.value = '';
+      populateCategorySelectors();
+      const customInp = document.getElementById('prod-category-custom');
+      if (customInp) {
+        customInp.value = '';
+        customInp.classList.add('hidden');
+        customInp.required = false;
+      }
       if (id) {
         const p = allProducts.find(x => x.id === id);
         if (!p) return;
@@ -5819,6 +6410,13 @@
         document.getElementById('prod-code').value = p.code;
         document.getElementById('prod-code').disabled = true;
         document.getElementById('prod-name').value = p.name;
+        const catSel = document.getElementById('prod-category');
+        if (catSel && ![...catSel.options].some(o => o.value === p.category)) {
+          const opt = document.createElement('option');
+          opt.value = p.category;
+          opt.textContent = p.category;
+          catSel.insertBefore(opt, catSel.lastElementChild);
+        }
         document.getElementById('prod-category').value = p.category;
         document.getElementById('prod-pres').value = p.presentation;
         document.getElementById('prod-station').value = p.prep_station || 'Cocina';
@@ -5832,17 +6430,20 @@
         savedProdImageUrl = (p.image_url || '').trim();
         syncProductImagePreview(savedProdImageUrl);
       } else {
-        document.getElementById('prod-modal-title').textContent = 'Nuevo Plato o Bebida';
+        const preset = getActiveSectorPreset();
+        const prefix = (currentBusinessProfile.ticket_prefix || 'SKU').toUpperCase();
+        document.getElementById('prod-modal-title').textContent = 'Nuevo Producto / Ítem';
         document.getElementById('prod-id').value = '';
         document.getElementById('prod-code').disabled = false;
         document.getElementById('prod-code').value = '';
+        document.getElementById('prod-code').placeholder = `${prefix}-${String(allProducts.length + 1).padStart(3, '0')}`;
         document.getElementById('prod-name').value = '';
         document.getElementById('prod-desc').value = '';
         document.getElementById('prod-cost').value = '';
         document.getElementById('prod-price').value = '';
         document.getElementById('prod-stock').value = 24;
         document.getElementById('prod-min').value = 6;
-        document.getElementById('prod-track-stock').checked = false;
+        document.getElementById('prod-track-stock').checked = Boolean(preset.track_stock_default);
         document.getElementById('prod-available').checked = true;
         syncProductImagePreview('');
       }
@@ -5973,10 +6574,18 @@
       e.preventDefault();
       const id = document.getElementById('prod-id').value;
       const imageVal = (document.getElementById('prod-image-url').value || '').trim();
+      const selCat = document.getElementById('prod-category').value;
+      const finalCategory = selCat === '__custom__'
+        ? (document.getElementById('prod-category-custom')?.value || '').trim()
+        : selCat;
+      if (!finalCategory) {
+        showToast('Escribe el nombre de la nueva categoría.', 'warning');
+        return;
+      }
       const payload = {
         code: document.getElementById('prod-code').value.trim(),
         name: document.getElementById('prod-name').value.trim(),
-        category: document.getElementById('prod-category').value,
+        category: finalCategory,
         presentation: document.getElementById('prod-pres').value.trim(),
         prep_station: document.getElementById('prod-station').value,
         description: document.getElementById('prod-desc').value.trim(),
@@ -6637,6 +7246,7 @@
           PRECIO: 'bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-500/35',
           PROPINAS: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35',
           IMAGEN: 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/35',
+          CONFIG: 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/35',
           VENTA: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/25'
         };
 
@@ -6693,10 +7303,10 @@
     }
 
     const MANUAL_TAB_LABELS = {
-      meseros: '🌴 Meseros',
+      meseros: '🍽️ Meseros & Zonas',
       cocina: '🔥 Cocina & Barra',
-      caja: '🧾 Caja & Cobros',
-      admin: '👑 Carta & Imágenes',
+      caja: '🧾 Caja, Cobros & Escáner',
+      admin: '👑 Marca, Sector & Catálogo',
       meseros_audit: '🏆 Propinas & Auditoría',
       wifi: '📱 Wi-Fi & Roles'
     };
@@ -6773,18 +7383,20 @@
         const blob = await res.blob();
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `PlayaPaisa_Reporte_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        const brandSlug = (currentBusinessProfile.business_name || 'SimplePOS').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'SimplePOS';
+        a.download = `${brandSlug}_Reporte_${new Date().toISOString().slice(0, 10)}.xlsx`;
         a.click();
         showToast('Excel descargado', 'success');
       } catch (err) { showToast(err.message, 'error'); }
     }
 
     // Bootstrap
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       initTheme();
       initProductImageDropzone();
       lucide.createIcons();
-      checkExistingAuth();
+      await loadBusinessBranding();
+      await checkExistingAuth();
     });
   </script>
 </body>

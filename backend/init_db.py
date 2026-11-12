@@ -399,6 +399,20 @@ def init_database():
         ("dataphone_retention_pct", "0.0"),
         ("dataphone_voucher_required", "0"),
         ("dataphone_auto_send", "1"),
+        ("business_name", "Mi Negocio POS"),
+        ("business_subtitle", "Restaurante, Gastrobar & POS"),
+        ("business_handle", "@minegocio"),
+        ("business_nit", "NIT 900.000.000-1"),
+        ("business_address", "Dirección de tu Negocio • Colombia"),
+        ("business_phone", "+57 300 000 0000"),
+        ("business_footer", "¡Gracias por tu preferencia! Vuelve pronto."),
+        ("business_logo_url", ""),
+        ("business_sector", "restaurante"),
+        ("enable_tables", "1"),
+        ("enable_kds", "1"),
+        ("enable_waiters", "1"),
+        ("default_landing_tab", "tables"),
+        ("ticket_prefix", "POS"),
     ]
     cursor.executemany("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)", default_settings)
 
@@ -487,7 +501,7 @@ def init_database():
 
     # Default users
     default_users = [
-        ("admin", "admin123", "Administrador Playa Paisa", "superadmin"),
+        ("admin", "admin123", "Administrador General", "superadmin"),
         ("cajero", "cajero123", "Cajero / Barra", "vendedor"),
         ("mesero", "mesero123", "Carlos Mesero", "mesero"),
         ("mesero2", "mesero123", "Laura Mesera", "mesero"),
@@ -504,61 +518,61 @@ def init_database():
     cursor.execute("SELECT COUNT(*) FROM restaurant_tables")
     if cursor.fetchone()[0] == 0:
         default_tables = [
-            ("P1", "Mesa Playa 1", "Zona Playa", 4, 1),
-            ("P2", "Mesa Playa 2", "Zona Playa", 4, 2),
-            ("P3", "Mesa Playa 3", "Zona Playa", 6, 3),
-            ("P4", "Mesa Playa 4", "Zona Playa", 6, 4),
-            ("P5", "Carpa VIP 5", "Zona Playa", 8, 5),
-            ("P6", "Carpa VIP 6", "Zona Playa", 8, 6),
-            ("K1", "Kiosco 1", "Terraza Kiosco", 4, 7),
-            ("K2", "Kiosco 2", "Terraza Kiosco", 4, 8),
-            ("K3", "Kiosco 3", "Terraza Kiosco", 6, 9),
-            ("K4", "Kiosco 4", "Terraza Kiosco", 6, 10),
-            ("S1", "Salón 1", "Salón & Barra", 4, 11),
-            ("S2", "Salón 2", "Salón & Barra", 4, 12),
-            ("B1", "Barra 1", "Salón & Barra", 2, 13),
-            ("B2", "Barra 2", "Salón & Barra", 2, 14),
+            ("P1", "Mesa Terraza 1", "Terraza", 4, 1),
+            ("P2", "Mesa Terraza 2", "Terraza", 4, 2),
+            ("P3", "Mesa Terraza 3", "Terraza", 6, 3),
+            ("P4", "Mesa Terraza 4", "Terraza", 6, 4),
+            ("P5", "Mesa VIP 5", "Terraza", 8, 5),
+            ("P6", "Mesa VIP 6", "Terraza", 8, 6),
+            ("K1", "Salón 1", "Salón Principal", 4, 7),
+            ("K2", "Salón 2", "Salón Principal", 4, 8),
+            ("K3", "Salón 3", "Salón Principal", 6, 9),
+            ("K4", "Salón 4", "Salón Principal", 6, 10),
+            ("S1", "Lounge 1", "Salón Principal", 4, 11),
+            ("S2", "Lounge 2", "Salón Principal", 4, 12),
+            ("B1", "Barra 1", "Barra Lounge", 2, 13),
+            ("B2", "Barra 2", "Barra Lounge", 2, 14),
         ]
         cursor.executemany("""
             INSERT INTO restaurant_tables (code, name, zone, capacity, status, sort_order, is_active)
             VALUES (?, ?, ?, ?, 'LIBRE', ?, 1)
         """, default_tables)
 
-    # Default Playa Paisa restaurant menu if products empty
+    # Default multi-sector base catalog if products empty
     cursor.execute("SELECT COUNT(*) FROM products")
     if cursor.fetchone()[0] == 0:
         # (code, name, category, presentation, prep_station, track_stock, stock_current, stock_min, cost_price, sale_price, description)
         menu_items = [
-            # Platos Paisas & Parrilla
-            ("PAI-001", "Bandeja Playa Paisa Especial", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 16500, 42000, "Chicharrón carnudo, carne asada, chorizo, arroz, frijoles, maduro, arepa, huevo y aguacate"),
-            ("PAI-002", "Cazuela de Frijoles Playa Paisa", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 12500, 32000, "Frijoles antioqueños con chicharrón, carne molida, maduritos, aguacate y arroz"),
-            ("PAI-003", "Chicharrón Carnudo con Patacón", "Platos Paisas & Parrilla", "Porción Generosa", "Cocina", 0, 50, 5, 11000, 28000, "Chicharrón crocante acompañado de patacones, limón y ají de la casa"),
-            ("PAI-004", "Churrasco Playa a la Parrilla 300g", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 21000, 48000, "Corte de res 300g al carbón con papas rústicas o patacón y chimichurri"),
-            ("PAI-005", "Costillas BBQ Guayaba & Panela", "Platos Paisas & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 18500, 44000, "Costillas de cerdo glaseadas en salsa de guayaba y panela con yuca frita"),
-            ("PAI-006", "Picada Playa Paisa (3-4 Personas)", "Platos Paisas & Parrilla", "Para Compartir", "Cocina", 0, 30, 3, 36000, 85000, "Chicharrón, morcilla, chorizo, carne asada, pollo, patacones, papa criolla y arepitas"),
+            # Platos Fuertes & Parrilla
+            ("PAI-001", "Bandeja Especial de la Casa", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 16500, 42000, "Chicharrón carnudo, carne asada, chorizo, arroz, frijoles, maduro, arepa, huevo y aguacate"),
+            ("PAI-002", "Cazuela de Frijoles Tradicional", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 12500, 32000, "Frijoles tradicionales con chicharrón, carne molida, maduritos, aguacate y arroz"),
+            ("PAI-003", "Chicharrón Carnudo con Patacón", "Platos Fuertes & Parrilla", "Porción Generosa", "Cocina", 0, 50, 5, 11000, 28000, "Chicharrón crocante acompañado de patacones, limón y ají de la casa"),
+            ("PAI-004", "Churrasco a la Parrilla 300g", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 21000, 48000, "Corte de res 300g al carbón con papas rústicas o patacón y chimichurri"),
+            ("PAI-005", "Costillas BBQ Guayaba & Panela", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 18500, 44000, "Costillas de cerdo glaseadas en salsa de guayaba y panela con yuca frita"),
+            ("PAI-006", "Picada Mixta (3-4 Personas)", "Platos Fuertes & Parrilla", "Para Compartir", "Cocina", 0, 30, 3, 36000, 85000, "Chicharrón, morcilla, chorizo, carne asada, pollo, patacones, papa criolla y arepitas"),
 
             # Pescados & Mariscos
-            ("MAR-001", "Mojarra Frita Playera", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 19000, 46000, "Mojarra entera crocante con arroz con coco, patacones y ensalada fresca"),
+            ("MAR-001", "Mojarra Frita Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 19000, 46000, "Mojarra entera crocante con arroz con coco, patacones y ensalada fresca"),
             ("MAR-002", "Pargo Rojo Frito Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 30, 4, 27000, 62000, "Pargo rojo fresco servido con arroz con coco, patacones y suero costeño"),
-            ("MAR-003", "Cazuela de Mariscos Playa Paisa", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 25000, 58000, "Camarones, calamar, pulpo y pescado en crema de coco, arroz y patacones"),
+            ("MAR-003", "Cazuela de Mariscos Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 25000, 58000, "Camarones, calamar, pulpo y pescado en crema de coco, arroz y patacones"),
             ("MAR-004", "Ceviche de Camarón Costeño", "Pescados & Mariscos", "Copa / Entrada", "Cocina", 0, 40, 5, 14000, 34000, "Camarón fresco en salsa rosada cítrica de la casa con galletas y patacón"),
             ("MAR-005", "Arroz con Camarones & Coco", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 18000, 45000, "Arroz salteado en leche de coco con camarones al ajillo y plátano maduro"),
             ("MAR-006", "Filete de Róbalo al Ajillo", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 22000, 52000, "Filete de róbalo a la plancha bañado en mantequilla de ajo y limón"),
 
-            # Entradas & Plátanos
-            ("ENT-001", "Patacones con Hogao & Guacamole", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 6, 5500, 16000, "6 patacones crocantes servidos con hogao paisa y guacamole fresco"),
-            ("ENT-002", "Patacón Pisao con Carne & Queso", "Entradas & Plátanos", "Entrada", "Cocina", 0, 50, 5, 9500, 24000, "Gran patacón relleno de carne desmechada, suero y queso costeño gratinado"),
-            ("ENT-003", "Empanadas Paisas x 5", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 8, 5500, 15000, "Crujientes empanadas de papa y carne acompañadas de ají casero"),
-            ("ENT-004", "Arepa de Choclo con Quesito", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 8, 5000, 14000, "Arepa dulce de maíz tierno asada con mantequilla y queso campesino"),
-            ("ENT-005", "Deditos de Queso Costeño x 6", "Entradas & Plátanos", "Entrada", "Cocina", 0, 60, 6, 6000, 16000, "Deditos crocantes con salsa de piña y maracuyá"),
+            # Entradas & Para Compartir
+            ("ENT-001", "Patacones con Hogao & Guacamole", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 6, 5500, 16000, "6 patacones crocantes servidos con hogao casero y guacamole fresco"),
+            ("ENT-002", "Patacón Pisao con Carne & Queso", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 50, 5, 9500, 24000, "Gran patacón relleno de carne desmechada, suero y queso costeño gratinado"),
+            ("ENT-003", "Empanadas Típicas x 5", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 8, 5500, 15000, "Crujientes empanadas de papa y carne acompañadas de ají casero"),
+            ("ENT-004", "Arepa de Choclo con Quesito", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 8, 5000, 14000, "Arepa dulce de maíz tierno asada con mantequilla y queso campesino"),
+            ("ENT-005", "Deditos de Queso Costeño x 6", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 6, 6000, 16000, "Deditos crocantes con salsa de piña y maracuyá"),
 
             # Cócteles & Micheladas
-            ("COC-001", "Margarita Playa Paisa Mango Biche", "Cócteles & Micheladas", "Copa 350ml", "Barra", 0, 80, 5, 8500, 26000, "Tequila, triple sec, zumo de limón, mango biche y borde de tajín"),
+            ("COC-001", "Margarita Mango Biche Especial", "Cócteles & Micheladas", "Copa 350ml", "Barra", 0, 80, 5, 8500, 26000, "Tequila, triple sec, zumo de limón, mango biche y borde de tajín"),
             ("COC-002", "Piña Colada Tropical", "Cócteles & Micheladas", "Copa 400ml", "Barra", 0, 80, 5, 9000, 28000, "Ron blanco, crema de coco, jugo de piña natural y cereza"),
             ("COC-003", "Mojito de Lulo & Hierbabuena", "Cócteles & Micheladas", "Vaso Alto", "Barra", 0, 80, 5, 8000, 25000, "Ron añejo, pulpa fresca de lulo, hierbabuena, limón y soda"),
-            ("COC-004", "Coco Loco Cartagena", "Cócteles & Micheladas", "Coco / Copa", "Barra", 0, 60, 5, 10500, 30000, "Ron, tequila, vodka, crema de coco y toque cítrico tropical"),
+            ("COC-004", "Coco Loco Tropical", "Cócteles & Micheladas", "Coco / Copa", "Barra", 0, 60, 5, 10500, 30000, "Ron, tequila, vodka, crema de coco y toque cítrico tropical"),
             ("COC-005", "Michelada Mango Biche / Clásica", "Cócteles & Micheladas", "Vaso Escarchado", "Barra", 0, 90, 6, 4500, 14000, "Cerveza nacional bien fría escarchada con sal, limón y mango biche"),
-            ("COC-006", "Jarra de Sangría Playa (1 Litro)", "Cócteles & Micheladas", "Jarra 1L", "Barra", 0, 40, 3, 22000, 65000, "Vino tinto o blanco con frutas tropicales maceradas y toque cítrico"),
+            ("COC-006", "Jarra de Sangría (1 Litro)", "Cócteles & Micheladas", "Jarra 1L", "Barra", 0, 40, 3, 22000, 65000, "Vino tinto o blanco con frutas tropicales maceradas y toque cítrico"),
 
             # Cervezas (Inventario controlado)
             ("CER-001", "Cerveza Corona Extra 355ml", "Cervezas", "Botella", "Barra", 1, 72, 12, 5200, 10000, "Bien fría con rodaja de limón"),
@@ -606,4 +620,4 @@ def init_database():
 
 if __name__ == "__main__":
     init_database()
-    print("Base de datos Playa Paisa inicializada y verificada con éxito:", DB_PATH)
+    print("Base de datos POS inicializada y verificada con éxito:", DB_PATH)

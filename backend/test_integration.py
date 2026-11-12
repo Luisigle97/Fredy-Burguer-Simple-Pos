@@ -66,12 +66,13 @@ def login(username, password):
 
 
 def run_suite():
-    print("[1/13] Verificando HTML principal y endpoint system-info...")
+    print("[1/18] Verificando HTML principal, Tema Claro por defecto y endpoint system-info...")
     code, html_bytes = request_json("GET", "/")
-    assert code == 200 and b"PLAYA PAISA" in html_bytes, "Frontend index.html did not load"
+    assert code == 200 and b"Simple POS Multisector" in html_bytes, "Frontend index.html did not load"
+    assert b"modal-business-brand" in html_bytes and b'class="dark"' not in html_bytes.split(b"<head>")[0], "Light Mode default or Business Brand modal missing"
     code, sysinfo = request_json("GET", "/api/system-info")
     assert code == 200 and sysinfo.get("port") == 8000 and sysinfo.get("wifi_url"), f"Bad system-info: {sysinfo}"
-    print(f"   OK: wifi_url={sysinfo['wifi_url']}")
+    print(f"   OK: wifi_url={sysinfo['wifi_url']}, restaurant={sysinfo.get('restaurant')}")
 
     print("[2/13] Probando autenticacion multi-rol (admin, cajero, mesero) y RBAC...")
     admin_token, admin_user = login("admin", "admin123")
@@ -496,7 +497,7 @@ def run_suite():
 
         c_wh, wh_tx = request_json("POST", "/api/dataphone/intents", {"amount": bar_drink["sale_price"], "source_type": "POS"}, token=cajero_token)
         assert c_wh == 200 and wh_tx["transaction"]["status"] == "APROBADA" and wh_tx["transaction"]["voucher_no"] == "V-WH9901"
-        assert any(h[0].get("X-Playapaisa-Signature") for h in received_hooks), "Missing HMAC signature header on webhook"
+        assert any(k.lower() == "x-simplepos-signature" and v for h in received_hooks for k, v in h[0].items()), f"Missing HMAC signature header on webhook: {received_hooks}"
     finally:
         srv.shutdown()
         srv.server_close()
@@ -938,7 +939,75 @@ def run_suite():
     request_json("DELETE", f"/api/products/{img_prod_id}", token=admin_token)
     print("   OK: Auditoría multi-filtro/trazabilidad, Meseros/Propinas/Liquidación y Gestión de Imágenes OK")
 
-    print("\nALL 17 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
+    print("[18/18] Probando Configuración de Negocio, Marca y Adaptabilidad Multisector...")
+    c_biz_get, biz_init = request_json("GET", "/api/settings/business")
+    assert c_biz_get == 200 and biz_init.get("business_name") and biz_init.get("business_sector") == "restaurante"
+
+    # RBAC checks: unauthenticated -> 401; vendedor/mesero -> 403
+    c_unauth, _ = request_json("PUT", "/api/settings/business", {"business_name": "Intruso"})
+    assert c_unauth == 401, f"Expected 401 for unauthenticated business settings update, got {c_unauth}"
+    for low_tok in (cajero_token, mesero_token):
+        c_low, _ = request_json("PUT", "/api/settings/business", {"business_name": "NoAdmin"}, token=low_tok)
+        assert c_low == 403, f"RBAC breach on PUT /api/settings/business: got {c_low}"
+
+    # Invalid sector -> 400
+    c_bad_sec, _ = request_json("PUT", "/api/settings/business", {"business_sector": "aerolinea"}, token=admin_token)
+    assert c_bad_sec == 400, f"Expected 400 for invalid business_sector, got {c_bad_sec}"
+
+    # Switch to minimarket + custom ticket_prefix -> check sale ticket & system-info & CONFIG audit
+    c_upd, upd_res = request_json("PUT", "/api/settings/business", {
+        "business_name": "Minimarket El Faro QA",
+        "business_subtitle": "Minimarket 24 Horas",
+        "business_handle": "@elfaro.qa",
+        "business_nit": "901.555.222-1",
+        "business_address": "Av. Pedro de Heredia #40",
+        "business_phone": "3005551234",
+        "business_footer": "Gracias por comprar en El Faro",
+        "business_sector": "minimarket",
+        "enable_tables": 0,
+        "enable_kds": 0,
+        "enable_waiters": 0,
+        "default_landing_tab": "pos",
+        "ticket_prefix": "MKT"
+    }, token=admin_token)
+    assert c_upd == 200 and upd_res["settings"]["ticket_prefix"] == "MKT"
+    assert upd_res["settings"]["enable_tables"] == 0 and upd_res["settings"]["default_landing_tab"] == "pos"
+
+    c_sys2, sysinfo2 = request_json("GET", "/api/system-info")
+    assert c_sys2 == 200 and sysinfo2["business_name"] == "Minimarket El Faro QA" and sysinfo2["business_sector"] == "minimarket"
+
+    # Re-open register if needed, create POS sale and verify MKT- ticket prefix
+    request_json("POST", "/api/cash-register/open", {"initial_cash": 50000, "notes": "Caja QA 18"}, token=cajero_token)
+    c_mkt_sale, mkt_sale = request_json("POST", "/api/sales", {
+        "items": [{"product_id": products[0]["id"], "quantity": 1}],
+        "payment_method": "Efectivo",
+        "cash_received": products[0]["sale_price"]
+    }, token=cajero_token)
+    assert c_mkt_sale == 200 and str(mkt_sale["ticket_no"]).startswith("MKT-"), f"Expected MKT- prefix, got {mkt_sale}"
+
+    c_cfg_logs, cfg_logs = request_json("GET", "/api/audit-logs?event_type=CONFIG", token=admin_token)
+    assert c_cfg_logs == 200 and any(l.get("action") == "CONFIG_MARCA" for l in cfg_logs), "Missing CONFIG_MARCA audit log"
+
+    # Restore factory Restaurante defaults
+    c_rest, rest_res = request_json("PUT", "/api/settings/business", {
+        "business_name": biz_init["business_name"],
+        "business_subtitle": biz_init["business_subtitle"],
+        "business_handle": biz_init["business_handle"],
+        "business_nit": biz_init.get("business_nit", ""),
+        "business_address": biz_init.get("business_address", ""),
+        "business_phone": biz_init.get("business_phone", ""),
+        "business_footer": biz_init.get("business_footer", ""),
+        "business_sector": "restaurante",
+        "enable_tables": 1,
+        "enable_kds": 1,
+        "enable_waiters": 1,
+        "default_landing_tab": "tables",
+        "ticket_prefix": "POS"
+    }, token=admin_token)
+    assert c_rest == 200 and rest_res["settings"]["business_sector"] == "restaurante"
+    print("   OK: Configuración de Negocio, Branding dinámico, Prefijo de Ticket y Multisector verificados")
+
+    print("\nALL 18 INTEGRATION & APPSEC TEST GROUPS PASSED SUCCESSFULLY!")
 
 
 if __name__ == "__main__":

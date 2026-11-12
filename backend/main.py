@@ -23,7 +23,7 @@ from openpyxl.styles import Font, PatternFill
 
 from init_db import DB_PATH, init_database, hash_password
 
-app = FastAPI(title="Playa Paisa Restaurante - POS, Control de Mesas & Comandas")
+app = FastAPI(title="Simple POS Multisector — Punto de Venta, Mesas, Comandas & Inventario")
 
 app.add_middleware(
     CORSMiddleware,
@@ -137,7 +137,7 @@ class SaleCreate(BaseCheckoutPayload):
 class TableCreate(BaseModel):
     code: str
     name: str
-    zone: str = "Zona Playa"
+    zone: str = "Terraza"
     capacity: int = 4
 
 
@@ -282,6 +282,23 @@ class DataphoneSettingsUpdate(BaseModel):
     dataphone_retention_pct: Optional[float] = None
     dataphone_voucher_required: Optional[bool] = None
     dataphone_auto_send: Optional[bool] = None
+
+
+class BusinessSettingsUpdate(BaseModel):
+    business_name: Optional[str] = None
+    business_subtitle: Optional[str] = None
+    business_handle: Optional[str] = None
+    business_nit: Optional[str] = None
+    business_address: Optional[str] = None
+    business_phone: Optional[str] = None
+    business_footer: Optional[str] = None
+    business_logo_url: Optional[str] = None
+    business_sector: Optional[str] = None
+    enable_tables: Optional[bool] = None
+    enable_kds: Optional[bool] = None
+    enable_waiters: Optional[bool] = None
+    default_landing_tab: Optional[str] = None
+    ticket_prefix: Optional[str] = None
 
 
 class DataphoneIntentCreate(BaseModel):
@@ -496,6 +513,47 @@ def validate_webhook_url(url: str) -> str:
     if any(ch in clean for ch in ("\r", "\n", " ")):
         raise HTTPException(status_code=400, detail="La URL del webhook contiene caracteres no permitidos.")
     return clean
+
+
+VALID_BUSINESS_SECTORS = ("restaurante", "bar", "licorera", "minimarket", "tienda")
+VALID_LANDING_TABS = ("tables", "pos", "inventory", "sales", "cash")
+
+
+def _slugify_brand_name(name: str) -> str:
+    clean = re.sub(r"[^a-zA-Z0-9_-]+", "_", (name or "").strip())
+    clean = clean.strip("_")
+    return clean[:40] or "Simple_POS"
+
+
+def get_business_settings(cursor) -> dict:
+    cursor.execute("""
+        SELECT key, value FROM app_settings
+        WHERE key LIKE 'business_%' OR key IN ('enable_tables', 'enable_kds', 'enable_waiters', 'default_landing_tab', 'ticket_prefix')
+    """)
+    raw = {row["key"]: (row["value"] or "") for row in cursor.fetchall()}
+    sector = (raw.get("business_sector") or "restaurante").strip().lower()
+    if sector not in VALID_BUSINESS_SECTORS:
+        sector = "restaurante"
+    landing = (raw.get("default_landing_tab") or "").strip().lower()
+    if landing not in VALID_LANDING_TABS:
+        landing = "tables" if raw.get("enable_tables", "1") == "1" else "pos"
+    prefix = re.sub(r"[^A-Za-z0-9]", "", (raw.get("ticket_prefix") or "POS").upper())[:6] or "POS"
+    return {
+        "business_name": (raw.get("business_name") or "").strip() or "Mi Negocio POS",
+        "business_subtitle": (raw.get("business_subtitle") or "").strip() or "Restaurante, Gastrobar & POS",
+        "business_handle": (raw.get("business_handle") or "").strip() or "@minegocio",
+        "business_nit": (raw.get("business_nit") or "").strip(),
+        "business_address": (raw.get("business_address") or "").strip(),
+        "business_phone": (raw.get("business_phone") or "").strip(),
+        "business_footer": (raw.get("business_footer") or "").strip() or "¡Gracias por tu preferencia! Vuelve pronto.",
+        "business_logo_url": (raw.get("business_logo_url") or "").strip(),
+        "business_sector": sector,
+        "enable_tables": raw.get("enable_tables", "1") == "1",
+        "enable_kds": raw.get("enable_kds", "1") == "1",
+        "enable_waiters": raw.get("enable_waiters", "1") == "1",
+        "default_landing_tab": landing,
+        "ticket_prefix": prefix,
+    }
 
 
 def get_dataphone_settings(cursor) -> dict:
@@ -766,12 +824,12 @@ def dispatch_dataphone_webhook(webhook_url: str, api_key: str, payload: dict):
     body_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
-        "User-Agent": "PlayaPaisa-POS-DataphoneBridge/2.1",
+        "User-Agent": "SimplePOS-DataphoneBridge/2.1",
     }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
         sig = hmac.new(api_key.encode("utf-8"), body_bytes, hashlib.sha256).hexdigest()
-        headers["X-PlayaPaisa-Signature"] = sig
+        headers["X-SimplePOS-Signature"] = sig
 
     req = urllib.request.Request(url, data=body_bytes, headers=headers, method="POST")
     try:
@@ -1156,6 +1214,7 @@ def get_audit_logs_meta(request: Request):
             {"value": "PROPINAS", "label": "Liquidación de propinas"},
             {"value": "IMAGEN", "label": "Gestión de imágenes"},
             {"value": "VENTA", "label": "Ventas y cobros"},
+            {"value": "CONFIG", "label": "Configuración y marca"},
         ],
     }
 
@@ -2566,9 +2625,10 @@ def checkout_table(table_id: int, req: TableCheckoutRequest, request: Request):
         tip_amt = float(req.tip_amount or 0.0)
         total_final_sale = net_subtotal + tax_iva + tax_impoconsumo + tip_amt
 
+        biz = get_business_settings(cursor)
         cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM sales")
         next_sale_id = cursor.fetchone()[0]
-        ticket_no = f"PP-{1000 + next_sale_id}"
+        ticket_no = f"{biz['ticket_prefix']}-{1000 + next_sale_id}"
 
         cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
         active_cr = cursor.fetchone()
@@ -2880,9 +2940,10 @@ def create_sale(sale: SaleCreate, request: Request):
     cursor = conn.cursor()
 
     try:
+        biz = get_business_settings(cursor)
         cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM sales")
         next_id = cursor.fetchone()[0]
-        ticket_no = f"PP-{1000 + next_id}"
+        ticket_no = f"{biz['ticket_prefix']}-{1000 + next_id}"
 
         subtotal_sale = 0.0
         total_cost = 0.0
@@ -3532,13 +3593,15 @@ def export_excel(request: Request):
             col_letter = openpyxl.utils.get_column_letter(col[0].column)
             sheet.column_dimensions[col_letter].width = max(max_len + 3, 12)
 
+    biz = get_business_settings(cursor)
     conn.close()
 
     file_stream = io.BytesIO()
     wb.save(file_stream)
     file_stream.seek(0)
 
-    filename = f"Reporte_Finanzas_Playa_Paisa_COP_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    brand_slug = _slugify_brand_name(biz.get("business_name", "Simple_POS"))
+    filename = f"Reporte_Finanzas_{brand_slug}_COP_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
     return StreamingResponse(
         file_stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -4181,6 +4244,114 @@ def get_shift_report(shift_id: int, request: Request):
     return {**reg_dict, "total_sales": total_sales, "movements": movements}
 
 
+# ----------------- BUSINESS BRANDING & MULTISECTOR SETTINGS -----------------
+@app.get("/api/settings/business")
+def api_get_business_settings():
+    conn = get_db()
+    try:
+        cursor = conn.cursor()
+        return get_business_settings(cursor)
+    finally:
+        conn.close()
+
+
+@app.put("/api/settings/business")
+def api_update_business_settings(data: BusinessSettingsUpdate, request: Request):
+    user = get_current_user(request, required_role="superadmin")
+    conn = get_db()
+    cursor = conn.cursor()
+    current = get_business_settings(cursor)
+
+    updates = []
+    if data.business_name is not None:
+        name = data.business_name.strip()[:80]
+        if not name:
+            conn.close()
+            raise HTTPException(status_code=400, detail="El nombre comercial del negocio es obligatorio.")
+        updates.append(("business_name", name))
+    if data.business_subtitle is not None:
+        updates.append(("business_subtitle", data.business_subtitle.strip()[:100]))
+    if data.business_handle is not None:
+        updates.append(("business_handle", data.business_handle.strip()[:60]))
+    if data.business_nit is not None:
+        updates.append(("business_nit", data.business_nit.strip()[:60]))
+    if data.business_address is not None:
+        updates.append(("business_address", data.business_address.strip()[:140]))
+    if data.business_phone is not None:
+        updates.append(("business_phone", data.business_phone.strip()[:50]))
+    if data.business_footer is not None:
+        updates.append(("business_footer", data.business_footer.strip()[:200]))
+    if data.business_logo_url is not None:
+        logo = data.business_logo_url.strip()[:300]
+        if logo:
+            if any(ch in logo for ch in ("\r", "\n", " ")):
+                conn.close()
+                raise HTTPException(status_code=400, detail="La URL del logotipo contiene caracteres no permitidos.")
+            if not (logo.startswith("/uploads/") or logo.startswith("http://") or logo.startswith("https://")):
+                conn.close()
+                raise HTTPException(status_code=400, detail="La URL del logotipo debe empezar por /uploads/, http:// o https://.")
+        updates.append(("business_logo_url", logo))
+
+    next_enable_tables = current["enable_tables"]
+    if data.business_sector is not None:
+        sector = data.business_sector.strip().lower()
+        if sector not in VALID_BUSINESS_SECTORS:
+            conn.close()
+            raise HTTPException(status_code=400, detail="Sector inválido. Usa: restaurante, bar, licorera, minimarket o tienda.")
+        updates.append(("business_sector", sector))
+    if data.enable_tables is not None:
+        next_enable_tables = bool(data.enable_tables)
+        updates.append(("enable_tables", "1" if next_enable_tables else "0"))
+    if data.enable_kds is not None:
+        updates.append(("enable_kds", "1" if data.enable_kds else "0"))
+    if data.enable_waiters is not None:
+        updates.append(("enable_waiters", "1" if data.enable_waiters else "0"))
+    if data.default_landing_tab is not None:
+        landing = data.default_landing_tab.strip().lower()
+        if landing not in VALID_LANDING_TABS:
+            conn.close()
+            raise HTTPException(status_code=400, detail="Vista de inicio inválida.")
+        if landing == "tables" and not next_enable_tables:
+            landing = "pos"
+        updates.append(("default_landing_tab", landing))
+    elif data.enable_tables is not None and not next_enable_tables and current.get("default_landing_tab") == "tables":
+        updates.append(("default_landing_tab", "pos"))
+    if data.ticket_prefix is not None:
+        prefix = re.sub(r"[^A-Za-z0-9]", "", data.ticket_prefix.upper())[:6]
+        if len(prefix) < 2:
+            prefix = "POS"
+        updates.append(("ticket_prefix", prefix))
+
+    for key, val in updates:
+        cursor.execute("""
+            INSERT INTO app_settings (key, value, updated_at)
+            VALUES (?, ?, datetime('now', 'localtime'))
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', 'localtime')
+        """, (key, val))
+    conn.commit()
+    bump_sync_version(conn)
+    updated = get_business_settings(cursor)
+    conn.close()
+
+    log_audit(
+        "CONFIG_MARCA",
+        "Configuración",
+        f"Actualizó negocio '{updated['business_name']}' (Sector: {updated['business_sector']}, Mesas: {'Sí' if updated['enable_tables'] else 'No'}, KDS: {'Sí' if updated['enable_kds'] else 'No'}, Meseros: {'Sí' if updated['enable_waiters'] else 'No'})",
+        user=user,
+        request=request,
+        event_type="CONFIG",
+        metadata={
+            "business_name": updated["business_name"],
+            "business_sector": updated["business_sector"],
+            "enable_tables": updated["enable_tables"],
+            "enable_kds": updated["enable_kds"],
+            "enable_waiters": updated["enable_waiters"],
+            "default_landing_tab": updated["default_landing_tab"],
+        },
+    )
+    return {"success": True, "settings": updated, "message": "Configuración del negocio y sector actualizada."}
+
+
 # ----------------- DATAPHONE CONNECTOR, SIMULATOR & SETTINGS -----------------
 @app.get("/api/settings/dataphone")
 def api_get_dataphone_settings(request: Request):
@@ -4270,6 +4441,7 @@ def test_dataphone_connection(request: Request):
     conn = get_db()
     cursor = conn.cursor()
     settings = get_dataphone_settings(cursor)
+    biz = get_business_settings(cursor)
     conn.close()
 
     provider = settings["dataphone_provider"]
@@ -4294,7 +4466,7 @@ def test_dataphone_connection(request: Request):
         settings["dataphone_api_key"],
         {
             "event": "ping",
-            "restaurant": "Playa Paisa",
+            "restaurant": biz["business_name"],
             "terminal": settings["dataphone_terminal_name"],
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }
@@ -4325,10 +4497,11 @@ def create_dataphone_intent(data: DataphoneIntentCreate, request: Request):
     conn = get_db()
     cursor = conn.cursor()
     settings = get_dataphone_settings(cursor)
+    biz = get_business_settings(cursor)
     provider = settings["dataphone_provider"]
     terminal_name = settings["dataphone_terminal_name"]
     amount = round(float(data.amount), 2)
-    tx_ref = f"TX-PP-{datetime.now().strftime('%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
+    tx_ref = f"TX-{biz['ticket_prefix']}-{datetime.now().strftime('%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
 
     if provider == "WEBHOOK" and not settings["dataphone_webhook_url"]:
         conn.close()
@@ -4573,11 +4746,19 @@ def get_system_info():
                 local_ip = lan_ips[0]
         except Exception:
             pass
+    conn = get_db()
+    cursor = conn.cursor()
+    biz = get_business_settings(cursor)
+    conn.close()
+    handle = biz.get("business_handle", "").strip()
+    display_label = f"{biz['business_name']} ({handle})" if handle else biz["business_name"]
     return {
         "local_ip": local_ip,
         "port": 8000,
         "wifi_url": f"http://{local_ip}:8000",
-        "restaurant": "Playa Paisa (@playa.paisa)"
+        "restaurant": display_label,
+        "business_name": biz["business_name"],
+        "business_sector": biz["business_sector"],
     }
 
 

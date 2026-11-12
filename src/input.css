@@ -546,3 +546,58 @@ html:not(.dark) .pp-hero-banner {
     top: 6.5rem;
   }
 }
+
+/* ============================================================================
+   LIGHT MODE CONTRAST, MULTISECTOR GATES & TOP LAYER Z-INDEX POLISH
+   ============================================================================ */
+.pp-login-backdrop {
+  background-color: rgba(241, 245, 249, 0.94);
+}
+html.dark .pp-login-backdrop {
+  background-color: rgba(2, 6, 23, 0.92);
+}
+
+.pp-pos-badge-ring {
+  border-color: #FFFFFF;
+}
+html.dark .pp-pos-badge-ring {
+  border-color: #0C1A26;
+}
+
+html:not(.dark) .text-cyan-400 {
+  color: #0E7490;
+}
+html:not(.dark) .text-orange-400 {
+  color: #C2410C;
+}
+html:not(.dark) .text-emerald-400 {
+  color: #047857;
+}
+
+#modal-business-brand {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  background-color: rgba(2, 6, 23, 0.86) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+#modal-confirm {
+  z-index: 10060 !important;
+}
+
+#toast-container {
+  position: fixed !important;
+  z-index: 999999 !important;
+}
+
+body[data-tables="0"] .sector-tables-only {
+  display: none !important;
+}
+body[data-kds="0"] .sector-kds-only {
+  display: none !important;
+}
+body[data-waiters="0"] .sector-waiters-only {
+  display: none !important;
+}

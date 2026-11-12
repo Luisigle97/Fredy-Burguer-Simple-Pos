@@ -1,7 +1,7 @@
 {
-  "name": "playa-paisa-pos-restaurante",
-  "version": "2.0.0",
-  "description": "Sistema POS Restaurante, Control de Mesas, Comanda Móvil para Meseros y Cocina/Barra KDS para Playa Paisa (@playa.paisa)",
+  "name": "simple-pos-multisector",
+  "version": "2.1.0",
+  "description": "Simple POS Multisector para Restaurantes, Bares, Licoreras, Minimarkets y Tiendas — Control de Mesas, Comandas, KDS, Caja Z e Inventario",
   "main": "index.js",
   "scripts": {
     "build:css": "tailwindcss -i ./src/input.css -o ./hostinger-deploy/assets/css/app.css --minify && copy /Y hostinger-deploy\\assets\\css\\app.css frontend\\assets\\css\\app.css",
@@ -11,8 +11,8 @@
     "type": "git",
     "url": "git+https://github.com/Luisigle97/Simple-Pos-Restaurante.git"
   },
-  "keywords": ["pos", "restaurante", "mesas", "comandas", "playa-paisa", "fastapi"],
-  "author": "Playa Paisa / Luisigle97",
+  "keywords": ["pos", "restaurante", "bar", "licorera", "minimarket", "tienda", "mesas", "comandas", "fastapi", "lonet-solutions"],
+  "author": "LoNet Solutions / Luisigle97",
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/Luisigle97/Simple-Pos-Restaurante/issues"

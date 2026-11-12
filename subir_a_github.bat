@@ -1,8 +1,8 @@
 @echo off
 chcp 65001 >nul
-title Subir cambios a GitHub - Simple-Pos-Restaurante (Playa Paisa)
+title Subir cambios a GitHub - Simple-Pos-Restaurante (Simple POS Multisector)
 echo =====================================================================
-echo      CONTROL DE VERSIONES Y RESPALDO EN GITHUB - PLAYA PAISA POS
+echo      CONTROL DE VERSIONES Y RESPALDO EN GITHUB - SIMPLE POS
 echo      Repositorio: https://github.com/Luisigle97/Simple-Pos-Restaurante
 echo =====================================================================
 echo.
@@ -36,7 +36,7 @@ if not defined has_changes (
 set /p commit_msg="Escribe una breve nota del cambio (o presiona Enter para nota automatica): "
 if "%commit_msg%"=="" (
     for /f "tokens=1-3 delims=/ " %%d in ("%date%") do set today=%%d-%%e-%%f
-    set commit_msg=chore: actualizacion Playa Paisa POS Restaurante (%today%)
+    set commit_msg=chore: actualizacion Simple POS Multisector (%today%)
 )
 
 echo.

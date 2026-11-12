@@ -1,25 +1,25 @@
-# 📘 Manual de Uso Operativo — Playa Paisa POS Restaurante
+# 📘 Manual de Uso Operativo — Simple POS Multisector
 
-**Sistema POS, Control Visual de Mesas, Comandas Móviles y Monitor Cocina/Barra (KDS)**  
-Restaurante & Bar **Playa Paisa** (`@playa.paisa`) • Moneda: **COP (Pesos Colombianos)**
+**Sistema POS Adaptable para Restaurantes, Bares, Licoreras, Minimarkets y Tiendas**  
+Personalizable con Logo, Marca, NIT y Giro Comercial • Moneda: **COP (Pesos Colombianos)**
 
 ---
 
 ## 📑 Índice Rápido
 1. [Puesta en Marcha del Servidor Local](#1-puesta-en-marcha-del-servidor-local)
-2. [Conectar Celulares y Tablets por Wi-Fi (Meseros)](#2-conectar-celulares-y-tablets-por-wi-fi-meseros)
+2. [Conectar Celulares y Tablets por Wi-Fi](#2-conectar-celulares-y-tablets-por-wi-fi)
 3. [Roles de Usuario y Credenciales Iniciales](#3-roles-de-usuario-y-credenciales-iniciales)
-4. [Control Visual de Mesas](#4-control-visual-de-mesas)
-5. [Guía del Mesero: Tomar Pedidos por Rondas y Notas](#5-guía-del-mesero-tomar-pedidos-por-rondas-y-notas)
-6. [Monitor de Cocina & Barra (KDS)](#6-monitor-de-cocina--barra-kds)
-7. [Cobro de Mesas, Propinas e Impuestos](#7-cobro-de-mesas-propinas-e-impuestos)
-8. [POS Rápido (Mostrador, Para Llevar y Domicilios)](#8-pos-rápido-mostrador-para-llevar-y-domicilios)
-9. [Caja Registradora, Movimientos y Cierre Reporte Z](#9-caja-registradora-movimientos-y-cierre-reporte-z)
-10. [Ventas, Facturas, Tickets 80mm y Devoluciones](#10-ventas-facturas-tickets-80mm-y-devoluciones)
-11. [Carta, Control de Inventario y Gestión de Imágenes](#11-carta-control-de-inventario-y-gestión-de-imágenes)
-12. [Rendimiento de Meseros, Ventas y Propinas (Admin)](#12-rendimiento-de-meseros-ventas-y-propinas-admin)
-13. [Auditoría y Trazabilidad de Usuarios (Admin)](#13-auditoría-y-trazabilidad-de-usuarios-admin)
-14. [Administración: Finanzas, Compras, Gastos y Usuarios](#14-administración-finanzas-compras-gastos-y-usuarios)
+4. [Personalización de Marca, Logo y Giro Comercial (Admin)](#4-personalización-de-marca-logo-y-giro-comercial-admin)
+5. [Control Visual de Mesas por Zonas](#5-control-visual-de-mesas-por-zonas)
+6. [Guía del Mesero: Tomar Pedidos por Rondas y Notas](#6-guía-del-mesero-tomar-pedidos-por-rondas-y-notas)
+7. [Monitor de Cocina & Barra (KDS)](#7-monitor-de-cocina--barra-kds)
+8. [Cobro de Mesas, Propinas e Impuestos](#8-cobro-de-mesas-propinas-e-impuestos)
+9. [POS Rápido y Lector de Código de Barras / SKU](#9-pos-rápido-y-lector-de-código-de-barras--sku)
+10. [Caja Registradora, Movimientos y Cierre Reporte Z](#10-caja-registradora-movimientos-y-cierre-reporte-z)
+11. [Ventas, Facturas, Tickets 80mm y Devoluciones](#11-ventas-facturas-tickets-80mm-y-devoluciones)
+12. [Catálogo, Categorías Libres, Stock e Imágenes](#12-catálogo-categorías-libres-stock-e-imágenes)
+13. [Rendimiento de Meseros, Ventas y Propinas (Admin)](#13-rendimiento-de-meseros-ventas-y-propinas-admin)
+14. [Auditoría y Trazabilidad de Usuarios (Admin)](#14-auditoría-y-trazabilidad-de-usuarios-admin)
 15. [Uso en Teléfono / Tablet (`< 1200px`) y Preguntas Frecuentes](#15-uso-en-teléfono--tablet--1200px-y-preguntas-frecuentes)
 
 ---
@@ -37,15 +37,15 @@ Restaurante & Bar **Playa Paisa** (`@playa.paisa`) • Moneda: **COP (Pesos Colo
 
 ---
 
-## 2. Conectar Celulares y Tablets por Wi-Fi (Meseros)
+## 2. Conectar Celulares y Tablets por Wi-Fi
 
 No se requiere instalar ninguna aplicación adicional en los teléfonos ni tablets; el sistema funciona directo en el navegador móvil (Chrome o Safari).
 
-1. Asegúrate de que la **PC de Caja** y los **celulares/tablets de los meseros** estén conectados a la **misma red Wi-Fi** del restaurante.
-2. En la barra superior del sistema (en la PC o en cualquier dispositivo conectado), pulsa el botón **📱 Wi-Fi QR**.
+1. Asegúrate de que la **PC de Caja** y los **celulares/tablets** estén conectados a la **misma red Wi-Fi** del establecimiento.
+2. En la barra superior del sistema, pulsa el botón **📱 Wi-Fi QR**.
 3. Con la cámara del celular o tablet, escanea el **código QR** que aparece en pantalla (o escribe manualmente la dirección mostrada, por ejemplo `http://192.168.1.13:8000`).
-4. Inicia sesión con el usuario propio de cada mesero.
-5. **Tip recomendado en celular:** En el navegador móvil elige *"Agregar a pantalla de inicio"* para abrir **Playa Paisa POS** como una app a pantalla completa.
+4. Inicia sesión con el usuario propio de cada colaborador.
+5. **Tip recomendado en celular:** En el navegador móvil elige *"Agregar a pantalla de inicio"* para abrir **Simple POS** como una app a pantalla completa.
 
 > ⚠️ **Si el celular no carga la página:** Revisa el Firewall de Windows en la PC servidor. Cuando Windows pregunte la primera vez por permisos de `python.exe` o `uvicorn`, habilita el acceso para **Redes Privadas**. También puedes verificar que el puerto TCP `8000` esté permitido en la red local.
 
@@ -55,20 +55,31 @@ No se requiere instalar ninguna aplicación adicional en los teléfonos ni table
 
 | Rol | Usuario | Contraseña | Qué puede hacer en el sistema |
 | :--- | :--- | :--- | :--- |
-| 👑 **Super Admin** (`superadmin`) | `admin` | `admin123` | Control total: Mesas (crear/editar/reservar/eliminar), Cocina KDS, POS, Ventas (incluyendo anular ventas), Caja Z, Carta & Stock (con costos y creación de platos), Finanzas, Compras, Gastos, Usuarios, Auditoría y Excel. |
-| 🧾 **Cajero / Barra** (`vendedor`) | `cajero` | `cajero123` | Control de Mesas, cobro y anulación de cuentas en mesa, Cocina & Barra KDS, POS Rápido, Ventas & Facturas, Caja (apertura, ingresos/retiros, cierre Z) y pausar/activar platos agotados en Carta. No visualiza costos internos ni finanzas netas. |
-| 🌴 **Mesero Móvil** (`mesero`) | `mesero` / `mesero2` | `mesero123` | Mapa de Mesas, abrir mesas, tomar pedidos por rondas con notas, marcar platos entregados, cambiar de mesa, mostrar Pre-Cuenta, pedir cuenta a Caja y consultar Cocina/Carta. No puede cobrar dinero ni ver costos/finanzas. |
+| 👑 **Super Admin** (`superadmin`) | `admin` | `admin123` | Control total: personalización de negocio/logo/sector, Mesas, Cocina KDS, POS, Ventas (incluyendo anular ventas), Caja Z, Carta & Stock, Finanzas, Compras, Gastos, Usuarios, Auditoría y Excel. |
+| 🧾 **Cajero / Barra** (`vendedor`) | `cajero` | `cajero123` | Control de Mesas, cobro y anulación de cuentas en mesa, Cocina & Barra KDS, POS Rápido, Ventas & Facturas, Caja (apertura, ingresos/retiros, cierre Z) y pausar/activar productos agotados. |
+| 🍽️ **Mesero Móvil** (`mesero`) | `mesero` / `mesero2` | `mesero123` | Mapa de Mesas, abrir mesas, tomar pedidos por rondas con notas, marcar platos entregados, cambiar de mesa, mostrar Pre-Cuenta, pedir cuenta a Caja y consultar Cocina/Carta. |
 
-> **Recomendación de seguridad:** Antes de operar en producción real, entra a **Usuarios** con `admin`, cambia las contraseñas iniciales y crea un usuario individual para cada mesero para saber exactamente quién atiende cada mesa.
+> **Recomendación de seguridad:** Antes de operar en producción real, entra a **Usuarios** con `admin`, cambia las contraseñas iniciales y crea un usuario individual para cada colaborador.
 
 ---
 
-## 4. Control Visual de Mesas
+## 4. Personalización de Marca, Logo y Giro Comercial (Admin)
 
-Al iniciar sesión, todos los roles ingresan a la vista principal **Mesas**, organizada por zonas del establecimiento:
-- **🏖️ Zona Playa:** `Mesa Playa 1` (`P1`) a `Mesa Playa 4` (`P4`), `Carpa VIP 5` (`P5`) y `Carpa VIP 6` (`P6`).
-- **🌴 Terraza Kiosco:** `Kiosco 1` (`K1`) a `Kiosco 4` (`K4`).
-- **🍹 Salón & Barra:** `Salón 1` (`S1`), `Salón 2` (`S2`), `Barra 1` (`B1`) y `Barra 2` (`B2`).
+Desde la cabecera superior (ícono de lápiz **✏️**) o desde **Menú Principal → Personalizar Negocio & Sector** en móvil/tablet:
+
+1. **Identidad y Tickets:** sube tu logotipo (`JPG`, `PNG` o `WEBP`, máx. 5 MB) y define Nombre Comercial, Subtítulo/Eslogan, Instagram/Usuario, NIT/RUT, Teléfono, Dirección, Prefijo de Ticket (por ejemplo `POS`, `BAR`, `MKT`) y pie de comprobante 80mm.
+2. **Sector / Tipo de Establecimiento:** elige entre **Restaurante**, **Bar / Gastrobar**, **Licorera**, **Minimarket** o **Tienda**:
+   - Al elegir **Licorera**, **Minimarket** o **Tienda**, puedes desactivar *Mesas*, *Cocina KDS* y *Meseros* para operar directamente en **POS Rápido** con control de inventario por unidad y lector de códigos de barras/SKU.
+   - También puedes personalizar individualmente qué módulos mostrar y la pantalla inicial al iniciar sesión.
+
+---
+
+## 5. Control Visual de Mesas por Zonas
+
+Cuando el módulo de Mesas está activo, la vista principal **Mesas** se organiza por las zonas configuradas del negocio:
+- **☀️ Terraza:** `Mesa Terraza 1` (`P1`) a `Mesa Terraza 4` (`P4`), `Mesa VIP 5` (`P5`) y `Mesa VIP 6` (`P6`).
+- **🍽️ Salón Principal:** `Salón 1` (`K1`) a `Salón 4` (`K4`), `Lounge 1` (`S1`) y `Lounge 2` (`S2`).
+- **🍹 Barra Lounge:** `Barra 1` (`B1`) y `Barra 2` (`B2`).
 
 ### Colores y Estados de Cada Mesa
 
@@ -79,12 +90,12 @@ Al iniciar sesión, todos los roles ingresan a la vista principal **Mesas**, org
 | **💳 CUENTA** | Borde ámbar parpadeante | El mesero presionó **Pedir Cuenta**. Además parpadea la alerta superior **`Cuenta`** para avisar a Caja. |
 | **RESERVADA** | Borde índigo | Mesa reservada por el administrador con nota (ej. *Cumpleaños 8pm*). |
 
-- **Filtros rápidos:** Puedes filtrar por zona (`Todas`, `Zona Playa`, `Terraza Kiosco`, `Salón & Barra`), por estado o buscar por nombre de mesa, mesero o cliente.
+- **Filtros rápidos:** Puedes filtrar por cualquiera de las zonas activas (o zonas personalizadas según el giro del negocio), por estado o buscar por nombre de mesa, mesero o cliente.
 - **Administrar mesas (`superadmin`):** Usa **`+ Nueva Mesa`** para agregar más mesas o toca el ícono de ajustes (⚙️) en una tarjeta para editar nombre, zona, capacidad, reservar o eliminar (si está libre).
 
 ---
 
-## 5. Guía del Mesero: Tomar Pedidos por Rondas y Notas
+## 6. Guía del Mesero: Tomar Pedidos por Rondas y Notas
 
 Diseñado específicamente para operar con una mano en celular o tablet:
 
@@ -152,18 +163,19 @@ Disponible para roles **Cajero (`vendedor`)** y **Super Admin (`superadmin`)**:
 
 ---
 
-## 8. POS Rápido (Mostrador, Para Llevar y Domicilios)
+## 9. POS Rápido y Lector de Código de Barras / SKU
 
-Usa la pestaña **POS Rápido** (`superadmin` / `vendedor`) cuando el cliente compra directamente en barra/caja sin ocupar mesa:
+Usa la pestaña **POS Rápido** (`superadmin` / `vendedor`) en ventas directas de mostrador, licoreras, minimarkets, tiendas, para llevar o domicilios:
 
 1. Selecciona el canal superior: **`Mostrador`**, **`Para Llevar`** o **`Domicilio`**.
-2. **Categorías desplegables y búsqueda inteligente:** Tanto en **escritorio (`>= 1200px`)** como en **teléfono y tablet (`< 1200px`)**, utiliza el selector desplegable de **Categorías** para filtrar el menú. Al enfocar o escribir en el campo de **búsqueda**, la categoría regresa automáticamente a **`Todos`** para buscar en la carta completa sin quedar bloqueada.
-3. **Vista móvil y tablet optimizada:** En pantallas `< 1200px`, el POS Rápido adopta el formato en dos pestañas limpias (**Catálogo** y **Pedido**) con barra inferior fija para revisar ítems, total acumulado y acceder al cobro con un toque.
-4. Ajusta propina, descuento, IVA/Impoconsumo, método de pago (`Efectivo`, `Nequi`, `Datáfono`, `Mixto`) y pulsa **`Cobrar & Emitir Ticket`**.
+2. **Lector de Código de Barras / SKU (Express):** escanea el código de barras del producto o escribe el SKU exacto en el buscador superior y presiona **`Enter`**; el artículo se agrega de inmediato al carrito y limpia la caja de texto para el siguiente escaneo.
+3. **Categorías desplegables y búsqueda inteligente:** Tanto en **escritorio (`>= 1200px`)** como en **teléfono y tablet (`< 1200px`)**, utiliza el selector desplegable de **Categorías** para filtrar el catálogo. Al enfocar o escribir en el buscador, la categoría regresa automáticamente a **`Todos`**.
+4. **Vista móvil y tablet optimizada:** En pantallas `< 1200px`, el POS Rápido adopta el formato en dos pestañas limpias (**Catálogo** y **Pedido**) con barra inferior fija para revisar ítems, total acumulado y acceder al cobro con un toque.
+5. Ajusta propina, descuento, IVA/Impoconsumo, método de pago (`Efectivo`, `Nequi`, `Datáfono`, `Mixto`) y pulsa **`Cobrar & Emitir Ticket`**.
 
 ---
 
-## 9. Caja Registradora, Movimientos y Cierre Reporte Z
+## 10. Caja Registradora, Movimientos y Cierre Reporte Z
 
 Disponible en la pestaña **Caja** para **Cajero** y **Super Admin**:
 

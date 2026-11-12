@@ -1,6 +1,6 @@
-# Reglas de Desarrollo y Control de Versiones — Playa Paisa POS (@playa.paisa)
+# Reglas de Desarrollo y Control de Versiones — Simple POS Multisector
 
-Este proyecto es el sistema POS, Control de Mesas y Comandas Móviles de **Playa Paisa Restaurante & Bar**.
+Este proyecto es el sistema **Simple POS Multisector** desarrollado por **LoNet Solutions**, adaptable para **Restaurantes, Bares, Licoreras, Minimarkets y Tiendas**.
 
 ## Repositorio Oficial en GitHub
 - **Remoto (`origin`)**: `https://github.com/Luisigle97/Simple-Pos-Restaurante.git`

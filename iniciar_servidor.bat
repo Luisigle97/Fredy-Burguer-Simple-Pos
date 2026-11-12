@@ -1,7 +1,7 @@
 @echo off
-title Playa Paisa POS Restaurante - Servidor Local (COP)
+title Simple POS Multisector - Servidor Local (COP)
 echo =====================================================================
-echo    PLAYA PAISA - RESTAURANTE & BAR POS + CONTROL DE MESAS (COP)
+echo    SIMPLE POS MULTISECTOR - RESTAURANTES, BARES, LICORERAS Y TIENDAS
 echo =====================================================================
 echo.
 echo * Acceso desde esta PC (Caja / Cocina): http://127.0.0.1:8000
