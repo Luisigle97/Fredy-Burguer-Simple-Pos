@@ -189,38 +189,38 @@
           <span class="hidden lg:inline">Cuenta</span>
         </button>
 
-        <!-- Kitchen Pending Pill (Desktop / Tablet >= md) -->
-        <button id="badge-kitchen-btn" onclick="switchTab('kitchen')" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-500/50 transition-all touch-target" title="Ver Cocina y Barra">
+        <!-- Kitchen Pending Pill (Desktop >= lg) -->
+        <button id="badge-kitchen-btn" onclick="switchTab('kitchen')" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-500/50 transition-all touch-target" title="Ver Cocina y Barra">
           <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i>
           <span id="badge-kitchen-count" class="font-mono">0</span>
           <span class="hidden xl:inline text-slate-400">Cocina/Bar</span>
         </button>
 
-        <!-- Caja Pill (Desktop / Tablet >= md) -->
-        <button id="header-caja-pill" onclick="switchTab('cash')" class="cash-only hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold touch-target" title="Estado de Caja">
+        <!-- Caja Pill (Desktop >= lg) -->
+        <button id="header-caja-pill" onclick="switchTab('cash')" class="cash-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold touch-target" title="Estado de Caja">
           <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
           <span id="header-caja-label" class="hidden lg:inline">Caja</span>
         </button>
 
-        <!-- Wi-Fi QR (Desktop / Tablet >= md; in Mobile Modal/Dock < md) -->
-        <button onclick="openWifiModal()" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Conectar Celulares / Tablets de Meseros">
+        <!-- Wi-Fi QR (Desktop >= lg; in Modal/Dock < lg) -->
+        <button onclick="openWifiModal()" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Conectar Celulares / Tablets de Meseros">
           <i data-lucide="smartphone" class="w-4 h-4 text-cyan-400"></i>
           <span class="hidden lg:inline">Wi-Fi QR</span>
         </button>
 
-        <!-- Excel Export (Admin >= md) -->
-        <button onclick="downloadExcelReport()" class="admin-only hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-emerald-400/50 transition-all touch-target" title="Exportar Reporte Excel">
+        <!-- Excel Export (Admin >= lg) -->
+        <button onclick="downloadExcelReport()" class="admin-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-emerald-400/50 transition-all touch-target" title="Exportar Reporte Excel">
           <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
           <span class="hidden xl:inline">Excel</span>
         </button>
 
-        <!-- Audit (Admin >= md) -->
-        <button onclick="openAuditModal()" class="admin-only hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-orange-400/50 transition-all touch-target" title="Auditoría">
+        <!-- Audit (Admin >= lg) -->
+        <button onclick="openAuditModal()" class="admin-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-orange-400/50 transition-all touch-target" title="Auditoría">
           <i data-lucide="shield-check" class="w-4 h-4 text-orange-400"></i>
         </button>
 
-        <!-- Manual (Desktop / Tablet >= md; in Mobile Modal < md) -->
-        <button onclick="openManualModal()" class="hidden md:inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Manual de Uso">
+        <!-- Manual (Desktop >= lg; in Modal < lg) -->
+        <button onclick="openManualModal()" class="hidden lg:inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl pp-subpanel border text-xs font-bold hover:border-cyan-400/50 transition-all touch-target" title="Manual de Uso">
           <i data-lucide="help-circle" class="w-4 h-4 text-cyan-400"></i>
         </button>
 
@@ -242,10 +242,10 @@
       </div>
     </div>
 
-    <!-- Navegación Principal: Dropdown Móvil (< 768px) + Barra Horizontal Escritorio (>= 768px) -->
+    <!-- Navegación Principal: Dropdown Móvil/Tablet (< 1024px) + Barra Horizontal Escritorio (>= 1024px) -->
     <nav aria-label="Navegación Principal" class="border-t border-slate-500/15">
-      <!-- Mobile Navigation Trigger (< md) -->
-      <div class="md:hidden px-3 py-2 flex items-center gap-2 max-w-full">
+      <!-- Mobile & Tablet Navigation Trigger (< lg) -->
+      <div class="lg:hidden px-3 py-2 flex items-center gap-2 max-w-full">
         <button id="nav-mobile-trigger" type="button" onclick="openMobileNavModal()"
           aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-mobile-nav"
           class="w-full min-w-0 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
@@ -266,8 +266,8 @@
         </button>
       </div>
 
-      <!-- Desktop / Tablet Horizontal Module Strip (>= md) -->
-      <div class="hidden md:flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <!-- Desktop Horizontal Module Strip (>= lg) -->
+      <div class="hidden lg:flex max-w-[1600px] mx-auto px-3 sm:px-5 py-2 items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button onclick="switchTab('tables')" id="tab-btn-tables" class="pp-tab-btn active px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all touch-target">
           <i data-lucide="layout-grid" class="w-4 h-4"></i> Mesas
         </button>
@@ -349,10 +349,10 @@
 
       <!-- Zone & Status Filters -->
       <div class="pp-panel border rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <!-- Mobile Zone & Status Filter Trigger (< md) -->
+        <!-- Mobile & Tablet Zone & Status Filter Trigger (< lg) -->
         <button id="tables-filter-trigger" type="button" onclick="openTableFilterModal()"
           aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-tables-filter"
-          class="md:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+          class="lg:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
               <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
@@ -369,8 +369,8 @@
           </div>
         </button>
 
-        <!-- Desktop / Tablet Horizontal Zone Pills (>= md) -->
-        <div class="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="tables-zone-pills">
+        <!-- Desktop Horizontal Zone Pills (>= lg) -->
+        <div class="hidden lg:flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0" id="tables-zone-pills">
           <button onclick="setTableZoneFilter('Todas')" data-zone="Todas" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0 touch-target">Todas las Zonas</button>
           <button onclick="setTableZoneFilter('Zona Playa')" data-zone="Zona Playa" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🏖️ Zona Playa</button>
           <button onclick="setTableZoneFilter('Terraza Kiosco')" data-zone="Terraza Kiosco" class="zone-pill px-3.5 py-2 rounded-xl text-xs font-bold pp-subpanel border shrink-0 touch-target">🌴 Terraza Kiosco</button>
@@ -378,13 +378,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <div class="relative flex-1 min-w-[160px] sm:flex-initial sm:w-52">
+          <div class="relative flex-1 min-w-[160px] lg:flex-initial lg:w-52">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input id="tables-search" type="text" oninput="renderTablesGrid()" placeholder="Buscar mesa, mesero..."
-              class="pp-input w-full pl-9 pr-3 py-2 rounded-xl border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[44px] md:min-h-0" />
+              class="pp-input w-full pl-9 pr-3 py-2 rounded-xl border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 min-h-[44px] lg:min-h-0" />
           </div>
           <select id="tables-status-filter" onchange="onDesktopTableStatusChange()"
-            class="hidden md:block pp-input px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            class="hidden lg:block pp-input px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-cyan-500">
             <option value="Todos">Todos los estados</option>
             <option value="LIBRE">Libres</option>
             <option value="OCUPADA">Ocupadas</option>
@@ -923,11 +923,11 @@
     </button>
   </nav>
 
-  <!-- ================= MODAL: NAVEGACIÓN PRINCIPAL (MÓVIL < 768px) ================= -->
+  <!-- ================= MODAL: NAVEGACIÓN PRINCIPAL (MÓVIL Y TABLET < 1024px) ================= -->
   <div id="modal-mobile-nav" onclick="if (event.target === this) closeMobileNavModal()"
     role="dialog" aria-modal="true" aria-labelledby="mobile-nav-modal-title"
     class="hidden fixed inset-0 z-[76] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md md:max-w-lg max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-500/15 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
@@ -1027,11 +1027,11 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: FILTROS DE ZONA Y ESTADO (MÓVIL < 768px) ================= -->
+  <!-- ================= MODAL: FILTROS DE ZONA Y ESTADO (MÓVIL Y TABLET < 1024px) ================= -->
   <div id="modal-tables-filter" onclick="if (event.target === this) closeTableFilterModal()"
     role="dialog" aria-modal="true" aria-labelledby="tables-filter-modal-title"
     class="hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md md:max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-500/15 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
@@ -1113,10 +1113,10 @@
                   class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
             </div>
-            <!-- Mobile Category Dropdown Trigger (visible on phone < md) -->
+            <!-- Mobile & Tablet Category Dropdown Trigger (< lg) -->
             <button id="to-menu-cat-trigger" type="button" onclick="openTableCategoryModal()"
               aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-table-categories"
-              class="md:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+              class="lg:hidden w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0">
                   <i data-lucide="layers" class="w-4 h-4"></i>
@@ -1132,8 +1132,8 @@
                 <i data-lucide="chevron-down" class="w-4 h-4 text-orange-400"></i>
               </div>
             </button>
-            <!-- Desktop / Tablet Horizontal Pills -->
-            <div id="to-menu-categories" class="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            <!-- Desktop Horizontal Pills (>= lg) -->
+            <div id="to-menu-categories" class="hidden lg:flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
 
           <!-- Menu Grid -->
@@ -1256,11 +1256,11 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: SELECCIONAR CATEGORÍA EN MESA (MÓVIL) ================= -->
+  <!-- ================= MODAL: SELECCIONAR CATEGORÍA EN MESA (MÓVIL Y TABLET) ================= -->
   <div id="modal-table-categories" onclick="if (event.target === this) closeTableCategoryModal()"
     role="dialog" aria-modal="true" aria-labelledby="to-cat-modal-title"
     class="hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="pp-panel border border-slate-500/25 rounded-t-3xl sm:rounded-3xl w-full max-w-md md:max-w-lg max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-slate-500/15 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0">
@@ -2260,10 +2260,10 @@
         const mobPill = document.getElementById('mobile-nav-caja-pill');
         if (pill && label) {
           if (data.is_open) {
-            pill.className = 'cash-only hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-xs font-bold touch-target';
+            pill.className = 'cash-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-xs font-bold touch-target';
             label.textContent = 'Caja Abierta';
           } else {
-            pill.className = 'cash-only hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 text-xs font-bold touch-target';
+            pill.className = 'cash-only hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 text-xs font-bold touch-target';
             label.textContent = 'Caja Cerrada';
           }
         }

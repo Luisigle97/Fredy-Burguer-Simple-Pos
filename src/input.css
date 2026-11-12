@@ -124,8 +124,8 @@ html:not(.dark) .pp-hero-banner {
   }
 }
 
-/* Mobile-First Auto-Zoom Prevention & Header Overflow Guard (< 768px) */
-@media screen and (max-width: 768px) {
+/* Mobile & Tablet Auto-Zoom Prevention + Overflow Guard (<= 1024px) */
+@media screen and (max-width: 1024px) {
   html, body {
     max-width: 100vw;
     overflow-x: clip;
