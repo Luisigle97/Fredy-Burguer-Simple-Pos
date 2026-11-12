@@ -167,6 +167,30 @@ html:not(.dark) .pp-hero-banner {
     align-items: stretch !important;
   }
 
+  /* POS Rápido (< 1200px): Layout unificado estilo modal-table-order */
+  .pp-pos-workspace {
+    display: block;
+  }
+
+  .pp-pos-pane-hidden-1200 {
+    display: none !important;
+  }
+
+  .pp-pos-sticky-bar {
+    position: sticky;
+    bottom: 4.75rem;
+    z-index: 30;
+  }
+
+  #pos-cart-items {
+    max-height: none;
+  }
+
+  .pp-pos-qty-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
   /* --------------------------------------------------------------------------
      view-inventory: Card-List Layout (< 1200px, Zero Horizontal Scroll)
      -------------------------------------------------------------------------- */
@@ -364,5 +388,23 @@ html:not(.dark) .pp-hero-banner {
 
   .inv-card-only {
     display: none !important;
+  }
+
+  /* POS Rápido (>= 1200px): Catálogo a la izquierda y Cuenta Directa fija a la derecha */
+  .pp-pos-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  #pos-pane-menu,
+  #pos-pane-account {
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  .pp-pos-account-sticky {
+    position: sticky;
+    top: 6.5rem;
   }
 }

@@ -235,7 +235,7 @@
             <div id="header-user-name" class="text-xs font-bold text-white-adaptive truncate max-w-[120px]">Usuario</div>
             <div id="header-user-role" class="text-[10px] font-bold uppercase tracking-wide text-cyan-400">Rol</div>
           </div>
-          <button onclick="logout()" class="inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-bold touch-target" aria-label="Cerrar Sesión" title="Cerrar Sesión">
+          <button id="header-logout-btn" type="button" onclick="requestLogout()" class="inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-bold touch-target" aria-label="Cerrar Sesión" title="Cerrar Sesión">
             <i data-lucide="log-out" class="w-4 h-4"></i>
           </button>
         </div>
@@ -436,154 +436,232 @@
 
     <!-- ==================== VIEW 3: POS RÁPIDO ==================== -->
     <section id="view-pos" class="view-section hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- Left Catalog -->
-        <div class="lg:col-span-7 xl:col-span-8 space-y-4">
-          <div class="pp-panel border rounded-2xl p-3 sm:p-4 space-y-3">
-            <div class="flex flex-col sm:flex-row gap-2">
-              <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input id="pos-search" type="text" oninput="renderPOSProducts()" placeholder="Buscar plato, bebida, cóctel o código..."
-                  class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500" />
-              </div>
-              <div class="flex items-center gap-1 pp-subpanel border p-1 rounded-xl shrink-0">
-                <button type="button" onclick="setPOSOrderType('Mostrador')" data-otype="Mostrador" class="pos-otype-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">Mostrador</button>
-                <button type="button" onclick="setPOSOrderType('Para Llevar')" data-otype="Para Llevar" class="pos-otype-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400">Para Llevar</button>
-                <button type="button" onclick="setPOSOrderType('Domicilio')" data-otype="Domicilio" class="pos-otype-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400">Domicilio</button>
-              </div>
+      <div class="pp-panel border rounded-2xl md:rounded-3xl shadow-xl overflow-x-clip">
+        <!-- Top Bar (Unified style matching modal-table-order) -->
+        <div class="pp-subpanel border-b border-slate-500/15 rounded-t-2xl md:rounded-t-3xl px-3 sm:px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 font-mono text-xs font-black">POS</span>
+              <h2 class="font-display font-black text-base sm:text-lg text-white-adaptive truncate">POS Rápido — Venta Directa</h2>
+              <span id="pos-header-otype-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">Mostrador</span>
             </div>
-            <div id="pos-category-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">Cobro ágil en barra, mostrador, para llevar o domicilio</p>
           </div>
-          <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+          <div id="pos-otype-group" class="grid grid-cols-3 sm:inline-flex items-center gap-1 pp-panel border p-1 rounded-xl shrink-0">
+            <button type="button" onclick="setPOSOrderType('Mostrador')" data-otype="Mostrador"
+              class="pos-otype-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold bg-cyan-500 text-slate-950 touch-target flex items-center justify-center transition-all">Mostrador</button>
+            <button type="button" onclick="setPOSOrderType('Para Llevar')" data-otype="Para Llevar"
+              class="pos-otype-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 touch-target flex items-center justify-center transition-all">Para Llevar</button>
+            <button type="button" onclick="setPOSOrderType('Domicilio')" data-otype="Domicilio"
+              class="pos-otype-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 touch-target flex items-center justify-center transition-all">Domicilio</button>
+          </div>
         </div>
 
-        <!-- Right Cart & Checkout -->
-        <div class="lg:col-span-5 xl:col-span-4 pp-panel border rounded-2xl p-4 sm:p-5 space-y-4 lg:sticky lg:top-28">
-          <div class="flex items-center justify-between border-b border-slate-500/15 pb-3">
-            <div class="flex items-center gap-2">
-              <i data-lucide="shopping-bag" class="w-5 h-5 text-orange-400"></i>
-              <h3 class="font-display font-black text-base text-white-adaptive">Cuenta Directa</h3>
-            </div>
-            <button onclick="clearPOSCart()" class="text-xs font-bold text-rose-400 hover:underline">Limpiar</button>
-          </div>
+        <!-- Mobile & Tablet Pane Switcher (< 1200px) -->
+        <div class="pp-compact-1200-only grid grid-cols-2 border-b border-slate-500/15">
+          <button id="pos-mobile-tab-menu" type="button" onclick="setPOSMobileTab('menu')"
+            class="py-3 px-2 text-xs font-black border-b-2 border-orange-500 text-orange-600 dark:text-orange-400 bg-orange-500/10 touch-target flex items-center justify-center gap-1.5 transition-all">
+            🍽️ Tomar Pedido
+          </button>
+          <button id="pos-mobile-tab-account" type="button" onclick="setPOSMobileTab('account')"
+            class="py-3 px-2 text-xs font-bold border-b-2 border-transparent text-slate-400 touch-target flex items-center justify-center gap-1.5 transition-all">
+            🧾 Cuenta (<span id="pos-mobile-cart-count">0</span>)
+          </button>
+        </div>
 
-          <div id="pos-cart-items" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
-
-          <div class="space-y-3 pt-2 border-t border-slate-500/15 text-xs">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 mb-1">Propina (COP)</label>
-                <input id="pos-tip" type="number" min="0" value="0" oninput="recalculatePOS()"
-                  class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 mb-1">Descuento (COP)</label>
-                <input id="pos-discount" type="number" min="0" value="0" oninput="recalculatePOS()"
-                  class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs" />
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-3">
-              <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-                <input id="pos-apply-iva" type="checkbox" onchange="recalculatePOS()" class="accent-orange-500" />
-                IVA 19%
-              </label>
-              <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-                <input id="pos-apply-impo" type="checkbox" onchange="recalculatePOS()" class="accent-orange-500" />
-                Impoconsumo 8%
-              </label>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1.5">Método de Pago</label>
-              <div class="grid grid-cols-2 gap-1.5" id="pos-payment-methods">
-                <button type="button" onclick="selectPOSPayment('Efectivo')" data-pm="Efectivo" class="pos-pm-btn py-2 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-300 font-bold text-xs">💵 Efectivo</button>
-                <button type="button" onclick="selectPOSPayment('Nequi / Daviplata')" data-pm="Nequi / Daviplata" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">📱 Nequi / Davi</button>
-                <button type="button" onclick="selectPOSPayment('Datáfono')" data-pm="Datáfono" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">💳 Datáfono</button>
-                <button type="button" onclick="selectPOSPayment('Transferencia')" data-pm="Transferencia" class="pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">🏦 Transferencia</button>
-                <button type="button" onclick="selectPOSPayment('Mixto')" data-pm="Mixto" class="pos-pm-btn col-span-2 py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs">🔀 Pago Mixto (Efectivo + Datáfono / Otros)</button>
-              </div>
-            </div>
-
-            <!-- Pago Mixto POS -->
-            <div id="pos-mixed-box" class="hidden pp-subpanel border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="font-bold text-indigo-300">🔀 Dividir Pago</span>
-                <span id="pos-mix-remaining" class="font-mono font-black text-emerald-400">Falta: $0</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-24 text-[11px] font-bold text-slate-300 shrink-0">💵 Efectivo</span>
-                <input id="pos-mix-cash" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
-                <button type="button" onclick="fillSplitRemainder('pos','cash')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-orange-500/30 text-[10px] font-bold shrink-0">Resto</button>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-24 text-[11px] font-bold text-cyan-300 shrink-0">💳 Datáfono</span>
-                <input id="pos-mix-card" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
-                <button type="button" onclick="fillSplitRemainder('pos','card')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-cyan-500/30 text-[10px] font-bold shrink-0">Resto</button>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <select id="pos-mix-transfer-method" class="pp-input w-24 px-1.5 py-1 rounded-lg border text-[10px] font-bold shrink-0">
-                  <option value="Nequi / Daviplata">📱 Nequi/Davi</option>
-                  <option value="Transferencia">🏦 Transfer</option>
-                </select>
-                <input id="pos-mix-transfer" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1 rounded-lg border font-mono text-xs text-right" />
-                <button type="button" onclick="fillSplitRemainder('pos','transfer')" class="px-2 py-1 rounded-lg bg-slate-500/20 hover:bg-indigo-500/30 text-[10px] font-bold shrink-0">Resto</button>
-              </div>
-            </div>
-
-            <!-- Datáfono POS -->
-            <div id="pos-card-box" class="hidden pp-subpanel border border-cyan-500/40 rounded-xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold text-cyan-300">💳 Datáfono (<span id="pos-dp-mode-badge">Simulador</span>)</span>
-                <button type="button" id="pos-dp-send-btn" onclick="openDataphoneTerminal('pos')" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[11px] shrink-0">
-                  📡 Enviar al Datáfono
+        <!-- 2-Column Workspace (< 1200px Tabbed Panes | >= 1200px Split 7/5 Grid) -->
+        <div class="pp-pos-workspace">
+          <!-- LEFT PANE: Catalog Search + Category Dropdown + Items + Mobile Bottom Staging Bar -->
+          <div id="pos-pane-menu" class="flex flex-col min-w-0 min-[1200px]:border-r min-[1200px]:border-slate-500/15">
+            <!-- Search + Category Dropdown Trigger (All Viewports: Mobile, Tablet & Desktop) -->
+            <div class="p-3 sm:p-4 border-b border-slate-500/15 shrink-0">
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1 min-w-0">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="pos-search" type="text"
+                    onfocus="handlePOSSearch(false)" onclick="handlePOSSearch(false)" oninput="handlePOSSearch(true)"
+                    placeholder="Buscar plato, bebida, cóctel o código..."
+                    class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500 min-h-[46px]" />
+                </div>
+                <button id="pos-cat-trigger" type="button" onclick="openMenuCategoryModal('pos')"
+                  aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-table-categories"
+                  class="w-full sm:w-64 shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                      <i data-lucide="layers" class="w-4 h-4"></i>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">Categoría</div>
+                      <div id="pos-cat-label" class="text-xs font-black text-white-adaptive truncate">🍽️ Todos</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="pos-cat-count" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-orange-500/15 text-orange-600 dark:text-orange-400">0</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-orange-600 dark:text-orange-400"></i>
+                  </div>
                 </button>
               </div>
-              <div id="pos-dp-tx-badge" class="hidden text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"></div>
-              <div class="grid grid-cols-3 gap-1.5">
-                <input id="pos-card-voucher" type="text" maxlength="48" placeholder="N° Voucher / Aprob." class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] col-span-3" />
-                <select id="pos-card-brand" class="pp-input px-2 py-1.5 rounded-lg border text-[11px] col-span-2">
-                  <option value="">Franquicia (opc.)</option>
-                  <option value="Visa">Visa</option>
-                  <option value="Mastercard">Mastercard</option>
-                  <option value="Débito Maestro">Débito / Chip</option>
-                  <option value="Amex">Amex</option>
-                  <option value="Otro">Otra tarjeta</option>
-                </select>
-                <input id="pos-card-last4" type="text" maxlength="4" placeholder="Últ. 4" class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] text-center" />
-              </div>
             </div>
 
-            <div id="pos-cash-calc" class="pp-subpanel border rounded-xl p-2.5 space-y-1.5">
+            <!-- Products Grid -->
+            <div id="pos-products-grid" class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 content-start flex-1"></div>
+
+            <!-- Mobile & Tablet Sticky Bottom Summary Bar (< 1200px, right above bottom dock) -->
+            <div id="pos-mobile-bottom-bar" class="pp-compact-1200-only pp-pos-sticky-bar mx-3 mb-3 pp-panel border border-orange-500/35 rounded-2xl p-3 space-y-2.5 shadow-2xl">
               <div class="flex items-center justify-between gap-2">
-                <label for="pos-cash-received" class="text-[11px] font-bold text-slate-400">Efectivo recibido:</label>
-                <input id="pos-cash-received" type="number" min="0" placeholder="$0" oninput="recalculatePOS()"
-                  class="pp-input w-32 px-2.5 py-1.5 rounded-lg border font-mono text-xs text-right" />
+                <div id="pos-bottom-mini-items" class="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] text-slate-400">
+                  <span>Toca platos o bebidas para armar la cuenta.</span>
+                </div>
+                <button id="pos-bottom-clear-btn" type="button" onclick="clearPOSCart()"
+                  class="hidden px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-500 dark:text-rose-400 text-[11px] font-bold shrink-0">
+                  Vaciar
+                </button>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-400">Cambio / Devuelta:</span>
-                <span id="pos-cash-change" class="font-mono font-black text-emerald-400">$0</span>
+              <button id="pos-go-account-btn" type="button" onclick="setPOSMobileTab('account')" disabled
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 disabled:opacity-45 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 touch-target transition-all">
+                <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+                <span id="pos-go-account-text">Agrega productos para cobrar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT PANE: Cuenta Directa & Checkout -->
+          <div id="pos-pane-account" class="pp-pos-pane-hidden-1200 pp-pos-account-sticky p-3.5 sm:p-5 space-y-4 min-w-0">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-500/15 pb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="shopping-bag" class="w-5 h-5 text-orange-400 shrink-0"></i>
+                <h3 class="font-display font-black text-base text-white-adaptive truncate">Cuenta Directa</h3>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="setPOSMobileTab('menu')"
+                  class="pp-compact-1200-only px-3 py-1.5 rounded-xl pp-subpanel border text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:border-cyan-400 touch-target flex items-center gap-1">
+                  + Agregar
+                </button>
+                <button type="button" onclick="clearPOSCart()"
+                  class="px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-500 dark:text-rose-400 text-xs font-bold hover:bg-rose-500/20 touch-target flex items-center">
+                  Limpiar
+                </button>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <input id="pos-notes" type="text" placeholder="Nombre cliente / nota" class="pp-input px-3 py-2 rounded-xl border text-xs col-span-2" />
-              <input id="pos-phone" type="tel" placeholder="WhatsApp (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs" />
-              <input id="pos-email" type="email" placeholder="Correo (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs" />
-            </div>
+            <div id="pos-cart-items" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></div>
 
-            <div class="pp-subpanel border rounded-xl p-3 space-y-1">
-              <div class="flex justify-between text-slate-400"><span>Subtotal</span><span id="pos-subtotal-txt" class="font-mono">$0</span></div>
-              <div id="pos-taxes-row" class="hidden justify-between text-slate-400"><span>Impuestos</span><span id="pos-taxes-txt" class="font-mono">$0</span></div>
-              <div class="flex justify-between text-base font-black pt-1 border-t border-slate-500/20">
-                <span>TOTAL A COBRAR</span>
-                <span id="pos-total-txt" class="font-mono text-orange-400">$0</span>
+            <div class="space-y-3 pt-2 border-t border-slate-500/15 text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="pos-tip" class="block text-[11px] font-bold text-slate-400 mb-1">Propina (COP)</label>
+                  <input id="pos-tip" type="number" min="0" value="0" oninput="recalculatePOS()"
+                    class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs min-h-[42px]" />
+                </div>
+                <div>
+                  <label for="pos-discount" class="block text-[11px] font-bold text-slate-400 mb-1">Descuento (COP)</label>
+                  <input id="pos-discount" type="number" min="0" value="0" oninput="recalculatePOS()"
+                    class="pp-input w-full px-3 py-2 rounded-xl border font-mono text-xs min-h-[42px]" />
+                </div>
               </div>
-            </div>
 
-            <button id="btn-pos-checkout" onclick="submitPOSSale()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg shadow-orange-500/25 touch-target">
-              Cobrar &amp; Emitir Ticket
-            </button>
+              <div class="flex flex-wrap gap-3">
+                <label class="inline-flex items-center gap-2 font-semibold cursor-pointer min-h-[36px]">
+                  <input id="pos-apply-iva" type="checkbox" onchange="recalculatePOS()" class="accent-orange-500 w-4 h-4" />
+                  IVA 19%
+                </label>
+                <label class="inline-flex items-center gap-2 font-semibold cursor-pointer min-h-[36px]">
+                  <input id="pos-apply-impo" type="checkbox" onchange="recalculatePOS()" class="accent-orange-500 w-4 h-4" />
+                  Impoconsumo 8%
+                </label>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1.5">Método de Pago</label>
+                <div class="grid grid-cols-2 gap-2" id="pos-payment-methods">
+                  <button type="button" onclick="selectPOSPayment('Efectivo')" data-pm="Efectivo" class="pos-pm-btn py-2.5 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-700 dark:text-orange-300 font-bold text-xs touch-target">💵 Efectivo</button>
+                  <button type="button" onclick="selectPOSPayment('Nequi / Daviplata')" data-pm="Nequi / Daviplata" class="pos-pm-btn py-2.5 px-2.5 rounded-xl border pp-subpanel font-bold text-xs touch-target">📱 Nequi / Davi</button>
+                  <button type="button" onclick="selectPOSPayment('Datáfono')" data-pm="Datáfono" class="pos-pm-btn py-2.5 px-2.5 rounded-xl border pp-subpanel font-bold text-xs touch-target">💳 Datáfono</button>
+                  <button type="button" onclick="selectPOSPayment('Transferencia')" data-pm="Transferencia" class="pos-pm-btn py-2.5 px-2.5 rounded-xl border pp-subpanel font-bold text-xs touch-target">🏦 Transferencia</button>
+                  <button type="button" onclick="selectPOSPayment('Mixto')" data-pm="Mixto" class="pos-pm-btn col-span-2 py-2.5 px-2.5 rounded-xl border pp-subpanel font-bold text-xs touch-target">🔀 Pago Mixto (Efectivo + Datáfono / Otros)</button>
+                </div>
+              </div>
+
+              <!-- Pago Mixto POS -->
+              <div id="pos-mixed-box" class="hidden pp-subpanel border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-indigo-500 dark:text-indigo-300">🔀 Dividir Pago</span>
+                  <span id="pos-mix-remaining" class="font-mono font-black text-emerald-500 dark:text-emerald-400">Falta: $0</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-24 text-[11px] font-bold text-slate-300 shrink-0">💵 Efectivo</span>
+                  <input id="pos-mix-cash" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1.5 rounded-lg border font-mono text-xs text-right" />
+                  <button type="button" onclick="fillSplitRemainder('pos','cash')" class="px-2.5 py-1.5 rounded-lg bg-slate-500/20 hover:bg-orange-500/30 text-[10px] font-bold shrink-0 min-h-[36px]">Resto</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-24 text-[11px] font-bold text-cyan-400 dark:text-cyan-300 shrink-0">💳 Datáfono</span>
+                  <input id="pos-mix-card" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1.5 rounded-lg border font-mono text-xs text-right" />
+                  <button type="button" onclick="fillSplitRemainder('pos','card')" class="px-2.5 py-1.5 rounded-lg bg-slate-500/20 hover:bg-cyan-500/30 text-[10px] font-bold shrink-0 min-h-[36px]">Resto</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <select id="pos-mix-transfer-method" class="pp-input w-24 px-1.5 py-1.5 rounded-lg border text-[10px] font-bold shrink-0">
+                    <option value="Nequi / Daviplata">📱 Nequi/Davi</option>
+                    <option value="Transferencia">🏦 Transfer</option>
+                  </select>
+                  <input id="pos-mix-transfer" type="number" min="0" value="0" oninput="recalculatePOS()" class="pp-input flex-1 min-w-0 px-2 py-1.5 rounded-lg border font-mono text-xs text-right" />
+                  <button type="button" onclick="fillSplitRemainder('pos','transfer')" class="px-2.5 py-1.5 rounded-lg bg-slate-500/20 hover:bg-indigo-500/30 text-[10px] font-bold shrink-0 min-h-[36px]">Resto</button>
+                </div>
+              </div>
+
+              <!-- Datáfono POS -->
+              <div id="pos-card-box" class="hidden pp-subpanel border border-cyan-500/40 rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-cyan-500 dark:text-cyan-300">💳 Datáfono (<span id="pos-dp-mode-badge">Simulador</span>)</span>
+                  <button type="button" id="pos-dp-send-btn" onclick="openDataphoneTerminal('pos')" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[11px] shrink-0 min-h-[38px]">
+                    📡 Enviar al Datáfono
+                  </button>
+                </div>
+                <div id="pos-dp-tx-badge" class="hidden text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-300"></div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input id="pos-card-voucher" type="text" maxlength="48" placeholder="N° Voucher / Aprob." class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] col-span-3" />
+                  <select id="pos-card-brand" class="pp-input px-2 py-1.5 rounded-lg border text-[11px] col-span-2">
+                    <option value="">Franquicia (opc.)</option>
+                    <option value="Visa">Visa</option>
+                    <option value="Mastercard">Mastercard</option>
+                    <option value="Débito Maestro">Débito / Chip</option>
+                    <option value="Amex">Amex</option>
+                    <option value="Otro">Otra tarjeta</option>
+                  </select>
+                  <input id="pos-card-last4" type="text" maxlength="4" placeholder="Últ. 4" class="pp-input px-2 py-1.5 rounded-lg border font-mono text-[11px] text-center" />
+                </div>
+              </div>
+
+              <div id="pos-cash-calc" class="pp-subpanel border rounded-xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="pos-cash-received" class="text-[11px] font-bold text-slate-400">Efectivo recibido:</label>
+                  <input id="pos-cash-received" type="number" min="0" placeholder="$0" oninput="recalculatePOS()"
+                    class="pp-input w-32 px-2.5 py-1.5 rounded-lg border font-mono text-xs text-right" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-400">Cambio / Devuelta:</span>
+                  <span id="pos-cash-change" class="font-mono font-black text-emerald-500 dark:text-emerald-400">$0</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <input id="pos-notes" type="text" placeholder="Nombre cliente / nota" class="pp-input px-3 py-2 rounded-xl border text-xs col-span-2 min-h-[42px]" />
+                <input id="pos-phone" type="tel" placeholder="WhatsApp (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs min-h-[42px]" />
+                <input id="pos-email" type="email" placeholder="Correo (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs min-h-[42px]" />
+              </div>
+
+              <div class="pp-subpanel border rounded-xl p-3 space-y-1">
+                <div class="flex justify-between text-slate-400"><span>Subtotal</span><span id="pos-subtotal-txt" class="font-mono">$0</span></div>
+                <div id="pos-taxes-row" class="hidden justify-between text-slate-400"><span>Impuestos</span><span id="pos-taxes-txt" class="font-mono">$0</span></div>
+                <div class="flex justify-between text-base font-black pt-1 border-t border-slate-500/20">
+                  <span>TOTAL A COBRAR</span>
+                  <span id="pos-total-txt" class="font-mono text-orange-600 dark:text-orange-400">$0</span>
+                </div>
+              </div>
+
+              <button id="btn-pos-checkout" onclick="submitPOSSale()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg shadow-orange-500/25 touch-target">
+                Cobrar &amp; Emitir Ticket
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1023,6 +1101,20 @@
             </button>
           </div>
         </div>
+
+        <!-- Brand Attribution & Support inside Mobile/Tablet Nav Modal -->
+        <div id="mobile-nav-brand-footer" class="pt-3 border-t border-slate-500/15 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left">
+          <p class="text-[11px] text-slate-400">
+            Software creado por
+            <a href="https://lonetsolutions.com" target="_blank" rel="noopener noreferrer"
+              class="font-bold text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 underline decoration-orange-500/40 underline-offset-2 transition-colors">LoNet Solutions</a>
+          </p>
+          <a href="https://lonetsolutions.com/soporte/" target="_blank" rel="noopener noreferrer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl pp-subpanel border border-cyan-500/35 hover:border-cyan-500 text-xs font-bold text-cyan-700 dark:text-cyan-300 transition-all touch-target">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0"></i>
+            <span>Soporte</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -1104,36 +1196,32 @@
       <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
         <!-- LEFT: Menu Builder + Waiter Draft -->
         <div id="to-pane-menu" class="lg:col-span-7 flex lg:flex flex-col min-h-0 border-r border-slate-500/15">
-          <!-- Search + Categories -->
-          <div class="p-3 border-b border-slate-500/15 space-y-2.5 shrink-0">
-            <div class="flex gap-2">
-              <div class="relative flex-1">
+          <!-- Search + Categories (Unified Dropdown Trigger on Mobile, Tablet & Desktop) -->
+          <div class="p-3 border-b border-slate-500/15 shrink-0">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1 min-w-0">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                 <input id="to-menu-search" type="text" onfocus="handleTableMenuSearch(false)" onclick="handleTableMenuSearch(false)" oninput="handleTableMenuSearch(true)" placeholder="Buscar bandeja, mojito, cerveza..."
-                  class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  class="pp-input w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 min-h-[46px]" />
               </div>
-            </div>
-            <!-- Mobile & Tablet Category Dropdown Trigger (< 1200px) -->
-            <button id="to-menu-cat-trigger" type="button" onclick="openTableCategoryModal()"
-              aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-table-categories"
-              class="pp-compact-1200-only w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0">
-                  <i data-lucide="layers" class="w-4 h-4"></i>
-                </span>
-                <div class="min-w-0">
-                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">Categoría</div>
-                  <div id="to-mobile-cat-label" class="text-xs font-black text-white-adaptive truncate">Todos</div>
+              <button id="to-menu-cat-trigger" type="button" onclick="openTableCategoryModal()"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-table-categories"
+                class="w-full sm:w-64 shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 active:scale-[0.99] transition-all touch-target text-left">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">Categoría</div>
+                    <div id="to-mobile-cat-label" class="text-xs font-black text-white-adaptive truncate">🍽️ Todos</div>
+                  </div>
                 </div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span id="to-mobile-cat-count" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-orange-500/15 text-orange-400">0</span>
-                <span class="text-[11px] font-bold text-orange-400">Cambiar</span>
-                <i data-lucide="chevron-down" class="w-4 h-4 text-orange-400"></i>
-              </div>
-            </button>
-            <!-- Desktop Horizontal Pills (>= 1200px) -->
-            <div id="to-menu-categories" class="pp-desktop-1200-flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span id="to-mobile-cat-count" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-orange-500/15 text-orange-600 dark:text-orange-400">0</span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 text-orange-600 dark:text-orange-400"></i>
+                </div>
+              </button>
+            </div>
           </div>
 
           <!-- Menu Grid -->
@@ -1256,7 +1344,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: SELECCIONAR CATEGORÍA EN MESA (MÓVIL Y TABLET) ================= -->
+  <!-- ================= MODAL: SELECCIONAR CATEGORÍA (MESAS & POS — TODOS LOS DISPOSITIVOS) ================= -->
   <div id="modal-table-categories" onclick="if (event.target === this) closeTableCategoryModal()"
     role="dialog" aria-modal="true" aria-labelledby="to-cat-modal-title"
     class="hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -1268,7 +1356,7 @@
           </div>
           <div class="min-w-0">
             <h3 id="to-cat-modal-title" class="font-display font-black text-base text-white-adaptive leading-tight">Seleccionar Categoría</h3>
-            <p class="text-[11px] text-slate-400 truncate">Elige una categoría para filtrar el menú</p>
+            <p id="to-cat-modal-subtitle" class="text-[11px] text-slate-400 truncate">Elige una categoría para filtrar el menú</p>
           </div>
         </div>
         <button id="to-cat-close-btn" type="button" onclick="closeTableCategoryModal()" aria-label="Cerrar selector de categorías"
@@ -1855,26 +1943,81 @@
   </div>
 
   <!-- ================= MODAL: MANUAL OPERATIVO COMPLETO ================= -->
-  <div id="modal-manual" class="hidden fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div id="modal-manual" onclick="if (event.target === this) closeManualModal()" role="dialog" aria-modal="true" aria-labelledby="manual-modal-title"
+    class="hidden fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="pp-panel border rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-slate-500/15 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <img src="assets/img/playa-paisa-logo.jpg" alt="Playa Paisa" class="w-8 h-8 rounded-full object-cover border border-orange-500" />
-          <div>
-            <h3 class="font-display font-black text-base text-white-adaptive">Manual Operativo — Playa Paisa POS</h3>
-            <p class="text-[11px] text-slate-400">Guía rápida por rol, conexión Wi-Fi y flujo completo de servicio</p>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="assets/img/playa-paisa-logo.jpg" alt="Playa Paisa" class="w-8 h-8 rounded-full object-cover border border-orange-500 shrink-0" />
+          <div class="min-w-0">
+            <h3 id="manual-modal-title" class="font-display font-black text-base text-white-adaptive truncate">Manual Operativo — Playa Paisa POS</h3>
+            <p class="text-[11px] text-slate-400 truncate">Guía rápida por rol, conexión Wi-Fi y flujo completo de servicio</p>
           </div>
         </div>
-        <button onclick="document.getElementById('modal-manual').classList.add('hidden')" class="p-1.5 rounded-lg pp-subpanel border text-slate-400 hover:text-white touch-target"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="manual-close-btn" type="button" onclick="closeManualModal()" aria-label="Cerrar manual operativo"
+          class="p-1.5 rounded-lg pp-subpanel border text-slate-400 hover:text-white touch-target shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- Manual Navigation Tabs -->
-      <div class="px-4 py-2 border-b border-slate-500/15 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-        <button type="button" onclick="setManualTab('meseros')" data-manual-tab="meseros" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0">🌴 Meseros</button>
-        <button type="button" onclick="setManualTab('cocina')" data-manual-tab="cocina" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🔥 Cocina &amp; Barra</button>
-        <button type="button" onclick="setManualTab('caja')" data-manual-tab="caja" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🧾 Caja &amp; Cobros</button>
-        <button type="button" onclick="setManualTab('admin')" data-manual-tab="admin" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">👑 Carta &amp; Admin</button>
-        <button type="button" onclick="setManualTab('wifi')" data-manual-tab="wifi" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">📱 Wi-Fi &amp; Roles</button>
+      <!-- Manual Navigation: Dropdown (< 1200px) + Tabs (>= 1200px) -->
+      <div class="px-4 py-2.5 border-b border-slate-500/15 shrink-0">
+        <!-- Mobile & Tablet Dropdown (< 1200px) -->
+        <div class="pp-compact-1200-only relative">
+          <button id="manual-dropdown-trigger" type="button" onclick="toggleManualDropdown()"
+            aria-haspopup="listbox" aria-expanded="false" aria-controls="manual-dropdown-menu"
+            class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 transition-all touch-target text-left">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none mb-0.5">Sección del Manual</div>
+                <div id="manual-dropdown-current" class="text-xs font-black text-white-adaptive truncate">🌴 Meseros</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] font-bold text-orange-600 dark:text-orange-400">Cambiar</span>
+              <i id="manual-dropdown-chevron" data-lucide="chevron-down" class="w-4 h-4 text-orange-600 dark:text-orange-400 transition-transform duration-200"></i>
+            </div>
+          </button>
+
+          <div id="manual-dropdown-menu" role="listbox" aria-label="Secciones del Manual"
+            class="hidden mt-2 pp-panel border border-slate-500/25 rounded-2xl p-1.5 shadow-xl space-y-1">
+            <button type="button" role="option" onclick="setManualTab('meseros')" data-manual-option="meseros" aria-selected="true"
+              class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
+              <span>🌴 Meseros</span>
+              <span class="manual-check text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
+            </button>
+            <button type="button" role="option" onclick="setManualTab('cocina')" data-manual-option="cocina" aria-selected="false"
+              class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
+              <span>🔥 Cocina &amp; Barra</span>
+              <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
+            </button>
+            <button type="button" role="option" onclick="setManualTab('caja')" data-manual-option="caja" aria-selected="false"
+              class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
+              <span>🧾 Caja &amp; Cobros</span>
+              <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
+            </button>
+            <button type="button" role="option" onclick="setManualTab('admin')" data-manual-option="admin" aria-selected="false"
+              class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
+              <span>👑 Carta &amp; Admin</span>
+              <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
+            </button>
+            <button type="button" role="option" onclick="setManualTab('wifi')" data-manual-option="wifi" aria-selected="false"
+              class="manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target">
+              <span>📱 Wi-Fi &amp; Roles</span>
+              <span class="manual-check hidden text-[10px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded bg-orange-600 text-white">Activa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Horizontal Tabs (>= 1200px) -->
+        <div id="manual-desktop-tabs" class="pp-desktop-1200-flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setManualTab('meseros')" data-manual-tab="meseros" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0">🌴 Meseros</button>
+          <button type="button" onclick="setManualTab('cocina')" data-manual-tab="cocina" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🔥 Cocina &amp; Barra</button>
+          <button type="button" onclick="setManualTab('caja')" data-manual-tab="caja" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">🧾 Caja &amp; Cobros</button>
+          <button type="button" onclick="setManualTab('admin')" data-manual-tab="admin" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">👑 Carta &amp; Admin</button>
+          <button type="button" onclick="setManualTab('wifi')" data-manual-tab="wifi" class="manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0">📱 Wi-Fi &amp; Roles</button>
+        </div>
       </div>
 
       <!-- Tab Panels -->
@@ -1955,6 +2098,48 @@
     </div>
   </div>
 
+  <!-- ================= MODAL GLOBAL: CONFIRMACIÓN PERSONALIZADA ================= -->
+  <div id="modal-confirm" onclick="if (event.target === this) resolveConfirmModal(false)"
+    role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message"
+    class="hidden fixed inset-0 z-[85] bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4 no-print">
+    <div class="pp-panel border border-slate-500/25 rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3.5">
+        <div id="confirm-modal-icon-wrap"
+          class="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+          <i id="confirm-modal-icon" data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirm-modal-title" class="font-display font-black text-base text-white-adaptive leading-snug">Confirmar acción</h3>
+          <p id="confirm-modal-message" class="text-xs text-slate-400 mt-1 leading-relaxed">¿Estás seguro de continuar?</p>
+        </div>
+        <button id="confirm-modal-close-x" type="button" onclick="resolveConfirmModal(false)" aria-label="Cerrar confirmación"
+          class="p-1.5 rounded-xl pp-subpanel border text-slate-400 hover:text-white touch-target shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="confirm-modal-target-box" class="hidden pp-subpanel border border-slate-500/20 rounded-xl px-3 py-2 text-xs font-bold text-white-adaptive break-words"></div>
+
+      <div id="confirm-modal-input-wrap" class="hidden space-y-1.5">
+        <label id="confirm-modal-input-label" for="confirm-modal-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400"></label>
+        <input id="confirm-modal-input" type="text" onkeydown="if (event.key === 'Enter') { event.preventDefault(); submitConfirmModal(); }"
+          class="pp-input w-full px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orange-500 min-h-[44px]" />
+        <p id="confirm-modal-input-err" class="hidden text-[11px] font-bold text-rose-500 dark:text-rose-400"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="confirm-modal-btn-cancel" type="button" onclick="resolveConfirmModal(false)"
+          class="px-4 py-2.5 rounded-xl pp-subpanel border font-bold text-xs sm:text-sm text-white-adaptive hover:border-slate-400/60 active:scale-[0.98] transition-all touch-target">
+          Cancelar
+        </button>
+        <button id="confirm-modal-btn-ok" type="button" onclick="submitConfirmModal()"
+          class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-500/25 active:scale-[0.98] transition-all touch-target">
+          Confirmar / Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= APPLICATION JAVASCRIPT ================= -->
   <script>
     const API_URL = '/api';
@@ -1977,6 +2162,8 @@
     let posOrderType = 'Mostrador';
     let posPaymentMethod = 'Efectivo';
     let posCart = [];
+    let posActiveMobilePane = 'menu';
+    let activeCategoryModalContext = 'table';
 
     let kitchenStation = 'Todos';
     let kdsSoundEnabled = true;
@@ -2115,6 +2302,8 @@
       localStorage.removeItem('pp_auth_token');
       document.body.removeAttribute('data-role');
       stopSyncLoop();
+      if (typeof resolveConfirmModal === 'function') resolveConfirmModal(false);
+      if (typeof closeManualModal === 'function') closeManualModal();
       if (typeof closeMobileNavModal === 'function') closeMobileNavModal();
       if (typeof closeTableFilterModal === 'function') closeTableFilterModal();
       if (typeof closeTableCategoryModal === 'function') closeTableCategoryModal();
@@ -2181,6 +2370,158 @@
       switchTab('tables');
       startSyncLoop();
       lucide.createIcons();
+    }
+
+    // ---------------- GLOBAL CONFIRMATION MODAL ----------------
+    let activeConfirmState = null;
+
+    function showConfirmModal(options = {}) {
+      const {
+        title = 'Confirmar acción',
+        message = '¿Estás seguro de realizar esta acción?',
+        targetName = '',
+        confirmText = 'Confirmar / Eliminar',
+        cancelText = 'Cancelar',
+        variant = 'danger',
+        icon = 'alert-triangle',
+        showInput = false,
+        inputLabel = '',
+        inputValue = '',
+        inputPlaceholder = '',
+        inputType = 'text',
+        inputRequired = false,
+        inputMinLength = 0
+      } = options;
+
+      if (activeConfirmState) {
+        const prevResolve = activeConfirmState.resolve;
+        activeConfirmState = null;
+        prevResolve({ confirmed: false, value: null });
+      }
+
+      const modal = document.getElementById('modal-confirm');
+      const iconWrap = document.getElementById('confirm-modal-icon-wrap');
+      const iconEl = document.getElementById('confirm-modal-icon');
+      const titleEl = document.getElementById('confirm-modal-title');
+      const msgEl = document.getElementById('confirm-modal-message');
+      const targetBox = document.getElementById('confirm-modal-target-box');
+      const inputWrap = document.getElementById('confirm-modal-input-wrap');
+      const inputLabelEl = document.getElementById('confirm-modal-input-label');
+      const inputEl = document.getElementById('confirm-modal-input');
+      const inputErr = document.getElementById('confirm-modal-input-err');
+      const btnCancel = document.getElementById('confirm-modal-btn-cancel');
+      const btnOk = document.getElementById('confirm-modal-btn-ok');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      btnCancel.textContent = cancelText;
+      btnOk.textContent = confirmText;
+
+      if (targetName) {
+        targetBox.textContent = targetName;
+        targetBox.classList.remove('hidden');
+      } else {
+        targetBox.textContent = '';
+        targetBox.classList.add('hidden');
+      }
+
+      const variantStyles = {
+        danger: {
+          wrap: 'w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0',
+          btn: 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-500/25 active:scale-[0.98] transition-all touch-target'
+        },
+        warning: {
+          wrap: 'w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0',
+          btn: 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-500/25 active:scale-[0.98] transition-all touch-target'
+        },
+        info: {
+          wrap: 'w-11 h-11 rounded-2xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 flex items-center justify-center shrink-0',
+          btn: 'px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-orange-500/25 active:scale-[0.98] transition-all touch-target'
+        }
+      };
+      const st = variantStyles[variant] || variantStyles.danger;
+      iconWrap.className = st.wrap;
+      btnOk.className = st.btn;
+      iconEl.setAttribute('data-lucide', icon);
+
+      inputErr.classList.add('hidden');
+      inputErr.textContent = '';
+      if (showInput) {
+        inputWrap.classList.remove('hidden');
+        inputLabelEl.textContent = inputLabel;
+        inputEl.type = inputType;
+        inputEl.value = inputValue ?? '';
+        inputEl.placeholder = inputPlaceholder;
+      } else {
+        inputWrap.classList.add('hidden');
+        inputEl.value = '';
+      }
+
+      const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+
+      setTimeout(() => {
+        if (showInput) {
+          inputEl.focus({ preventScroll: true });
+          inputEl.select();
+        } else {
+          btnCancel.focus({ preventScroll: true });
+        }
+      }, 15);
+
+      return new Promise((resolve) => {
+        activeConfirmState = { resolve, opener, showInput, inputRequired, inputMinLength };
+      });
+    }
+
+    function submitConfirmModal() {
+      if (!activeConfirmState) return;
+      const inputEl = document.getElementById('confirm-modal-input');
+      const inputErr = document.getElementById('confirm-modal-input-err');
+      let val = null;
+      if (activeConfirmState.showInput) {
+        val = (inputEl.value || '').trim();
+        if (activeConfirmState.inputRequired && !val) {
+          inputErr.textContent = 'Este campo es obligatorio.';
+          inputErr.classList.remove('hidden');
+          inputEl.focus();
+          return;
+        }
+        if (activeConfirmState.inputMinLength > 0 && val.length < activeConfirmState.inputMinLength) {
+          inputErr.textContent = `Debe tener al menos ${activeConfirmState.inputMinLength} caracteres.`;
+          inputErr.classList.remove('hidden');
+          inputEl.focus();
+          return;
+        }
+      }
+      resolveConfirmModal(true, val);
+    }
+
+    function resolveConfirmModal(confirmed, value = null) {
+      const modal = document.getElementById('modal-confirm');
+      if (modal) modal.classList.add('hidden');
+      if (!activeConfirmState) return;
+      const { resolve, opener } = activeConfirmState;
+      activeConfirmState = null;
+      if (opener && opener.isConnected && opener.offsetParent !== null) {
+        opener.focus({ preventScroll: true });
+      }
+      resolve({ confirmed, value });
+    }
+
+    async function requestLogout() {
+      const { confirmed } = await showConfirmModal({
+        title: 'Cerrar sesión',
+        message: '¿Estás seguro de cerrar tu sesión actual en Playa Paisa POS?',
+        targetName: currentUser ? `${currentUser.full_name} (@${currentUser.username})` : '',
+        confirmText: 'Cerrar sesión',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'log-out'
+      });
+      if (!confirmed) return;
+      await logout();
     }
 
     async function logout() {
@@ -2787,11 +3128,16 @@
       return counts;
     }
 
-    function renderTableCategoryModalGrid(counts) {
+    function getActiveCategoryForContext(ctx = activeCategoryModalContext) {
+      return ctx === 'pos' ? posCategoryFilter : activeTableCategory;
+    }
+
+    function renderTableCategoryModalGrid(counts, ctx = activeCategoryModalContext) {
       const modalGrid = document.getElementById('to-cat-modal-grid');
       if (!modalGrid) return;
+      const activeCat = getActiveCategoryForContext(ctx);
       modalGrid.innerHTML = renderedTableCategories.map((c, idx) => {
-        const active = c === activeTableCategory;
+        const active = c === activeCat;
         const cnt = counts[c] || 0;
         const isAll = idx === 0;
         return `<button type="button" onclick="setTableMenuCatByIdx(${idx}, true)"
@@ -2801,7 +3147,7 @@
           <div class="min-w-0 flex-1">
             <div class="text-xs font-extrabold text-white-adaptive leading-snug">${escapeHtml(isAll ? 'Todas las categorías' : c)}</div>
             <div class="flex items-center justify-between gap-1.5 mt-0.5">
-              <span class="text-[11px] ${active ? 'text-orange-400 font-bold' : 'text-slate-400'}">${cnt} ${cnt === 1 ? 'ítem' : 'ítems'}</span>
+              <span class="text-[11px] ${active ? 'text-orange-500 dark:text-orange-400 font-bold' : 'text-slate-400'}">${cnt} ${cnt === 1 ? 'ítem' : 'ítems'}</span>
               ${active ? '<span class="px-1.5 py-0.5 rounded-md bg-orange-600 text-white text-[9px] font-black uppercase tracking-wide shrink-0">Activa</span>' : ''}
             </div>
           </div>
@@ -2809,47 +3155,63 @@
       }).join('');
     }
 
-    function renderTableMenuCategories() {
+    function syncCategoryTriggerUI(ctx, activeCat, counts) {
       renderedTableCategories = ['Todos', ...new Set(allProducts.map(p => p.category))];
-      const counts = getTableCategoryCounts();
-
-      const el = document.getElementById('to-menu-categories');
-      el.innerHTML = renderedTableCategories.map((c, idx) => {
-        const active = c === activeTableCategory;
-        return `<button type="button" onclick="setTableMenuCatByIdx(${idx}, false)"
-          class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${active ? 'bg-orange-500 text-white' : 'pp-subpanel border text-slate-400'}">${escapeHtml(c)}</button>`;
-      }).join('');
-
-      const mobLabel = document.getElementById('to-mobile-cat-label');
-      const mobCount = document.getElementById('to-mobile-cat-count');
-      if (mobLabel) mobLabel.textContent = `${getTableCategoryEmoji(activeTableCategory)} ${activeTableCategory}`;
-      if (mobCount) mobCount.textContent = String(counts[activeTableCategory] || 0);
-
-      renderTableCategoryModalGrid(counts);
+      const labelId = ctx === 'pos' ? 'pos-cat-label' : 'to-mobile-cat-label';
+      const countId = ctx === 'pos' ? 'pos-cat-count' : 'to-mobile-cat-count';
+      const labelEl = document.getElementById(labelId);
+      const countEl = document.getElementById(countId);
+      if (labelEl) labelEl.textContent = `${getTableCategoryEmoji(activeCat)} ${activeCat}`;
+      if (countEl) countEl.textContent = String(counts[activeCat] || 0);
+      if (activeCategoryModalContext === ctx) {
+        renderTableCategoryModalGrid(counts, ctx);
+      }
     }
 
-    function openTableCategoryModal() {
+    function renderTableMenuCategories() {
+      syncCategoryTriggerUI('table', activeTableCategory, getTableCategoryCounts());
+    }
+
+    function openMenuCategoryModal(ctx = 'table') {
+      activeCategoryModalContext = ctx;
+      renderedTableCategories = ['Todos', ...new Set(allProducts.map(p => p.category))];
       const modal = document.getElementById('modal-table-categories');
-      const trigger = document.getElementById('to-menu-cat-trigger');
       if (!modal) return;
-      renderTableCategoryModalGrid(getTableCategoryCounts());
+      const subEl = document.getElementById('to-cat-modal-subtitle');
+      if (subEl) {
+        subEl.textContent = ctx === 'pos'
+          ? 'Elige una categoría para filtrar el catálogo del POS Rápido'
+          : 'Elige una categoría para filtrar el menú de la mesa';
+      }
+      renderTableCategoryModalGrid(getTableCategoryCounts(), ctx);
       modal.classList.remove('hidden');
+      const trigId = ctx === 'pos' ? 'pos-cat-trigger' : 'to-menu-cat-trigger';
+      const trigger = document.getElementById(trigId);
       if (trigger) trigger.setAttribute('aria-expanded', 'true');
       lucide.createIcons();
       const closeBtn = document.getElementById('to-cat-close-btn');
       if (closeBtn) closeBtn.focus({ preventScroll: true });
     }
 
+    function openTableCategoryModal() {
+      openMenuCategoryModal('table');
+    }
+
     function closeTableCategoryModal() {
       const modal = document.getElementById('modal-table-categories');
-      const trigger = document.getElementById('to-menu-cat-trigger');
       if (modal) modal.classList.add('hidden');
-      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      ['to-menu-cat-trigger', 'pos-cat-trigger'].forEach(id => {
+        document.getElementById(id)?.setAttribute('aria-expanded', 'false');
+      });
     }
 
     function setTableMenuCatByIdx(idx, closeModal = false) {
       const cat = renderedTableCategories[idx] || 'Todos';
-      setTableMenuCat(cat);
+      if (activeCategoryModalContext === 'pos') {
+        setPOSCategory(cat);
+      } else {
+        setTableMenuCat(cat);
+      }
       if (closeModal) {
         closeTableCategoryModal();
       }
@@ -2861,24 +3223,53 @@
       renderTableMenuGrid();
     }
 
-    function handleTableMenuSearch(shouldRenderGrid = true) {
+    function handleCatalogSearchReset(ctx, shouldRenderGrid = true) {
       let categoryChanged = false;
-      if (window.innerWidth < 1200 && activeTableCategory !== 'Todos') {
-        activeTableCategory = 'Todos';
-        renderTableMenuCategories();
-        categoryChanged = true;
+      if (ctx === 'pos') {
+        if (posCategoryFilter !== 'Todos') {
+          posCategoryFilter = 'Todos';
+          renderPOSCategories();
+          categoryChanged = true;
+        }
+        if (shouldRenderGrid || categoryChanged) renderPOSProducts();
+      } else {
+        if (activeTableCategory !== 'Todos') {
+          activeTableCategory = 'Todos';
+          renderTableMenuCategories();
+          categoryChanged = true;
+        }
+        if (shouldRenderGrid || categoryChanged) renderTableMenuGrid();
       }
-      if (shouldRenderGrid || categoryChanged) {
-        renderTableMenuGrid();
-      }
+    }
+
+    function handleTableMenuSearch(shouldRenderGrid = true) {
+      handleCatalogSearchReset('table', shouldRenderGrid);
     }
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      const confirmModal = document.getElementById('modal-confirm');
+      if (confirmModal && !confirmModal.classList.contains('hidden')) {
+        resolveConfirmModal(false);
+        return;
+      }
+      const manualModal = document.getElementById('modal-manual');
+      if (manualModal && !manualModal.classList.contains('hidden')) {
+        const dropMenu = document.getElementById('manual-dropdown-menu');
+        if (dropMenu && !dropMenu.classList.contains('hidden')) {
+          closeManualDropdown();
+          const dTrig = document.getElementById('manual-dropdown-trigger');
+          if (dTrig && dTrig.offsetParent !== null) dTrig.focus();
+          return;
+        }
+        closeManualModal();
+        return;
+      }
       const catModal = document.getElementById('modal-table-categories');
       if (catModal && !catModal.classList.contains('hidden')) {
+        const trigId = activeCategoryModalContext === 'pos' ? 'pos-cat-trigger' : 'to-menu-cat-trigger';
         closeTableCategoryModal();
-        const trigger = document.getElementById('to-menu-cat-trigger');
+        const trigger = document.getElementById(trigId);
         if (trigger && trigger.offsetParent !== null) trigger.focus();
         return;
       }
@@ -3248,7 +3639,17 @@
     }
 
     async function cancelSingleTableItem(itemId) {
-      if (!confirm('¿Cancelar este ítem de la comanda?')) return;
+      const it = (activeTableData?.order?.items || []).find(x => x.id === itemId);
+      const { confirmed } = await showConfirmModal({
+        title: 'Cancelar ítem de comanda',
+        message: '¿Estás seguro de cancelar este producto del pedido? Si maneja inventario, se devolverá al stock.',
+        targetName: it ? `${it.quantity}x ${it.product_name}` : `Ítem #${itemId}`,
+        confirmText: 'Confirmar / Anular',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'trash-2'
+      });
+      if (!confirmed) return;
       const ok = await updateTableItemStatus(itemId, 'CANCELADO');
       if (ok) {
         await loadProducts();
@@ -3364,12 +3765,26 @@
 
     async function cancelActiveTableOrder() {
       if (!activeTableData) return;
-      const reason = prompt('Motivo de anulación completa de la mesa:', 'Anulado a solicitud de gerencia');
-      if (reason === null) return;
+      const tbl = activeTableData.table;
+      const { confirmed, value } = await showConfirmModal({
+        title: 'Anular cuenta de mesa',
+        message: '¿Estás seguro de anular toda la cuenta activa de esta mesa? Esta acción revertirá las unidades de barra si aplica.',
+        targetName: tbl ? `${tbl.code} — ${tbl.name}` : '',
+        confirmText: 'Confirmar / Anular',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'ban',
+        showInput: true,
+        inputLabel: 'Motivo de anulación completa',
+        inputValue: 'Anulado a solicitud de gerencia',
+        inputPlaceholder: 'Ej. Error de digitación o cortesía',
+        inputRequired: true
+      });
+      if (!confirmed) return;
       try {
-        const res = await apiFetch(`/tables/${activeTableData.table.id}/cancel-order`, {
+        const res = await apiFetch(`/tables/${tbl.id}/cancel-order`, {
           method: 'POST',
-          body: JSON.stringify({ reason })
+          body: JSON.stringify({ reason: value || 'Anulado a solicitud de gerencia' })
         });
         showToast(res.message, 'warning');
         closeTableOrderModal();
@@ -4106,7 +4521,19 @@
     }
     async function deleteTableFromModal() {
       const id = document.getElementById('tf-id').value;
-      if (!id || !confirm('¿Eliminar esta mesa?')) return;
+      if (!id) return;
+      const tbl = allTables.find(t => String(t.id) === String(id));
+      const tfName = document.getElementById('tf-name')?.value?.trim();
+      const { confirmed } = await showConfirmModal({
+        title: 'Eliminar mesa',
+        message: '¿Estás seguro de eliminar esta mesa permanentemente? Solo se permite si no tiene pedidos activos.',
+        targetName: tbl ? `${tbl.code} • ${tbl.name}` : (tfName || `Mesa #${id}`),
+        confirmText: 'Confirmar / Eliminar',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'trash-2'
+      });
+      if (!confirmed) return;
       try {
         await apiFetch(`/tables/${id}`, { method: 'DELETE' });
         closeTableFormModal();
@@ -4218,26 +4645,60 @@
     }
 
     // ---------------- VIEW 3: POS RÁPIDO ----------------
+    function renderPOSCategories() {
+      syncCategoryTriggerUI('pos', posCategoryFilter, getTableCategoryCounts());
+    }
+
+    function setPOSMobileTab(pane) {
+      posActiveMobilePane = pane === 'account' ? 'account' : 'menu';
+      const menuPane = document.getElementById('pos-pane-menu');
+      const accPane = document.getElementById('pos-pane-account');
+      const btnMenu = document.getElementById('pos-mobile-tab-menu');
+      const btnAcc = document.getElementById('pos-mobile-tab-account');
+      if (!menuPane || !accPane) return;
+
+      if (posActiveMobilePane === 'menu') {
+        menuPane.classList.remove('pp-pos-pane-hidden-1200');
+        accPane.classList.add('pp-pos-pane-hidden-1200');
+        if (btnMenu) btnMenu.className = 'py-3 px-2 text-xs font-black border-b-2 border-orange-500 text-orange-600 dark:text-orange-400 bg-orange-500/10 touch-target flex items-center justify-center gap-1.5 transition-all';
+        if (btnAcc) btnAcc.className = 'py-3 px-2 text-xs font-bold border-b-2 border-transparent text-slate-400 touch-target flex items-center justify-center gap-1.5 transition-all';
+      } else {
+        accPane.classList.remove('pp-pos-pane-hidden-1200');
+        menuPane.classList.add('pp-pos-pane-hidden-1200');
+        if (btnAcc) btnAcc.className = 'py-3 px-2 text-xs font-black border-b-2 border-cyan-500 text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 touch-target flex items-center justify-center gap-1.5 transition-all';
+        if (btnMenu) btnMenu.className = 'py-3 px-2 text-xs font-bold border-b-2 border-transparent text-slate-400 touch-target flex items-center justify-center gap-1.5 transition-all';
+      }
+      if (window.innerWidth < 1200) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
     function renderPOSView() {
-      const cats = ['Todos', ...new Set(allProducts.map(p => p.category))];
-      document.getElementById('pos-category-pills').innerHTML = cats.map(c => {
-        const active = c === posCategoryFilter;
-        return `<button type="button" onclick="setPOSCategory('${escapeHtml(c)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${active ? 'bg-orange-500 text-white' : 'pp-subpanel border text-slate-400'}">${escapeHtml(c)}</button>`;
-      }).join('');
+      renderPOSCategories();
       renderPOSProducts();
       renderPOSCart();
+      setPOSMobileTab(posActiveMobilePane);
     }
 
     function setPOSCategory(cat) {
       posCategoryFilter = cat;
-      renderPOSView();
+      renderPOSCategories();
+      renderPOSProducts();
+    }
+
+    function handlePOSSearch(shouldRenderGrid = true) {
+      handleCatalogSearchReset('pos', shouldRenderGrid);
     }
 
     function setPOSOrderType(otype) {
       posOrderType = otype;
+      const badge = document.getElementById('pos-header-otype-badge');
+      if (badge) badge.textContent = otype;
       document.querySelectorAll('.pos-otype-btn').forEach(b => {
         const active = b.getAttribute('data-otype') === otype;
-        b.className = active ? 'pos-otype-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950' : 'pos-otype-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400';
+        b.className = active
+          ? 'pos-otype-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-extrabold bg-cyan-500 text-slate-950 touch-target flex items-center justify-center transition-all'
+          : 'pos-otype-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 touch-target flex items-center justify-center transition-all';
       });
     }
 
@@ -4245,7 +4706,9 @@
       posPaymentMethod = pm;
       document.querySelectorAll('.pos-pm-btn').forEach(b => {
         const active = b.getAttribute('data-pm') === pm;
-        b.className = active ? 'pos-pm-btn py-2 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-300 font-bold text-xs' : 'pos-pm-btn py-2 px-2.5 rounded-xl border pp-subpanel font-bold text-xs';
+        b.className = active
+          ? 'pos-pm-btn py-2.5 px-2.5 rounded-xl border border-orange-500 bg-orange-500/20 text-orange-700 dark:text-orange-300 font-bold text-xs touch-target'
+          : 'pos-pm-btn py-2.5 px-2.5 rounded-xl border pp-subpanel font-bold text-xs touch-target';
         if (b.getAttribute('data-pm') === 'Mixto') b.classList.add('col-span-2');
       });
       recalculatePOS();
@@ -4259,21 +4722,41 @@
         return true;
       });
 
-      document.getElementById('pos-products-grid').innerHTML = filtered.map(p => {
+      const grid = document.getElementById('pos-products-grid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full pp-subpanel border rounded-2xl p-6 text-center text-xs text-slate-400">No hay productos que coincidan con tu búsqueda o categoría actual.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
         const unavail = !p.is_available || (p.track_stock === 1 && p.stock_current <= 0);
+        const stationIcon = p.prep_station === 'Barra' ? '🍹 Barra' : '🔥 Cocina';
+        const inCart = posCart.find(c => c.product_id === p.id);
         return `
           <div onclick="${unavail ? '' : `addToPOSCart(${p.id})`}"
-            class="pp-panel border ${unavail ? 'opacity-45 cursor-not-allowed' : 'hover:border-orange-500/60 cursor-pointer'} rounded-2xl p-3 flex flex-col justify-between gap-2 transition-all">
-            <div>
-              <div class="flex items-start justify-between gap-1.5 mb-2">
-                ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-12 h-12 rounded-xl object-cover border border-slate-500/20" />` : `<div class="w-12 h-12 rounded-xl pp-subpanel border flex items-center justify-center text-lg">${p.prep_station === 'Barra' ? '🍹' : '🍽️'}</div>`}
-                <span class="px-2 py-0.5 rounded-lg pp-subpanel text-[10px] font-bold">${p.track_stock ? `Stock ${p.stock_current}` : 'Al momento'}</span>
+            class="pp-subpanel border ${unavail ? 'opacity-50 cursor-not-allowed' : (inCart ? 'border-orange-500/55 ring-1 ring-orange-500/25 cursor-pointer' : 'hover:border-orange-500/50 cursor-pointer')} rounded-xl p-2.5 flex items-center justify-between gap-2.5 transition-all">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" onerror="this.style.display='none'" class="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-500/20" />` : `
+                <div class="w-11 h-11 rounded-lg bg-gradient-to-br from-orange-500/20 to-cyan-500/20 border border-orange-500/20 flex items-center justify-center shrink-0 text-sm">
+                  ${p.prep_station === 'Barra' ? '🍹' : '🍽️'}
+                </div>`}
+              <div class="min-w-0">
+                <div class="font-bold text-xs text-white-adaptive truncate">${escapeHtml(p.name)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${stationIcon} ${p.track_stock ? `• Stock ${p.stock_current}` : ''}</div>
+                <div class="font-mono font-black text-xs text-orange-600 dark:text-orange-400 mt-0.5">${formatCOP(p.sale_price)}</div>
               </div>
-              <h4 class="font-bold text-xs leading-snug line-clamp-2 text-white-adaptive">${escapeHtml(p.name)}</h4>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-500/15">
-              <span class="font-mono font-black text-sm text-orange-400">${formatCOP(p.sale_price)}</span>
-              <span class="w-7 h-7 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center font-black">+</span>
+            <div class="flex items-center gap-1 shrink-0">
+              ${(!unavail && inCart) ? `
+                <button type="button" aria-label="Restar 1 ${escapeHtml(p.name)}"
+                  onclick="event.stopPropagation(); decrementPOSProduct(${p.id})"
+                  class="pp-pos-qty-btn w-9 h-9 rounded-xl pp-panel border font-black text-sm hover:border-rose-400 flex items-center justify-center">-</button>
+              ` : ''}
+              <button type="button" ${unavail ? 'disabled' : ''}
+                onclick="event.stopPropagation(); ${unavail ? '' : `addToPOSCart(${p.id})`}"
+                class="px-3 py-2 rounded-xl ${unavail ? 'bg-slate-700 text-slate-400' : 'bg-orange-500 hover:bg-orange-400 text-white'} font-black text-xs shrink-0 touch-target">
+                ${unavail ? 'Agotado' : (inCart ? `+1 (${inCart.quantity})` : '+ Pedir')}
+              </button>
             </div>
           </div>
         `;
@@ -4293,7 +4776,13 @@
       } else {
         posCart.push({ product_id: p.id, name: p.name, sale_price: p.sale_price, quantity: 1 });
       }
+      renderPOSProducts();
       renderPOSCart();
+    }
+
+    function decrementPOSProduct(productId) {
+      const idx = posCart.findIndex(c => c.product_id === productId);
+      if (idx !== -1) updatePOSCartQty(idx, -1);
     }
 
     function updatePOSCartQty(idx, delta) {
@@ -4309,29 +4798,48 @@
         }
         it.quantity = next;
       }
+      renderPOSProducts();
       renderPOSCart();
     }
 
     function clearPOSCart() {
       posCart = [];
+      renderPOSProducts();
       renderPOSCart();
     }
 
     function renderPOSCart() {
       const box = document.getElementById('pos-cart-items');
+      const totalQty = posCart.reduce((acc, it) => acc + it.quantity, 0);
+      const countBadge = document.getElementById('pos-mobile-cart-count');
+      if (countBadge) countBadge.textContent = String(totalQty);
+
+      const miniBox = document.getElementById('pos-bottom-mini-items');
+      const clearBtn = document.getElementById('pos-bottom-clear-btn');
+      if (miniBox) {
+        if (!posCart.length) {
+          miniBox.innerHTML = `<span class="truncate">Toca platos o bebidas para armar la cuenta.</span>`;
+        } else {
+          miniBox.innerHTML = posCart.map(it =>
+            `<span class="px-2 py-1 rounded-lg pp-subpanel border text-[11px] font-bold text-white-adaptive shrink-0">${it.quantity}x ${escapeHtml(it.name)}</span>`
+          ).join('');
+        }
+      }
+      if (clearBtn) clearBtn.classList.toggle('hidden', posCart.length === 0);
+
       if (!posCart.length) {
         box.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Carrito vacío. Toca productos para cobrar en barra/mostrador.</p>`;
       } else {
         box.innerHTML = posCart.map((it, idx) => `
           <div class="pp-subpanel border rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0 flex-1">
-              <div class="font-bold truncate">${escapeHtml(it.name)}</div>
-              <div class="font-mono text-[11px] text-orange-400">${formatCOP(it.sale_price * it.quantity)}</div>
+              <div class="font-bold truncate text-white-adaptive">${escapeHtml(it.name)}</div>
+              <div class="font-mono text-[11px] text-orange-600 dark:text-orange-400">${formatCOP(it.sale_price * it.quantity)}</div>
             </div>
-            <div class="flex items-center gap-1">
-              <button onclick="updatePOSCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg pp-panel border font-black">-</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="updatePOSCartQty(${idx}, -1)" class="pp-pos-qty-btn w-8 h-8 rounded-lg pp-panel border font-black flex items-center justify-center">-</button>
               <span class="font-mono font-black w-5 text-center">${it.quantity}</span>
-              <button onclick="updatePOSCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg pp-panel border font-black">+</button>
+              <button type="button" onclick="updatePOSCartQty(${idx}, 1)" class="pp-pos-qty-btn w-8 h-8 rounded-lg pp-panel border font-black flex items-center justify-center">+</button>
             </div>
           </div>
         `).join('');
@@ -4341,6 +4849,7 @@
 
     function recalculatePOS() {
       const sub = posCart.reduce((acc, it) => acc + it.sale_price * it.quantity, 0);
+      const totalQty = posCart.reduce((acc, it) => acc + it.quantity, 0);
       const disc = Math.max(0, Number(document.getElementById('pos-discount')?.value) || 0);
       const tip = Math.max(0, Number(document.getElementById('pos-tip')?.value) || 0);
       const base = Math.max(0, sub - disc);
@@ -4355,6 +4864,15 @@
       taxesRow.classList.toggle('hidden', taxes <= 0);
       taxesRow.classList.toggle('flex', taxes > 0);
       document.getElementById('pos-total-txt').textContent = formatCOP(total);
+
+      const goBtn = document.getElementById('pos-go-account-btn');
+      const goTxt = document.getElementById('pos-go-account-text');
+      if (goBtn) goBtn.disabled = totalQty === 0;
+      if (goTxt) {
+        goTxt.textContent = totalQty === 0
+          ? 'Agrega productos para cobrar'
+          : `Ir a Cuenta (${totalQty} ${totalQty === 1 ? 'ítem' : 'ítems'} • ${formatCOP(total)})`;
+      }
 
       updateCheckoutPaymentUI('pos', total);
       return total;
@@ -4387,7 +4905,9 @@
         document.getElementById('pos-discount').value = '0';
         document.getElementById('pos-notes').value = '';
         resetCheckoutPaymentFields('pos');
+        renderPOSProducts();
         renderPOSCart();
+        setPOSMobileTab('menu');
         await Promise.all([loadProducts(), refreshCashStatusPill()]);
         showToast(res.message || 'Venta registrada', 'success');
         openReceiptModal(res);
@@ -4516,12 +5036,26 @@
     async function sendReceiptEmail() {
       if (!lastReceiptData?.sale_id && !lastReceiptData?.id) return;
       const sid = lastReceiptData.sale_id || lastReceiptData.id;
-      const email = prompt('Ingresa el correo del cliente:', lastReceiptData.customer_email || '');
-      if (!email) return;
+      const { confirmed, value } = await showConfirmModal({
+        title: 'Enviar factura por correo',
+        message: 'Ingresa el correo electrónico del cliente para enviar su comprobante.',
+        targetName: lastReceiptData.ticket_no ? `Ticket #${lastReceiptData.ticket_no}` : '',
+        confirmText: 'Enviar correo',
+        cancelText: 'Cancelar',
+        variant: 'info',
+        icon: 'mail',
+        showInput: true,
+        inputLabel: 'Correo electrónico del cliente',
+        inputType: 'email',
+        inputValue: lastReceiptData.customer_email || '',
+        inputPlaceholder: 'cliente@correo.com',
+        inputRequired: true
+      });
+      if (!confirmed || !value) return;
       try {
         const res = await apiFetch(`/sales/${sid}/send-email`, {
           method: 'POST',
-          body: JSON.stringify({ email })
+          body: JSON.stringify({ email: value })
         });
         showToast(res.message || 'Factura enviada por correo', 'success');
       } catch (err) { showToast(err.message, 'error'); }
@@ -4577,8 +5111,23 @@
     }
 
     async function refundSale(saleId) {
-      const reason = prompt('Motivo de devolución / anulación:', 'Error en cobro');
-      if (reason === null) return;
+      const s = allSales.find(x => x.id === saleId);
+      const { confirmed, value } = await showConfirmModal({
+        title: 'Anular venta',
+        message: '¿Estás seguro de anular y devolver esta venta? Se restaurará el inventario de los productos vinculados.',
+        targetName: s ? `Ticket #${s.ticket_no} • ${formatCOP(s.total_sale)}` : `Venta #${saleId}`,
+        confirmText: 'Confirmar / Anular',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'rotate-ccw',
+        showInput: true,
+        inputLabel: 'Motivo de devolución / anulación',
+        inputValue: 'Error en cobro',
+        inputPlaceholder: 'Ej: Error en cobro',
+        inputRequired: true
+      });
+      if (!confirmed) return;
+      const reason = value || 'Error en cobro';
       try {
         const res = await apiFetch(`/sales/${saleId}/refund`, {
           method: 'POST',
@@ -5060,7 +5609,17 @@
     }
 
     async function deleteProduct(id) {
-      if (!confirm('¿Eliminar este producto permanentemente?')) return;
+      const p = allProducts.find(x => x.id === id);
+      const { confirmed } = await showConfirmModal({
+        title: 'Eliminar producto',
+        message: '¿Estás seguro de eliminar este producto permanentemente de la carta y el inventario?',
+        targetName: p ? `${p.code ? p.code + ' • ' : ''}${p.name}` : `Producto #${id}`,
+        confirmText: 'Confirmar / Eliminar',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'trash-2'
+      });
+      if (!confirmed) return;
       try {
         await apiFetch(`/products/${id}`, { method: 'DELETE' });
         await loadProducts();
@@ -5167,9 +5726,10 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
+    let cachedExpenses = [];
     async function loadExpenses() {
-      const rows = await apiFetch('/expenses');
-      document.getElementById('expenses-body').innerHTML = rows.map(ex => `
+      cachedExpenses = await apiFetch('/expenses');
+      document.getElementById('expenses-body').innerHTML = cachedExpenses.map(ex => `
         <tr>
           <td class="p-2.5 text-slate-400">${escapeHtml(ex.expense_date)}</td>
           <td class="p-2.5">${escapeHtml(ex.category)}</td>
@@ -5202,9 +5762,22 @@
     }
 
     async function deleteExpense(id) {
-      if (!confirm('¿Eliminar este gasto?')) return;
-      await apiFetch(`/expenses/${id}`, { method: 'DELETE' });
-      loadExpenses();
+      const ex = cachedExpenses.find(x => x.id === id);
+      const { confirmed } = await showConfirmModal({
+        title: 'Eliminar gasto operativo',
+        message: '¿Estás seguro de eliminar este registro de gasto? Esta acción no se puede deshacer.',
+        targetName: ex ? `${ex.concept} • ${formatCOP(ex.amount)}` : `Gasto #${id}`,
+        confirmText: 'Confirmar / Eliminar',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'trash-2'
+      });
+      if (!confirmed) return;
+      try {
+        await apiFetch(`/expenses/${id}`, { method: 'DELETE' });
+        showToast('Gasto eliminado', 'info');
+        loadExpenses();
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     // ---------------- VIEW 10: USERS ----------------
@@ -5282,16 +5855,41 @@
     }
 
     async function changeUserPasswordPrompt(id) {
-      const p = prompt('Nueva contraseña (mínimo 4 caracteres):');
-      if (!p) return;
+      const u = cachedUsers.find(x => x.id === id);
+      const { confirmed, value } = await showConfirmModal({
+        title: 'Cambiar contraseña',
+        message: 'Ingresa la nueva contraseña para este usuario (mínimo 4 caracteres).',
+        targetName: u ? `${u.full_name} (@${u.username})` : `Usuario #${id}`,
+        confirmText: 'Guardar clave',
+        cancelText: 'Cancelar',
+        variant: 'info',
+        icon: 'key-round',
+        showInput: true,
+        inputLabel: 'Nueva contraseña (mín. 4 caracteres)',
+        inputType: 'password',
+        inputPlaceholder: '••••',
+        inputRequired: true,
+        inputMinLength: 4
+      });
+      if (!confirmed || !value) return;
       try {
-        await apiFetch(`/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ new_password: p }) });
+        await apiFetch(`/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ new_password: value }) });
         showToast('Contraseña actualizada', 'success');
       } catch (err) { showToast(err.message, 'error'); }
     }
 
     async function deleteUser(id) {
-      if (!confirm('¿Eliminar usuario?')) return;
+      const u = cachedUsers.find(x => x.id === id);
+      const { confirmed } = await showConfirmModal({
+        title: 'Eliminar usuario',
+        message: '¿Estás seguro de eliminar permanentemente este usuario del sistema?',
+        targetName: u ? `${u.full_name} (@${u.username})` : `Usuario #${id}`,
+        confirmText: 'Confirmar / Eliminar',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'user-x'
+      });
+      if (!confirmed) return;
       try {
         await apiFetch(`/users/${id}`, { method: 'DELETE' });
         loadUsers();
@@ -5326,11 +5924,55 @@
       document.getElementById('modal-audit').classList.remove('hidden');
     }
 
+    const MANUAL_TAB_LABELS = {
+      meseros: '🌴 Meseros',
+      cocina: '🔥 Cocina & Barra',
+      caja: '🧾 Caja & Cobros',
+      admin: '👑 Carta & Admin',
+      wifi: '📱 Wi-Fi & Roles'
+    };
+
     function openManualModal() {
+      closeManualDropdown();
       setManualTab('meseros');
       document.getElementById('modal-manual').classList.remove('hidden');
       lucide.createIcons();
     }
+
+    function closeManualModal() {
+      closeManualDropdown();
+      document.getElementById('modal-manual')?.classList.add('hidden');
+    }
+
+    function toggleManualDropdown() {
+      const menu = document.getElementById('manual-dropdown-menu');
+      const trigger = document.getElementById('manual-dropdown-trigger');
+      const chevron = document.getElementById('manual-dropdown-chevron');
+      if (!menu) return;
+      const opening = menu.classList.contains('hidden');
+      if (opening) {
+        menu.classList.remove('hidden');
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        if (chevron) chevron.classList.add('rotate-180');
+      } else {
+        closeManualDropdown();
+      }
+    }
+
+    function closeManualDropdown() {
+      document.getElementById('manual-dropdown-menu')?.classList.add('hidden');
+      document.getElementById('manual-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('manual-dropdown-chevron')?.classList.remove('rotate-180');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('manual-dropdown-menu');
+      const trigger = document.getElementById('manual-dropdown-trigger');
+      if (!menu || menu.classList.contains('hidden')) return;
+      if (!menu.contains(e.target) && !(trigger && trigger.contains(e.target))) {
+        closeManualDropdown();
+      }
+    });
 
     function setManualTab(tab) {
       document.querySelectorAll('.manual-panel').forEach(p => p.classList.add('hidden'));
@@ -5342,6 +5984,17 @@
           ? 'manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-500 text-white shrink-0'
           : 'manual-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold pp-subpanel border shrink-0';
       });
+      const currentLabel = document.getElementById('manual-dropdown-current');
+      if (currentLabel) currentLabel.textContent = MANUAL_TAB_LABELS[tab] || tab;
+      document.querySelectorAll('.manual-dropdown-item').forEach(opt => {
+        const active = opt.getAttribute('data-manual-option') === tab;
+        opt.setAttribute('aria-selected', active ? 'true' : 'false');
+        opt.className = active
+          ? 'manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-black text-left transition-all touch-target bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/40'
+          : 'manual-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all touch-target pp-subpanel border border-transparent hover:border-orange-500/30';
+        opt.querySelector('.manual-check')?.classList.toggle('hidden', !active);
+      });
+      closeManualDropdown();
     }
 
     async function downloadExcelReport() {
