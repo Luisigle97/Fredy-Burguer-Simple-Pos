@@ -17,7 +17,7 @@ if ($origin !== '' && in_array(rtrim($origin, '/'), $allowedOrigins, true)) {
     header('Vary: Origin');
 }
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, x-auth-token');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, x-auth-token, X-Secret-Key');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');

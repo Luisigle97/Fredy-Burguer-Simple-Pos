@@ -169,10 +169,11 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
 
     if ($path === '/users' && $method === 'GET') {
         getCurrentUser($db, 'superadmin');
-        $rows = $db->query('SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC')->fetchAll();
+        $rows = $db->query('SELECT id, username, full_name, role, is_active, (CASE WHEN COALESCE(secret_pin_hash,'') != '' THEN 1 ELSE 0 END) as has_secret_key, created_at FROM users ORDER BY id ASC')->fetchAll();
         foreach ($rows as &$r) {
             $r['id'] = (int)$r['id'];
             $r['is_active'] = (int)$r['is_active'];
+            $r['has_secret_key'] = (int)$r['has_secret_key'] === 1;
         }
         unset($r);
         sendJson($rows);
@@ -192,8 +193,17 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         $chk = $db->prepare('SELECT id FROM users WHERE LOWER(username) = ?');
         $chk->execute([$username]);
         if ($chk->fetch()) sendError("El usuario '{$username}' ya existe.", 400);
+        $secretKey = trim((string)($body['secret_key'] ?? ''));
+        $secretHash = '';
+        if ($secretKey !== '') {
+            if (!in_array($role, ['superadmin', 'vendedor'], true)) {
+                sendError('La clave secreta solo aplica para cuentas Super Admin y Cajero (Vendedor).', 400);
+            }
+            if (strlen($secretKey) < 4) sendError('La clave secreta debe tener al menos 4 caracteres.', 400);
+            $secretHash = password_hash($secretKey, PASSWORD_BCRYPT);
+        }
         $pwHash = password_hash($password, PASSWORD_BCRYPT);
-        $db->prepare('INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES (?, ?, ?, ?, 1)')->execute([$username, $pwHash, $fullName, $role]);
+        $db->prepare('INSERT INTO users (username, password_hash, secret_pin_hash, full_name, role, is_active) VALUES (?, ?, ?, ?, ?, 1)')->execute([$username, $pwHash, $secretHash, $fullName, $role]);
         $uid = (int)$db->lastInsertId();
         logAudit($db, 'USUARIO_CREADO', 'Usuarios', "Super Admin creó usuario '@{$username}' ({$role})", $curUser);
         sendJson(['success' => true, 'message' => "Usuario '{$username}' creado exitosamente.", 'user' => ['id' => $uid, 'username' => $username, 'full_name' => $fullName, 'role' => $role, 'is_active' => 1]]);
@@ -228,6 +238,25 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         if ($newActive === 0) $db->prepare('DELETE FROM sessions WHERE user_id = ?')->execute([$uid]);
         logAudit($db, 'USUARIO_MODIFICADO', 'Usuarios', "Actualizó '@{$target['username']}': Rol={$newRole}, Activo={$newActive}", $curUser);
         sendJson(['success' => true, 'message' => "Usuario '{$target['username']}' actualizado correctamente."]);
+    }
+
+    if (preg_match('#^/users/(\d+)/secret-key$#', $path, $m) && $method === 'PUT') {
+        $curUser = getCurrentUser($db, 'superadmin');
+        $uid = (int)$m[1];
+        $body = getJsonBody();
+        $sk = trim((string)($body['secret_key'] ?? ''));
+        if (strlen($sk) < 4) sendError('La clave secreta debe tener al menos 4 caracteres.', 400);
+        $target = $db->query("SELECT id, username, role FROM users WHERE id = {$uid}")->fetch();
+        if (!$target) sendError('Usuario no encontrado.', 404);
+        if (!in_array(strtolower((string)$target['role']), ['superadmin', 'vendedor'], true)) {
+            sendError('La clave secreta solo puede asignarse a cuentas Super Admin o Cajero (Vendedor).', 400);
+        }
+        if (strtolower((string)$target['username']) === 'soportelonet' && $curUser['id'] !== $uid) {
+            sendError('Solo la cuenta de soporte técnico de LoNet Solutions puede cambiar su propia clave secreta.', 403);
+        }
+        $db->prepare('UPDATE users SET secret_pin_hash = ? WHERE id = ?')->execute([password_hash($sk, PASSWORD_BCRYPT), $uid]);
+        logAudit($db, 'CLAVE_SECRETA_ACTUALIZADA', 'Usuarios', "Actualizó clave secreta para '@{$target['username']}'", $curUser);
+        sendJson(['success' => true, 'message' => "Clave secreta actualizada para '{$target['username']}'."]);
     }
 
     if (preg_match('#^/users/(\d+)/password$#', $path, $m) && $method === 'PUT') {
@@ -501,6 +530,9 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
 
     if (preg_match('#^/products/(\d+)$#', $path, $m) && $method === 'DELETE') {
         $curUser = getCurrentUser($db, 'superadmin');
+        $body = getJsonBody();
+        $providedSecret = trim((string)($_SERVER['HTTP_X_SECRET_KEY'] ?? $body['secret_key'] ?? ''));
+        verifyUserSecretKey($db, $curUser, $providedSecret);
         $pid = (int)$m[1];
         $prod = $db->query("SELECT id, code, name, image_url FROM products WHERE id = {$pid}")->fetch();
         if (!$prod) sendError('Producto no encontrado', 404);

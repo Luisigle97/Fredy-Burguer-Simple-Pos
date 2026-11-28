@@ -49,6 +49,7 @@ function ensurePosSchemaAndSeed(PDO $db): void {
             if ($ready === 1) {
                 seedDefaultPosSettings($db, false);
                 ensureProtectedSupportUser($db);
+                ensureColumnExists($db, 'users', 'secret_pin_hash', "TEXT NOT NULL DEFAULT ''");
                 ensureDefaultCookUser($db);
                 $initialized = true;
                 return;
@@ -343,6 +344,7 @@ function ensurePosSchemaAndSeed(PDO $db): void {
     seedDefaultPosSettings($db, false);
     seedInitialCatalogAndData($db);
     ensureProtectedSupportUser($db);
+    ensureColumnExists($db, 'users', 'secret_pin_hash', "TEXT NOT NULL DEFAULT ''");
     ensureDefaultCookUser($db);
     $initialized = true;
 }

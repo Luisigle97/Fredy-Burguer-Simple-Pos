@@ -279,6 +279,7 @@ def init_database():
         password_hash TEXT NOT NULL,
         full_name TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'mesero',
+        secret_pin_hash TEXT DEFAULT '',
         is_active INTEGER DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );

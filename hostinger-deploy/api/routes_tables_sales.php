@@ -788,9 +788,11 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
     }
 
     if (preg_match('#^/sales/(\d+)/refund$#', $path, $m) && $method === 'POST') {
-        $curUser = getCurrentUser($db, 'superadmin');
+        $curUser = getCurrentUser($db, null, ['superadmin', 'vendedor']);
         $saleId = (int)$m[1];
         $body = getJsonBody();
+        $providedSecret = trim((string)($_SERVER['HTTP_X_SECRET_KEY'] ?? $body['secret_key'] ?? ''));
+        verifyUserSecretKey($db, $curUser, $providedSecret);
         $reason = trim((string)($body['reason'] ?? ''));
         if ($reason === '') sendError('El motivo de anulación o devolución de la venta es obligatorio.', 400);
 

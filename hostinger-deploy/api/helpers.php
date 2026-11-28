@@ -118,6 +118,23 @@ function extractBearerToken(): ?string {
     return null;
 }
 
+
+function verifyUserSecretKey(PDO $db, array $curUser, string $providedKey): void {
+    $st = $db->prepare('SELECT secret_pin_hash FROM users WHERE id = ?');
+    $st->execute([(int)$curUser['id']]);
+    $hash = (string)($st->fetchColumn() ?: '');
+    if ($hash === '') {
+        sendError('Tu cuenta no tiene una clave secreta configurada. Solicita al Super Admin asignarla en Usuarios.', 403);
+    }
+    $key = trim($providedKey);
+    if ($key === '') {
+        sendError('Debes ingresar tu clave secreta de autorización.', 403);
+    }
+    if (!password_verify($key, $hash)) {
+        sendError('Clave secreta incorrecta. Operación denegada.', 403);
+    }
+}
+
 function getCurrentUser(PDO $db, ?string $requiredRole = null, ?array $allowedRoles = null): array {
     $token = extractBearerToken();
     if (!$token) {

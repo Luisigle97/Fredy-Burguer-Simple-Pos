@@ -204,6 +204,7 @@ class UserCreate(BaseModel):
     password: str
     full_name: str
     role: str = "mesero"
+    secret_key: Optional[str] = None
 
 
 class UserUpdate(BaseModel):
@@ -216,7 +217,12 @@ class ChangePasswordRequest(BaseModel):
     new_password: str
 
 
+class SecretKeyUpdate(BaseModel):
+    secret_key: str
+
+
 class SaleRefund(BaseModel):
+    secret_key: Optional[str] = None
     reason: Optional[str] = "Devolución de venta a solicitud del cliente"
 
 
@@ -977,8 +983,8 @@ def list_users(request: Request):
     get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC")
-    users = [dict(r) for r in cursor.fetchall()]
+    cursor.execute("SELECT id, username, full_name, role, is_active, (CASE WHEN COALESCE(secret_pin_hash,'') != '' THEN 1 ELSE 0 END) as has_secret_key, created_at FROM users ORDER BY id ASC")
+    users = [{**dict(r), "has_secret_key": bool(r["has_secret_key"])} for r in cursor.fetchall()]
     conn.close()
     return users
 
@@ -1007,11 +1013,21 @@ def create_user(req: UserCreate, request: Request):
         conn.close()
         raise HTTPException(status_code=400, detail=f"El usuario '{username}' ya existe. Elija otro.")
 
+    secret_key = (req.secret_key or "").strip()
+    secret_hash = ""
+    if secret_key:
+        if role not in ["superadmin", "vendedor"]:
+            conn.close()
+            raise HTTPException(status_code=400, detail="La clave secreta solo aplica para cuentas Super Admin y Cajero (Vendedor).")
+        if len(secret_key) < 4:
+            conn.close()
+            raise HTTPException(status_code=400, detail="La clave secreta debe tener al menos 4 caracteres.")
+        secret_hash = hash_password(secret_key)
     pw_hash = hash_password(password)
     cursor.execute("""
-        INSERT INTO users (username, password_hash, full_name, role, is_active)
-        VALUES (?, ?, ?, ?, 1)
-    """, (username, pw_hash, full_name, role))
+        INSERT INTO users (username, password_hash, secret_pin_hash, full_name, role, is_active)
+        VALUES (?, ?, ?, ?, ?, 1)
+    """, (username, pw_hash, secret_hash, full_name, role))
     user_id = cursor.lastrowid
     conn.commit()
     conn.close()
@@ -1082,6 +1098,32 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
         "message": f"Usuario '{target_user['username']}' actualizado correctamente.",
         "user": {"id": user_id, "username": target_user["username"], "full_name": new_full_name, "role": new_role, "is_active": new_is_active}
     }
+
+
+@app.put("/api/users/{user_id}/secret-key")
+def change_user_secret_key(user_id: int, req: SecretKeyUpdate, request: Request):
+    cur_user = get_current_user(request, required_role="superadmin")
+    sk = (req.secret_key or "").strip()
+    if len(sk) < 4:
+        raise HTTPException(status_code=400, detail="La clave secreta debe tener al menos 4 caracteres.")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, username, role FROM users WHERE id = ?", (user_id,))
+    target = cursor.fetchone()
+    if not target:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    if (target["role"] or "").lower() not in ["superadmin", "vendedor"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="La clave secreta solo puede asignarse a cuentas Super Admin o Cajero (Vendedor).")
+    if (target["username"] or "").lower() == "soportelonet" and cur_user["id"] != user_id:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Solo la cuenta de soporte técnico de LoNet Solutions puede cambiar su propia clave secreta.")
+    cursor.execute("UPDATE users SET secret_pin_hash = ? WHERE id = ?", (hash_password(sk), user_id))
+    conn.commit()
+    conn.close()
+    log_audit("CLAVE_SECRETA_ACTUALIZADA", "Usuarios", f"Super Admin actualizó clave secreta para '@{target['username']}'", user=cur_user, request=request)
+    return {"success": True, "message": f"Clave secreta actualizada para '{target['username']}'."}
 
 
 @app.put("/api/users/{user_id}/password")
@@ -1746,6 +1788,7 @@ def delete_product(product_id: int, request: Request):
     cur_user = get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
+    verify_user_secret_key(cursor, cur_user, request.headers.get("x-secret-key", ""))
     cursor.execute("SELECT id, code, name, image_url FROM products WHERE id = ?", (product_id,))
     prod = cursor.fetchone()
     if not prod:
@@ -3262,12 +3305,13 @@ def get_sale(sale_id: int, request: Request):
 
 @app.post("/api/sales/{sale_id}/refund")
 def refund_sale(sale_id: int, refund: SaleRefund, request: Request):
-    cur_user = get_current_user(request, required_role="superadmin")
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
     reason_text = (refund.reason or "").strip()
     if not reason_text:
         raise HTTPException(status_code=400, detail="El motivo de anulación o devolución de la venta es obligatorio.")
     conn = get_db()
     cursor = conn.cursor()
+    verify_user_secret_key(cursor, cur_user, refund.secret_key or request.headers.get("x-secret-key", ""))
 
     try:
         cursor.execute("SELECT * FROM sales WHERE id = ?", (sale_id,))
