@@ -85,6 +85,13 @@
     body:not([data-role="superadmin"]):not([data-role="vendedor"]) .cash-only {
       display: none !important;
     }
+    body[data-role="cocinero"] #tab-btn-tables,
+    body[data-role="cocinero"] #tab-btn-inventory,
+    body[data-role="cocinero"] #dock-btn-tables,
+    body[data-role="cocinero"] #dock-btn-inventory,
+    body[data-role="cocinero"] .pp-mobile-nav-item:not([data-tab="kitchen"]) {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-orange-500/30 selection:text-orange-200 pb-20">
@@ -2250,6 +2257,7 @@
       <select id="uf-role" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
         <option value="mesero">🍽️ Mesero / Asesor (Toma pedidos en celular/tablet)</option>
         <option value="vendedor">🧾 Cajero / Barra (Cobra cuentas, POS, Caja)</option>
+        <option value="cocinero">👨‍🍳 Cocinero / Cocina KDS (Comandas y estado de preparación)</option>
         <option value="superadmin">👑 Super Admin (Control Total)</option>
       </select>
       <div id="uf-pass-wrap">
@@ -3184,6 +3192,7 @@
       const roleLabels = {
         superadmin: 'Super Admin',
         vendedor: 'Cajero / Barra',
+        cocinero: 'Cocina (KDS)',
         mesero: 'Mesero Móvil'
       };
       document.getElementById('header-user-name').textContent = currentUser.full_name;
@@ -3196,7 +3205,7 @@
 
       await loadBusinessBranding();
       await loadInitialData();
-      const landTab = (currentBusinessProfile.default_landing_tab === 'pos' || !Number(currentBusinessProfile.enable_tables)) ? 'pos' : 'tables';
+      const landTab = currentUser.role === 'cocinero' ? 'kitchen' : ((currentBusinessProfile.default_landing_tab === 'pos' || !Number(currentBusinessProfile.enable_tables)) ? 'pos' : 'tables');
       switchTab(landTab);
       startSyncLoop();
       lucide.createIcons();
@@ -3523,6 +3532,9 @@
     }
 
     function switchTab(tab) {
+      if (currentUser?.role === 'cocinero' && tab !== 'kitchen') {
+        tab = 'kitchen';
+      }
       activeTab = tab;
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(`view-${tab}`);
@@ -4496,7 +4508,7 @@
                 <p class="font-mono text-[11px] text-slate-400 mt-0.5">${formatCOP(it.subtotal_sale ?? it.subtotal ?? (it.unit_price * it.quantity))}</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                ${it.prep_status === 'LISTO' ? `
+                ${(it.prep_status === 'LISTO' && ['superadmin', 'vendedor', 'cocinero'].includes(currentUser?.role)) ? `
                   <button type="button" onclick="updateTableItemStatus(${it.id}, 'ENTREGADO')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-[11px]">Entregar</button>
                 ` : ''}
                 ${((it.prep_status === 'PENDIENTE' || isAdminOrCashier) && pQty === 0) ? `
@@ -5782,10 +5794,11 @@
                       <div class="text-[10px] text-slate-400">${it.prep_station === 'Barra' ? '🍹 Barra' : '🔥 Cocina'} • ${it.prep_status.replace('_', ' ')}</div>
                       ${it.item_notes ? `<div class="mt-1 px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold">📝 ${escapeHtml(it.item_notes)}</div>` : ''}
                     </div>
-                    ${nextStatus ? `
+                    ${nextStatus ? (['superadmin', 'vendedor', 'cocinero'].includes(currentUser?.role) ? `
                       <button onclick="advanceKitchenItem(${it.id}, '${nextStatus}')" class="px-3 py-2 rounded-xl ${btnClass} font-black text-xs shrink-0 touch-target">
                         ${btnLabel}
-                      </button>` : ''}
+                      </button>` : `
+                      <span class="px-2.5 py-1.5 rounded-xl pp-panel border text-[10px] font-bold text-slate-400 shrink-0">Solo lectura</span>`) : ''}
                   </div>
                 `;
               }).join('')}

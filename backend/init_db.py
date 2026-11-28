@@ -504,6 +504,7 @@ def init_database():
         ("admin", "admin123", "Administrador General", "superadmin"),
         ("soportelonet", "LoNet#Soporte2026", "Soporte LoNet Solutions", "superadmin"),
         ("cajero", "cajero123", "Cajero / Barra", "vendedor"),
+        ("cocinero", "cocinero123", "Cocina Principal (KDS)", "cocinero"),
         ("mesero", "mesero123", "Carlos Mesero", "mesero"),
         ("mesero2", "mesero123", "Laura Mesera", "mesero"),
     ]

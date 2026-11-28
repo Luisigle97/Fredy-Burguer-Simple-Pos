@@ -188,7 +188,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         if (strlen($username) < 3) sendError('El nombre de usuario debe tener al menos 3 caracteres.', 400);
         if (strlen($password) < 4) sendError('La contraseña debe tener al menos 4 caracteres.', 400);
         if ($fullName === '') sendError('El nombre completo es obligatorio.', 400);
-        if (!in_array($role, ['superadmin', 'vendedor', 'mesero'], true)) sendError('Rol inválido.', 400);
+        if (!in_array($role, ['superadmin', 'vendedor', 'cocinero', 'mesero'], true)) sendError('Rol inválido.', 400);
         $chk = $db->prepare('SELECT id FROM users WHERE LOWER(username) = ?');
         $chk->execute([$username]);
         if ($chk->fetch()) sendError("El usuario '{$username}' ya existe.", 400);
@@ -218,7 +218,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
                 sendError('La cuenta de soporte técnico de LoNet Solutions solo puede ser editada por ella misma.', 403);
             }
         }
-        if (!in_array($newRole, ['superadmin', 'vendedor', 'mesero'], true)) sendError('Rol inválido.', 400);
+        if (!in_array($newRole, ['superadmin', 'vendedor', 'cocinero', 'mesero'], true)) sendError('Rol inválido.', 400);
         if ($newRole !== 'superadmin' && $curUser['id'] === $uid) {
             if ((int)$db->query("SELECT COUNT(*) FROM users WHERE role = 'superadmin' AND is_active = 1")->fetchColumn() <= 1) {
                 sendError('No puedes quitarte el rol Super Admin siendo el único administrador activo.', 400);

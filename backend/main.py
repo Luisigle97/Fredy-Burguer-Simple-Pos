@@ -997,7 +997,7 @@ def create_user(req: UserCreate, request: Request):
         raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 4 caracteres.")
     if not full_name:
         raise HTTPException(status_code=400, detail="El nombre completo es obligatorio.")
-    if role not in ["superadmin", "vendedor", "mesero"]:
+    if role not in ["superadmin", "vendedor", "cocinero", "mesero"]:
         raise HTTPException(status_code=400, detail="Rol inválido. Debe ser 'superadmin', 'vendedor' (Cajero) o 'mesero'.")
 
     conn = get_db()
@@ -1061,7 +1061,7 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
             conn.close()
             raise HTTPException(status_code=403, detail="La cuenta de soporte técnico de LoNet Solutions solo puede ser editada por ella misma.")
 
-    if new_role not in ["superadmin", "vendedor", "mesero"]:
+    if new_role not in ["superadmin", "vendedor", "cocinero", "mesero"]:
         conn.close()
         raise HTTPException(status_code=400, detail="Rol inválido.")
 
@@ -2264,6 +2264,10 @@ def update_table_item_status(item_id: int, req: TableItemStatusUpdate, request: 
     new_status = req.prep_status.strip().upper()
     if new_status not in ["PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO", "CANCELADO"]:
         raise HTTPException(status_code=400, detail="Estado de preparación inválido.")
+    if new_status != "CANCELADO" and cur_user["role"] not in ["superadmin", "vendedor", "cocinero"]:
+        raise HTTPException(status_code=403, detail="No tienes permisos para cambiar el estado de una comanda. Solo Cocina, Caja o Administración pueden hacerlo.")
+    if new_status == "CANCELADO" and cur_user["role"] == "cocinero":
+        raise HTTPException(status_code=403, detail="El rol cocinero no puede anular ítems de mesa; solicita a Caja o Administración.")
 
     conn = get_db()
     cursor = conn.cursor()

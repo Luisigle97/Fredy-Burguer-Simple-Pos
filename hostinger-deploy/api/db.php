@@ -49,6 +49,7 @@ function ensurePosSchemaAndSeed(PDO $db): void {
             if ($ready === 1) {
                 seedDefaultPosSettings($db, false);
                 ensureProtectedSupportUser($db);
+                ensureDefaultCookUser($db);
                 $initialized = true;
                 return;
             }
@@ -342,7 +343,17 @@ function ensurePosSchemaAndSeed(PDO $db): void {
     seedDefaultPosSettings($db, false);
     seedInitialCatalogAndData($db);
     ensureProtectedSupportUser($db);
+    ensureDefaultCookUser($db);
     $initialized = true;
+}
+
+function ensureDefaultCookUser(PDO $db): void {
+    $chk = $db->prepare("SELECT id FROM users WHERE LOWER(username) = 'cocinero'");
+    $chk->execute();
+    if (!$chk->fetch()) {
+        $st = $db->prepare("INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES (?, ?, ?, 'cocinero', 1)");
+        $st->execute(['cocinero', password_hash('cocinero123', PASSWORD_BCRYPT), 'Cocina Principal (KDS)']);
+    }
 }
 
 function ensureProtectedSupportUser(PDO $db): void {

@@ -286,6 +286,12 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
         if (!in_array($newStatus, ['PENDIENTE', 'EN_PREPARACION', 'LISTO', 'ENTREGADO', 'CANCELADO'], true)) {
             sendError('Estado de preparación inválido.', 400);
         }
+        if ($newStatus !== 'CANCELADO' && !in_array($curUser['role'], ['superadmin', 'vendedor', 'cocinero'], true)) {
+            sendError('No tienes permisos para cambiar el estado de una comanda. Solo Cocina, Caja o Administración pueden hacerlo.', 403);
+        }
+        if ($newStatus === 'CANCELADO' && $curUser['role'] === 'cocinero') {
+            sendError('El rol cocinero no puede anular ítems de mesa; solicita a Caja o Administración.', 403);
+        }
         $db->beginTransaction();
         try {
             $st = $db->prepare("SELECT toi.*, p.track_stock, t.name as table_name FROM table_order_items toi JOIN products p ON toi.product_id = p.id JOIN table_orders to2 ON toi.table_order_id = to2.id JOIN restaurant_tables t ON to2.table_id = t.id WHERE toi.id = ?");
