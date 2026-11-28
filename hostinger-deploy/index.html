@@ -1873,6 +1873,33 @@
     </div>
   </div>
 
+  <!-- ================= MODAL NOTIFICACI?N: CAJA ABIERTA PARA CAJERO ================= -->
+  <div id="modal-cash-opened-notify" class="hidden fixed inset-0 z-[82] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="pp-panel border border-emerald-500/45 rounded-3xl w-full max-w-sm p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 flex items-center justify-center mx-auto">
+        <i data-lucide="bell-ring" class="w-7 h-7"></i>
+      </div>
+      <div class="space-y-1">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          Apertura de Caja
+        </span>
+        <h3 class="font-display font-black text-lg text-white-adaptive">?Turno de Caja Abierto!</h3>
+        <p id="cash-open-notify-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div id="cash-open-notify-meta" class="pp-subpanel border rounded-2xl p-3 text-xs space-y-1 text-left"></div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="document.getElementById('modal-cash-opened-notify').classList.add('hidden')"
+          class="py-2.5 rounded-xl pp-subpanel border text-xs font-bold touch-target">
+          Entendido
+        </button>
+        <button type="button" onclick="document.getElementById('modal-cash-opened-notify').classList.add('hidden'); switchTab('cash');"
+          class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow touch-target">
+          Ir a Caja
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= MODAL BLOQUEANTE: CAJA CERRADA PARA MESERO ================= -->
   <div id="modal-waiter-cash-closed" class="hidden fixed inset-0 z-[78] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 no-print">
     <div class="pp-panel border border-rose-500/40 rounded-3xl w-full max-w-md p-6 sm:p-7 text-center space-y-5 shadow-2xl">
@@ -2768,6 +2795,9 @@
     let payChartInstance = null;
     let monthChartInstance = null;
     let activeFinanceMonth = '';
+    let lastKnownCashOpen = null;
+    let lastNotifiedCashRegisterId = null;
+    let suppressNextCashOpenNotify = false;
     let dataphoneSettings = {
       dataphone_provider: 'SIMULATOR',
       dataphone_terminal_name: 'Datáfono Caja Principal',
@@ -3374,6 +3404,9 @@
       localStorage.removeItem('pp_auth_token');
       document.body.removeAttribute('data-role');
       document.getElementById('modal-waiter-cash-closed')?.classList.add('hidden');
+      document.getElementById('modal-cash-opened-notify')?.classList.add('hidden');
+      lastKnownCashOpen = null;
+      lastNotifiedCashRegisterId = null;
       stopSyncLoop();
       if (typeof resolveConfirmModal === 'function') resolveConfirmModal(false);
       if (typeof closeManualModal === 'function') closeManualModal();
@@ -3638,6 +3671,7 @@
           await Promise.all([loadProducts(), loadBusinessBranding(), refreshCashStatusPill()]);
           if (activeTab === 'tables') await loadTables(false);
           if (activeTab === 'kitchen') await loadKitchenOrders(true);
+          if (activeTab === 'cash') await loadCashRegister();
           if (activeTableData && !document.getElementById('modal-table-order').classList.contains('hidden')) {
             await refreshActiveTableOrder();
           }
@@ -3705,7 +3739,35 @@
             mobPill.textContent = 'Caja Cerrada';
           }
         }
-        syncWaiterCashLockOverlay(Boolean(data.is_open));
+        const isNowOpen = Boolean(data.is_open);
+        const reg = data.register || null;
+        if (authToken && currentUser?.role === 'vendedor' && isNowOpen && reg) {
+          if (suppressNextCashOpenNotify) {
+            suppressNextCashOpenNotify = false;
+            lastNotifiedCashRegisterId = reg.id;
+          } else if (lastKnownCashOpen === false && reg.id !== lastNotifiedCashRegisterId) {
+            lastNotifiedCashRegisterId = reg.id;
+            playChime();
+            showToast(`Turno de caja abierto por ${reg.opened_by || 'Administración'} (${formatCOP(reg.initial_cash || 0)})`, 'success');
+            const descEl = document.getElementById('cash-open-notify-desc');
+            const metaEl = document.getElementById('cash-open-notify-meta');
+            if (descEl) descEl.textContent = `Se ha iniciado un nuevo turno de caja. Ya puedes cobrar cuentas y registrar ventas.`;
+            if (metaEl) {
+              metaEl.innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-400">Abierto por:</span><span class="font-bold text-white-adaptive">${escapeHtml(reg.opened_by || '-')}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Base inicial:</span><span class="font-mono font-bold text-emerald-400">${formatCOP(reg.initial_cash || 0)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Hora apertura:</span><span class="font-mono">${escapeHtml(reg.opened_at || '-')}</span></div>
+              `;
+            }
+            document.getElementById('modal-cash-opened-notify')?.classList.remove('hidden');
+            lucide.createIcons();
+          } else if (lastKnownCashOpen === null && reg.id !== lastNotifiedCashRegisterId) {
+            lastNotifiedCashRegisterId = reg.id;
+            showToast(`Caja abierta por ${reg.opened_by || 'Administración'} ? Base: ${formatCOP(reg.initial_cash || 0)}`, 'info');
+          }
+        }
+        lastKnownCashOpen = isNowOpen;
+        syncWaiterCashLockOverlay(isNowOpen);
         if (manualCheck) {
           if (data.is_open) {
             showToast('?Turno de caja abierto! Ya puedes usar el sistema.', 'success');
@@ -6790,6 +6852,7 @@
           })
         });
         document.getElementById('modal-cash-open').classList.add('hidden');
+        suppressNextCashOpenNotify = true;
         showToast('Turno de caja abierto', 'success');
         await Promise.all([loadCashRegister(), refreshCashStatusPill()]);
       } catch (err) { showToast(err.message, 'error'); }
