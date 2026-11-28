@@ -167,12 +167,12 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
                 $ids[] = (int)$r['id'];
             }
             $settler = $curUser['full_name'] ?: $curUser['username'];
-            $db->prepare("INSERT INTO tip_settlements (waiter_name, date_from, date_to, total_tips, cash_tips, electronic_tips, sales_count, settled_by, notes, settled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))")
+            $db->prepare("INSERT INTO tip_settlements (waiter_name, date_from, date_to, total_tips, cash_tips, electronic_tips, sales_count, settled_by, notes, settled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-5 hours'))")
                 ->execute([$wName, $df, $dt, $totTips, $cashTips, $elecTips, count($ids), $settler, $notes]);
             $sid = (int)$db->lastInsertId();
             $ph = implode(',', array_fill(0, count($ids), '?'));
             $uParams = array_merge([$settler, $sid], $ids);
-            $db->prepare("UPDATE sales SET tip_status = 'ENTREGADA', tip_settled_at = datetime('now', 'localtime'), tip_settled_by = ?, tip_settlement_id = ? WHERE id IN ({$ph})")->execute($uParams);
+            $db->prepare("UPDATE sales SET tip_status = 'ENTREGADA', tip_settled_at = datetime('now', '-5 hours'), tip_settled_by = ?, tip_settlement_id = ? WHERE id IN ({$ph})")->execute($uParams);
             bumpSyncVersion($db);
             $db->commit();
             logAudit($db, 'PROPINAS_LIQUIDADAS', 'Meseros y Propinas', "Liquidó propinas a {$wName} por $" . number_format($totTips, 0, ',', '.') . ' COP', $curUser, 'EXITOSO', 'PROPINAS', ['settlement_id' => $sid, 'waiter_name' => $wName, 'total_tips' => $totTips]);
@@ -220,7 +220,7 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
         if ($initCash < 0) sendError('La base inicial en efectivo no puede ser negativa.', 400);
         if ($db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' LIMIT 1")->fetch()) sendError('Ya existe un turno de caja abierto. Ciérrelo antes de abrir uno nuevo.', 400);
         $opener = $user['full_name']; $notes = trim((string)($body['notes'] ?? ''));
-        $db->prepare("INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes) VALUES (datetime('now', 'localtime'), ?, ?, 'ABIERTA', ?)")->execute([$opener, $initCash, $notes]);
+        $db->prepare("INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes) VALUES (datetime('now', '-5 hours'), ?, ?, 'ABIERTA', ?)")->execute([$opener, $initCash, $notes]);
         $regId = (int)$db->lastInsertId();
         logAudit($db, 'APERTURA_CAJA', 'Caja', "Apertura Turno #{$regId} por {$opener} • Base: $" . number_format($initCash, 0, ',', '.') . ' COP', $user, 'EXITOSO', 'APERTURA', ['register_id' => $regId, 'initial_cash' => $initCash]);
         sendJson(['success' => true, 'register_id' => $regId, 'message' => 'Turno de caja abierto correctamente.']);
@@ -234,7 +234,7 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
         if (!in_array($type, ['INGRESO', 'RETIRO'], true) || $concept === '') sendError('Movimiento y concepto válidos requeridos.', 400);
         $reg = $db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetch();
         if (!$reg) sendError('No hay una caja abierta para registrar movimientos', 400);
-        $db->prepare("INSERT INTO cash_movements (cash_register_id, movement_type, amount, concept, user_name, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))")->execute([$reg['id'], $type, $amt, $concept, $user['full_name']]);
+        $db->prepare("INSERT INTO cash_movements (cash_register_id, movement_type, amount, concept, user_name, created_at) VALUES (?, ?, ?, ?, ?, datetime('now', '-5 hours'))")->execute([$reg['id'], $type, $amt, $concept, $user['full_name']]);
         $movId = (int)$db->lastInsertId();
         logAudit($db, 'MOVIMIENTO_CAJA', 'Caja', "Movimiento #{$reg['id']}: {$type} $" . number_format($amt, 0, ',', '.') . " - {$concept}", $user);
         sendJson(['success' => true, 'movement_id' => $movId, 'message' => 'Movimiento registrado con éxito.']);
@@ -258,7 +258,7 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
         $notes = trim(($reg['notes'] ?: '') . ($closeObs !== '' ? " | Cierre: {$closeObs}" : ''), ' |');
         $closer = $user['full_name'];
         $db->prepare('UPDATE sales SET cash_register_id = ? WHERE cash_register_id IS NULL AND sale_date >= ?')->execute([$regId, $reg['opened_at']]);
-        $db->prepare("UPDATE cash_registers SET closed_at=datetime('now','localtime'), closed_by=?, status='CERRADA', cash_sales=?, card_sales=?, transfer_sales=?, cash_in=?, cash_out=?, cash_expenses=?, cash_refunds=?, expected_cash=?, counted_cash=?, difference=?, counted_card=?, card_difference=?, commission_pct=?, retention_pct=?, estimated_card_commission=?, estimated_card_retention=?, estimated_card_net=?, total_sales_count=?, notes=? WHERE id=?")
+        $db->prepare("UPDATE cash_registers SET closed_at=datetime('now','-5 hours'), closed_by=?, status='CERRADA', cash_sales=?, card_sales=?, transfer_sales=?, cash_in=?, cash_out=?, cash_expenses=?, cash_refunds=?, expected_cash=?, counted_cash=?, difference=?, counted_card=?, card_difference=?, commission_pct=?, retention_pct=?, estimated_card_commission=?, estimated_card_retention=?, estimated_card_net=?, total_sales_count=?, notes=? WHERE id=?")
             ->execute([$closer, $m['cash_sales'], $m['card_sales'], $m['transfer_sales'], $m['cash_in'], $m['cash_out'], $m['cash_expenses'], $m['cash_refunds'], $m['expected_cash'], $countedCash, $diff, $cardCounted, $cardDiff, $m['commission_pct'], $m['retention_pct'], $m['estimated_card_commission'], $m['estimated_card_retention'], $m['estimated_card_net'], $m['sales_count'], $notes, $regId]);
         $closed = $db->query("SELECT * FROM cash_registers WHERE id = {$regId}")->fetch();
         $movs = $db->query("SELECT * FROM cash_movements WHERE cash_register_id = {$regId} ORDER BY id ASC")->fetchAll();
@@ -293,7 +293,7 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
         if (!$isAdmin && (isset($body['dataphone_provider']) || isset($body['dataphone_terminal_name']) || isset($body['dataphone_webhook_url']) || isset($body['dataphone_api_key']) || isset($body['dataphone_voucher_required']) || isset($body['dataphone_auto_send']))) {
             sendError('Solo el Super Admin puede modificar el proveedor, webhook o reglas de voucher del datáfono.', 403);
         }
-        $st = $db->prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', 'localtime')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', 'localtime')");
+        $st = $db->prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', '-5 hours')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', '-5 hours')");
         if (isset($body['dataphone_commission_pct'])) $st->execute(['dataphone_commission_pct', (string)min(30, max(0, round((float)$body['dataphone_commission_pct'], 2)))]);
         if (isset($body['dataphone_retention_pct'])) $st->execute(['dataphone_retention_pct', (string)min(30, max(0, round((float)$body['dataphone_retention_pct'], 2)))]);
         if ($isAdmin) {
@@ -372,11 +372,11 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
             $vouch = substr((string)($body['voucher_no'] ?? "V-{$rnd}"), 0, 48);
             $brand = substr((string)($body['card_brand'] ?? 'Visa'), 0, 32);
             $last4 = substr(preg_replace('/\D/', '', (string)($body['card_last4'] ?? '4582')), -4) ?: '4582';
-            $db->prepare("UPDATE dataphone_transactions SET status='APROBADA', approval_code=?, voucher_no=?, card_brand=?, card_last4=?, error_message='', updated_at=datetime('now','localtime') WHERE tx_ref=?")->execute([$app, $vouch, $brand, $last4, $txRef]);
+            $db->prepare("UPDATE dataphone_transactions SET status='APROBADA', approval_code=?, voucher_no=?, card_brand=?, card_last4=?, error_message='', updated_at=datetime('now','-5 hours') WHERE tx_ref=?")->execute([$app, $vouch, $brand, $last4, $txRef]);
         } elseif ($act === 'DECLINE') {
-            $db->prepare("UPDATE dataphone_transactions SET status='RECHAZADA', error_message=?, updated_at=datetime('now','localtime') WHERE tx_ref=?")->execute([substr((string)($body['reason'] ?? 'Rechazada'), 0, 200), $txRef]);
+            $db->prepare("UPDATE dataphone_transactions SET status='RECHAZADA', error_message=?, updated_at=datetime('now','-5 hours') WHERE tx_ref=?")->execute([substr((string)($body['reason'] ?? 'Rechazada'), 0, 200), $txRef]);
         } else {
-            $db->prepare("UPDATE dataphone_transactions SET status='CANCELADA', updated_at=datetime('now','localtime') WHERE tx_ref=?")->execute([$txRef]);
+            $db->prepare("UPDATE dataphone_transactions SET status='CANCELADA', updated_at=datetime('now','-5 hours') WHERE tx_ref=?")->execute([$txRef]);
         }
         $st->execute([$txRef]);
         logAudit($db, 'DATAFONO_SIMULACION', 'Caja', "Simulación {$act} en {$txRef}", $u);
@@ -386,7 +386,7 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
     if (preg_match('#^/dataphone/intents/([A-Za-z0-9_-]+)/cancel$#', $path, $m) && $method === 'POST') {
         $u = getCurrentUser($db, null, ['superadmin', 'vendedor']);
         $txRef = $m[1];
-        $db->prepare("UPDATE dataphone_transactions SET status='CANCELADA', updated_at=datetime('now','localtime') WHERE tx_ref=?")->execute([$txRef]);
+        $db->prepare("UPDATE dataphone_transactions SET status='CANCELADA', updated_at=datetime('now','-5 hours') WHERE tx_ref=?")->execute([$txRef]);
         $st = $db->prepare('SELECT * FROM dataphone_transactions WHERE tx_ref = ?'); $st->execute([$txRef]);
         $tx = $st->fetch();
         if (!$tx) sendError('Transacción no encontrada.', 404);
@@ -418,7 +418,7 @@ function handleCashAndReportRoutes(PDO $db, string $path, string $method): bool 
         $st = $db->prepare('SELECT * FROM dataphone_transactions WHERE tx_ref = ?'); $st->execute([$txRef]);
         if (!$st->fetch()) sendError('Referencia tx_ref no encontrada.', 404);
         $ns = in_array(strtoupper((string)($body['status'] ?? '')), ['APROBADA', 'APPROVED', 'PAID', 'SUCCESS'], true) ? 'APROBADA' : 'RECHAZADA';
-        $db->prepare("UPDATE dataphone_transactions SET status=?, approval_code=?, voucher_no=?, card_brand=?, card_last4=?, error_message=?, updated_at=datetime('now','localtime') WHERE tx_ref=?")
+        $db->prepare("UPDATE dataphone_transactions SET status=?, approval_code=?, voucher_no=?, card_brand=?, card_last4=?, error_message=?, updated_at=datetime('now','-5 hours') WHERE tx_ref=?")
             ->execute([$ns, substr((string)($body['approval_code'] ?? ''), 0, 32), substr((string)($body['voucher_no'] ?? ''), 0, 48), substr((string)($body['card_brand'] ?? ''), 0, 32), substr(preg_replace('/\D/', '', (string)($body['card_last4'] ?? '')), -4), substr((string)($body['error_message'] ?? ''), 0, 200), $txRef]);
         $st->execute([$txRef]);
         sendJson(['success' => true, 'transaction' => $st->fetch()]);

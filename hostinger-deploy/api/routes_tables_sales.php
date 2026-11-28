@@ -182,7 +182,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
         $guests = max(1, (int)($body['guests'] ?? 2));
         $cust = trim((string)($body['customer_name'] ?? ''));
         $notes = trim((string)($body['notes'] ?? ''));
-        $ins = $db->prepare("INSERT INTO table_orders (order_no, table_id, waiter_id, waiter_name, customer_name, guests, status, notes, opened_at) VALUES (?, ?, ?, ?, ?, ?, 'ABIERTA', ?, datetime('now', 'localtime'))");
+        $ins = $db->prepare("INSERT INTO table_orders (order_no, table_id, waiter_id, waiter_name, customer_name, guests, status, notes, opened_at) VALUES (?, ?, ?, ?, ?, ?, 'ABIERTA', ?, datetime('now', '-5 hours'))");
         $ins->execute([$orderNo, $tableId, $curUser['id'], $curUser['full_name'], $cust, $guests, $notes]);
         $newOrderId = (int)$db->lastInsertId();
         $db->prepare("UPDATE restaurant_tables SET status = 'OCUPADA', reservation_note = '' WHERE id = ?")->execute([$tableId]);
@@ -214,7 +214,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             if (!$order) {
                 $nextId = (int)$db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM table_orders')->fetchColumn();
                 $orderNo = 'ORD-' . (1000 + $nextId);
-                $db->prepare("INSERT INTO table_orders (order_no, table_id, waiter_id, waiter_name, customer_name, guests, status, notes, opened_at) VALUES (?, ?, ?, ?, ?, ?, 'ABIERTA', ?, datetime('now', 'localtime'))")
+                $db->prepare("INSERT INTO table_orders (order_no, table_id, waiter_id, waiter_name, customer_name, guests, status, notes, opened_at) VALUES (?, ?, ?, ?, ?, ?, 'ABIERTA', ?, datetime('now', '-5 hours'))")
                     ->execute([$orderNo, $tableId, $curUser['id'], $curUser['full_name'], trim((string)($body['customer_name'] ?? '')), max(1, (int)($body['guests'] ?? 2)), trim((string)($body['order_notes'] ?? ''))]);
                 $orderId = (int)$db->lastInsertId();
             } else {
@@ -247,7 +247,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             $addedSummary = [];
             $pFind = $db->prepare('SELECT * FROM products WHERE id = ?');
             $pDec = $db->prepare('UPDATE products SET stock_current = stock_current - ? WHERE id = ?');
-            $iIns = $db->prepare("INSERT INTO table_order_items (table_order_id, product_id, product_name, prep_station, round_no, quantity, unit_cost, unit_price, subtotal_sale, item_notes, prep_status, added_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, datetime('now', 'localtime'))");
+            $iIns = $db->prepare("INSERT INTO table_order_items (table_order_id, product_id, product_name, prep_station, round_no, quantity, unit_cost, unit_price, subtotal_sale, item_notes, prep_status, added_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, datetime('now', '-5 hours'))");
 
             foreach ($items as $it) {
                 $pid = (int)($it['product_id'] ?? 0);
@@ -322,7 +322,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
                 logAudit($db, 'ITEM_CANCELADO', 'Cocina & Barra', "Eliminó {$item['quantity']}x {$item['product_name']} ($" . number_format($cAmt, 0, ',', '.') . " COP) de {$item['table_name']} (Cuenta {$ordNo}). Motivo: {$reason}", $curUser, 'EXITOSO', 'ELIMINACION', ['order_no' => $ordNo, 'table_name' => $item['table_name'], 'amount' => $cAmt, 'reason' => $reason]);
             }
 
-            $readyClause = $newStatus === 'LISTO' ? ", ready_at = datetime('now', 'localtime')" : '';
+            $readyClause = $newStatus === 'LISTO' ? ", ready_at = datetime('now', '-5 hours')" : '';
             $db->prepare("UPDATE table_order_items SET prep_status = ?{$readyClause} WHERE id = ?")->execute([$newStatus, $itemId]);
             bumpSyncVersion($db);
             $db->commit();
@@ -397,7 +397,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
                 $sumList[] = "{$it['quantity']}x {$it['product_name']}";
             }
             $db->exec("UPDATE table_order_items SET prep_status = 'CANCELADO' WHERE table_order_id = {$ord['id']} AND prep_status != 'CANCELADO'");
-            $db->prepare("UPDATE table_orders SET status = 'CANCELADA', closed_at = datetime('now', 'localtime'), notes = ? WHERE id = ?")->execute([$reason, $ord['id']]);
+            $db->prepare("UPDATE table_orders SET status = 'CANCELADA', closed_at = datetime('now', '-5 hours'), notes = ? WHERE id = ?")->execute([$reason, $ord['id']]);
             $db->exec("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = {$tableId}");
             bumpSyncVersion($db);
             $db->commit();
@@ -422,7 +422,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
         if ($fin['remaining_subtotal'] > 0.01 || $fin['paid_amount'] <= 0) sendError('La mesa aún tiene saldo pendiente por cobrar.', 400);
         $db->exec("UPDATE table_order_items SET prep_status = CASE WHEN prep_status IN ('PENDIENTE','EN_PREPARACION','LISTO') THEN 'ENTREGADO' ELSE prep_status END, paid_quantity = quantity WHERE table_order_id = {$ord['id']} AND prep_status != 'CANCELADO'");
         $lastSaleId = $fin['payments'] ? end($fin['payments'])['id'] : $ord['sale_id'];
-        $db->prepare("UPDATE table_orders SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', 'localtime') WHERE id = ?")->execute([$lastSaleId, $ord['id']]);
+        $db->prepare("UPDATE table_orders SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', '-5 hours') WHERE id = ?")->execute([$lastSaleId, $ord['id']]);
         $db->exec("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = {$tableId}");
         bumpSyncVersion($db);
         logAudit($db, 'MESA_LIBERADA', 'Mesas', "Liberó {$tbl['name']} ({$ord['order_no']}) tras saldar pagos parciales", $curUser);
@@ -552,7 +552,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
                     cash_amount, card_amount, transfer_amount, payment_breakdown,
                     card_voucher, card_brand, card_last4, dataphone_tx_ref,
                     table_order_id, payer_label, split_type, settled_items_json
-                ) VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             $sIns->execute([
                 $ticketNo, $payAlloc['payment_method'], $totalFinal, $totalCost, $totalProfit,
@@ -566,7 +566,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             $saleId = (int)$db->lastInsertId();
 
             if ($payAlloc['dataphone_tx_ref'] !== '') {
-                $db->prepare("UPDATE dataphone_transactions SET sale_id = ?, updated_at = datetime('now', 'localtime') WHERE tx_ref = ?")->execute([$saleId, $payAlloc['dataphone_tx_ref']]);
+                $db->prepare("UPDATE dataphone_transactions SET sale_id = ?, updated_at = datetime('now', '-5 hours') WHERE tx_ref = ?")->execute([$saleId, $payAlloc['dataphone_tx_ref']]);
             }
             $siIns = $db->prepare('INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_cost, unit_price, subtotal_sale, subtotal_cost, subtotal_profit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
             foreach ($saleItemsData as $sit) {
@@ -582,7 +582,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
 
             if ($closesTable) {
                 $db->exec("UPDATE table_order_items SET paid_quantity = quantity, prep_status = CASE WHEN prep_status IN ('PENDIENTE','EN_PREPARACION','LISTO') THEN 'ENTREGADO' ELSE prep_status END WHERE table_order_id = {$ord['id']} AND prep_status != 'CANCELADO'");
-                $db->prepare("UPDATE table_orders SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', 'localtime'), paid_amount = ?, unallocated_paid_amount = ?, paid_cost = ? WHERE id = ?")
+                $db->prepare("UPDATE table_orders SET status = 'COBRADA', sale_id = ?, closed_at = datetime('now', '-5 hours'), paid_amount = ?, unallocated_paid_amount = ?, paid_cost = ? WHERE id = ?")
                     ->execute([$saleId, $newPaidAmt, $newUnalloc, $newPaidCost, $ord['id']]);
                 $db->exec("UPDATE restaurant_tables SET status = 'LIBRE', reservation_note = '' WHERE id = {$tableId}");
             } else {
@@ -703,11 +703,11 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             $crId = $cr ? (int)$cr['id'] : null;
             $payAlloc = resolvePaymentAllocation($db, $body, $totalFinal);
 
-            $ins = $db->prepare("INSERT INTO sales (ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct, tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id, table_name, waiter_name, order_type, tip_amount, discount_amount, cash_amount, card_amount, transfer_amount, payment_breakdown, card_voucher, card_brand, card_last4, dataphone_tx_ref) VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $ins = $db->prepare("INSERT INTO sales (ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct, tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id, table_name, waiter_name, order_type, tip_amount, discount_amount, cash_amount, card_amount, transfer_amount, payment_breakdown, card_voucher, card_brand, card_last4, dataphone_tx_ref) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $ins->execute([$ticketNo, $payAlloc['payment_method'], $totalFinal, $totalCost, $totalProfit, (string)($body['notes'] ?? ''), (string)($body['customer_email'] ?? ''), (string)($body['customer_phone'] ?? ''), $subtotalSale, $taxIva, $applyIva ? $ivaPct : 0.0, $taxImpo, $applyImpo ? $impoPct : 0.0, $seller, $crId, $orderType, $tipAmt, $discAmt, $payAlloc['cash_amount'], $payAlloc['card_amount'], $payAlloc['transfer_amount'], $payAlloc['payment_breakdown'], $payAlloc['card_voucher'], $payAlloc['card_brand'], $payAlloc['card_last4'], $payAlloc['dataphone_tx_ref']]);
             $saleId = (int)$db->lastInsertId();
             if ($payAlloc['dataphone_tx_ref'] !== '') {
-                $db->prepare("UPDATE dataphone_transactions SET sale_id = ?, updated_at = datetime('now', 'localtime') WHERE tx_ref = ?")->execute([$saleId, $payAlloc['dataphone_tx_ref']]);
+                $db->prepare("UPDATE dataphone_transactions SET sale_id = ?, updated_at = datetime('now', '-5 hours') WHERE tx_ref = ?")->execute([$saleId, $payAlloc['dataphone_tx_ref']]);
             }
             $siIns = $db->prepare('INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_cost, unit_price, subtotal_sale, subtotal_cost, subtotal_profit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
             foreach ($saleItemsData as $sit) {
@@ -816,7 +816,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
                 }
             }
             $activeCr = $db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetch();
-            $db->prepare("UPDATE sales SET status = 'Devuelta', refund_date = datetime('now', 'localtime'), refund_reason = ?, refund_cash_register_id = ? WHERE id = ?")
+            $db->prepare("UPDATE sales SET status = 'Devuelta', refund_date = datetime('now', '-5 hours'), refund_reason = ?, refund_cash_register_id = ? WHERE id = ?")
                 ->execute([$reason, $activeCr ? $activeCr['id'] : null, $saleId]);
             bumpSyncVersion($db);
             $db->commit();

@@ -46,7 +46,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         $curUser = getCurrentUser($db, 'superadmin');
         $body = getJsonBody();
         $current = getBusinessSettings($db);
-        $st = $db->prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', 'localtime')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', 'localtime')");
+        $st = $db->prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', '-5 hours')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', '-5 hours')");
 
         if (array_key_exists('business_name', $body) && $body['business_name'] !== null) {
             $name = mb_substr(trim((string)$body['business_name']), 0, 80, 'UTF-8');
@@ -148,9 +148,9 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
             logAudit($db, 'LOGIN_BLOQUEADO', 'Seguridad', "Intento bloqueado para cuenta desactivada '{$username}'", null, 'BLOQUEADO');
             sendError('El usuario se encuentra inactivo', 403);
         }
-        $db->exec("DELETE FROM sessions WHERE created_at < datetime('now', 'localtime', '-24 hours')");
+        $db->exec("DELETE FROM sessions WHERE created_at < datetime('now', '-29 hours')");
         $token = bin2hex(random_bytes(24));
-        $db->prepare("INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, datetime('now', 'localtime'))")->execute([$token, $user['id']]);
+        $db->prepare("INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, datetime('now', '-5 hours'))")->execute([$token, $user['id']]);
         logAudit($db, 'LOGIN_EXITOSO', 'Seguridad', "Inicio de sesión exitoso ({$user['role']})", $user);
         sendJson(['success' => true, 'token' => $token, 'user' => ['id' => (int)$user['id'], 'username' => $user['username'], 'full_name' => $user['full_name'], 'role' => $user['role']]]);
     }
@@ -540,7 +540,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         $prod = $db->query("SELECT * FROM products WHERE id = {$pid}")->fetch();
         if (!$prod) sendError('Producto no encontrado', 404);
         $inv = trim((string)($body['invoice_no'] ?? '')) ?: ('FAC-' . date('mdHi'));
-        $db->prepare("INSERT INTO purchases (invoice_no, purchase_date, supplier, product_id, product_name, quantity, unit_cost, total_cost, payment_method, payment_status) VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?)")
+        $db->prepare("INSERT INTO purchases (invoice_no, purchase_date, supplier, product_id, product_name, quantity, unit_cost, total_cost, payment_method, payment_status) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, ?, ?, ?)")
             ->execute([$inv, $sup, $pid, $prod['name'], $qty, $cost, $qty * $cost, (string)($body['payment_method'] ?? 'Transferencia'), (string)($body['payment_status'] ?? 'Pagado')]);
         $db->prepare('UPDATE products SET stock_current = stock_current + ?, cost_price = ? WHERE id = ?')->execute([$qty, $cost, $pid]);
         bumpSyncVersion($db);
@@ -565,7 +565,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         $concept = trim((string)($body['concept'] ?? '')); $amt = (float)($body['amount'] ?? 0);
         if ($amt <= 0 || $concept === '') sendError('Concepto obligatorio y monto mayor a 0.', 400);
         $cat = trim((string)($body['category'] ?? 'Otros'));
-        $db->prepare("INSERT INTO expenses (expense_date, category, concept, amount, payment_method, recipient) VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?)")
+        $db->prepare("INSERT INTO expenses (expense_date, category, concept, amount, payment_method, recipient) VALUES (datetime('now', '-5 hours'), ?, ?, ?, ?, ?)")
             ->execute([$cat, $concept, $amt, (string)($body['payment_method'] ?? 'Efectivo'), trim((string)($body['recipient'] ?? ''))]);
         $id = (int)$db->lastInsertId();
         logAudit($db, 'GASTO_REGISTRADO', 'Gastos', "{$cat}: {$concept} por $" . number_format($amt, 0, ',', '.') . ' COP', $curUser);

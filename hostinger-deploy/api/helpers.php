@@ -38,7 +38,7 @@ function csvSafeCell($value): string {
 }
 
 function bumpSyncVersion(PDO $db): void {
-    $db->exec("UPDATE sync_meta SET version = version + 1, updated_at = datetime('now', 'localtime') WHERE key = 'global'");
+    $db->exec("UPDATE sync_meta SET version = version + 1, updated_at = datetime('now', '-5 hours') WHERE key = 'global'");
 }
 
 function calcElapsedMinutes(?string $ts): int {
@@ -83,7 +83,7 @@ function logAudit(
             INSERT INTO audit_logs (
                 timestamp, user_id, username, user_fullname, user_role,
                 action, module, details, ip_address, status, event_type, metadata_json
-            ) VALUES (datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (datetime('now', '-5 hours'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->execute([
             $user['id'] ?? null,
@@ -128,7 +128,7 @@ function getCurrentUser(PDO $db, ?string $requiredRole = null, ?array $allowedRo
         FROM sessions s
         JOIN users u ON s.user_id = u.id
         WHERE s.token = ?
-          AND s.created_at >= datetime('now', 'localtime', '-24 hours')
+          AND s.created_at >= datetime('now', '-29 hours')
     ");
     $stmt->execute([$token]);
     $user = $stmt->fetch();
@@ -155,7 +155,7 @@ function getOptionalUser(PDO $db): ?array {
             FROM sessions s
             JOIN users u ON s.user_id = u.id
             WHERE s.token = ?
-              AND s.created_at >= datetime('now', 'localtime', '-24 hours')
+              AND s.created_at >= datetime('now', '-29 hours')
         ");
         $stmt->execute([$token]);
         $user = $stmt->fetch();

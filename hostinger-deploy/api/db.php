@@ -338,7 +338,7 @@ function ensurePosSchemaAndSeed(PDO $db): void {
         );
     ");
 
-    $db->exec("INSERT OR IGNORE INTO sync_meta (key, version, updated_at) VALUES ('global', 1, datetime('now', 'localtime'));");
+    $db->exec("INSERT OR IGNORE INTO sync_meta (key, version, updated_at) VALUES ('global', 1, datetime('now', '-5 hours'));");
     seedDefaultPosSettings($db, false);
     seedInitialCatalogAndData($db);
     ensureProtectedSupportUser($db);
@@ -380,8 +380,8 @@ function seedDefaultPosSettings(PDO $db, bool $overwrite = false): void {
         'dataphone_auto_send' => '1',
     ];
     $sql = $overwrite
-        ? "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', 'localtime')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', 'localtime')"
-        : "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', 'localtime'))";
+        ? "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', '-5 hours')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', '-5 hours')"
+        : "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now', '-5 hours'))";
     $setStmt = $db->prepare($sql);
     foreach ($defaultSettings as $k => $v) {
         $setStmt->execute([$k, $v]);
@@ -522,14 +522,14 @@ function seedInitialCatalogAndData(PDO $db): void {
     if ($crCount === 0) {
         $db->exec("
             INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes)
-            VALUES (datetime('now', 'localtime', '-3 hours'), 'Carlos Mendoza (Caja)', 250000, 'ABIERTA', 'Turno inicial operativo');
+            VALUES (datetime('now', '-8 hours'), 'Carlos Mendoza (Caja)', 250000, 'ABIERTA', 'Turno inicial operativo');
         ");
         $crId = (int)$db->lastInsertId();
 
         $db->exec("
             INSERT INTO audit_logs (timestamp, user_id, username, user_fullname, user_role, action, module, details, ip_address, status, event_type, metadata_json)
             VALUES
-            (datetime('now', 'localtime', '-3 hours'), 2, 'cajero', 'Carlos Mendoza (Caja)', 'vendedor', 'APERTURA_CAJA', 'Caja', 'Apertura Turno #{$crId} por Carlos Mendoza (Caja) • Base inicial: $250,000 COP', '127.0.0.1', 'EXITOSO', 'APERTURA', '{\"register_id\":{$crId},\"initial_cash\":250000}');
+            (datetime('now', '-8 hours'), 2, 'cajero', 'Carlos Mendoza (Caja)', 'vendedor', 'APERTURA_CAJA', 'Caja', 'Apertura Turno #{$crId} por Carlos Mendoza (Caja) • Base inicial: $250,000 COP', '127.0.0.1', 'EXITOSO', 'APERTURA', '{\"register_id\":{$crId},\"initial_cash\":250000}');
         ");
     }
 }

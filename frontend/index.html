@@ -2716,6 +2716,19 @@
         .replace(/'/g, '&#39;');
     }
 
+    function getColombiaDateStr(d = new Date()) {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Bogota',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(d);
+      } catch {
+        return new Date(d.getTime() - 5 * 3600000).toISOString().slice(0, 10);
+      }
+    }
+
     function formatCOP(val) {
       const n = Math.round(Number(val) || 0);
       return '$' + n.toLocaleString('es-CO');
@@ -7357,7 +7370,7 @@
       const customBox = document.getElementById('waiters-custom-dates');
       if (customBox) customBox.classList.toggle('hidden', preset !== 'custom');
       if (preset === 'custom') {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getColombiaDateStr();
         const df = document.getElementById('waiter-date-from');
         const dt = document.getElementById('waiter-date-to');
         if (df && !df.value) df.value = today.slice(0, 8) + '01';
@@ -7580,7 +7593,8 @@
         const blob = await res.blob();
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `PlayaPaisa_Meseros_Propinas_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        const brandSlug = (currentBusinessProfile.business_name || 'SimplePOS').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'SimplePOS';
+        a.download = `${brandSlug}_Meseros_Propinas_${getColombiaDateStr()}.xlsx`;
         a.click();
         showToast('Reporte de meseros y propinas descargado', 'success');
       } catch (err) {
@@ -7802,7 +7816,7 @@
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         const brandSlug = (currentBusinessProfile.business_name || 'SimplePOS').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'SimplePOS';
-        a.download = `${brandSlug}_Reporte_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        a.download = `${brandSlug}_Reporte_${getColombiaDateStr()}.xlsx`;
         a.click();
         showToast('Excel descargado', 'success');
       } catch (err) { showToast(err.message, 'error'); }

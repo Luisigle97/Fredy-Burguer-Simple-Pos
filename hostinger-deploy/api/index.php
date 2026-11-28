@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('America/Bogota');
 define('POS_API_ENTRY', true);
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
