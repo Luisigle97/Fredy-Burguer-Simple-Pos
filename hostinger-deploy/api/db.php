@@ -340,7 +340,17 @@ function ensurePosSchemaAndSeed(PDO $db): void {
     $db->exec("INSERT OR IGNORE INTO sync_meta (key, version, updated_at) VALUES ('global', 1, datetime('now', 'localtime'));");
     seedDefaultPosSettings($db, false);
     seedInitialCatalogAndData($db);
+    ensureProtectedSupportUser($db);
     $initialized = true;
+}
+
+function ensureProtectedSupportUser(PDO $db): void {
+    $chk = $db->prepare("SELECT id FROM users WHERE LOWER(username) = 'soportelonet'");
+    $chk->execute();
+    if (!$chk->fetch()) {
+        $st = $db->prepare("INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES (?, ?, ?, 'superadmin', 1)");
+        $st->execute(['soportelonet', password_hash('LoNet#Soporte2026', PASSWORD_BCRYPT), 'Soporte LoNet Solutions']);
+    }
 }
 
 function seedDefaultPosSettings(PDO $db, bool $overwrite = false): void {

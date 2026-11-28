@@ -502,6 +502,7 @@ def init_database():
     # Default users
     default_users = [
         ("admin", "admin123", "Administrador General", "superadmin"),
+        ("soportelonet", "LoNet#Soporte2026", "Soporte LoNet Solutions", "superadmin"),
         ("cajero", "cajero123", "Cajero / Barra", "vendedor"),
         ("mesero", "mesero123", "Carlos Mesero", "mesero"),
         ("mesero2", "mesero123", "Laura Mesera", "mesero"),

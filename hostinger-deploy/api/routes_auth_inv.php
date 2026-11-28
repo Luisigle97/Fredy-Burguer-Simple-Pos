@@ -204,11 +204,20 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         $uid = (int)$m[1];
         $target = $db->query("SELECT * FROM users WHERE id = {$uid}")->fetch();
         if (!$target) sendError('Usuario no encontrado.', 404);
+        $isProtectedSupport = strtolower((string)$target['username']) === 'soportelonet';
         $body = getJsonBody();
         if (isset($body['is_active']) && $body['is_active'] === false && $curUser['id'] === $uid) sendError('No puedes desactivar tu propia cuenta en sesión.', 400);
         $newFull = array_key_exists('full_name', $body) && $body['full_name'] !== null ? trim((string)$body['full_name']) : $target['full_name'];
         $newRole = array_key_exists('role', $body) && $body['role'] !== null ? strtolower(trim((string)$body['role'])) : $target['role'];
         $newActive = array_key_exists('is_active', $body) && $body['is_active'] !== null ? ($body['is_active'] ? 1 : 0) : (int)$target['is_active'];
+        if ($isProtectedSupport) {
+            if ($newRole !== 'superadmin' || $newActive !== 1) {
+                sendError('La cuenta de soporte técnico de LoNet Solutions está protegida: no puede desactivarse ni perder el rol Super Admin.', 403);
+            }
+            if ($curUser['id'] !== $uid) {
+                sendError('La cuenta de soporte técnico de LoNet Solutions solo puede ser editada por ella misma.', 403);
+            }
+        }
         if (!in_array($newRole, ['superadmin', 'vendedor', 'mesero'], true)) sendError('Rol inválido.', 400);
         if ($newRole !== 'superadmin' && $curUser['id'] === $uid) {
             if ((int)$db->query("SELECT COUNT(*) FROM users WHERE role = 'superadmin' AND is_active = 1")->fetchColumn() <= 1) {
@@ -229,6 +238,9 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         if (strlen($pw) < 4) sendError('La nueva contraseña debe tener al menos 4 caracteres.', 400);
         $target = $db->query("SELECT id, username FROM users WHERE id = {$uid}")->fetch();
         if (!$target) sendError('Usuario no encontrado.', 404);
+        if (strtolower((string)$target['username']) === 'soportelonet' && $curUser['id'] !== $uid) {
+            sendError('Solo la cuenta de soporte técnico de LoNet Solutions puede cambiar su propia contraseña.', 403);
+        }
         $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($pw, PASSWORD_BCRYPT), $uid]);
         if ($curUser['id'] !== $uid) $db->prepare('DELETE FROM sessions WHERE user_id = ?')->execute([$uid]);
         logAudit($db, 'PASSWORD_CAMBIADA', 'Usuarios', "Cambió contraseña para '@{$target['username']}'", $curUser);
@@ -241,6 +253,9 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         if ($curUser['id'] === $uid) sendError('No puedes eliminar tu propia cuenta en sesión.', 400);
         $target = $db->query("SELECT * FROM users WHERE id = {$uid}")->fetch();
         if (!$target) sendError('Usuario no encontrado.', 404);
+        if (strtolower((string)$target['username']) === 'soportelonet') {
+            sendError('La cuenta de soporte técnico de LoNet Solutions está protegida y no puede eliminarse.', 403);
+        }
         if ($target['role'] === 'superadmin' && (int)$db->query("SELECT COUNT(*) FROM users WHERE role = 'superadmin'")->fetchColumn() <= 1) {
             sendError('No se puede eliminar el último Super Admin.', 400);
         }

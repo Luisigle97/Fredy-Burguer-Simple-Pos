@@ -6969,19 +6969,26 @@
     let cachedUsers = [];
     async function loadUsers() {
       cachedUsers = await apiFetch('/users');
-      document.getElementById('users-body').innerHTML = cachedUsers.map(u => `
+      document.getElementById('users-body').innerHTML = cachedUsers.map(u => {
+        const isProtectedSupport = String(u.username || '').toLowerCase() === 'soportelonet';
+        const isSelf = u.id === currentUser.id;
+        return `
         <tr>
-          <td class="p-3 font-mono font-bold text-cyan-400">${escapeHtml(u.username)}</td>
+          <td class="p-3 font-mono font-bold text-cyan-400">
+            ${escapeHtml(u.username)}
+            ${isProtectedSupport ? '<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">??? Soporte Protegido</span>' : ''}
+          </td>
           <td class="p-3 font-bold">${escapeHtml(u.full_name)}</td>
           <td class="p-3">${escapeHtml(u.role)}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${u.is_active ? 'Activo' : 'Inactivo'}</span></td>
           <td class="p-3 text-right space-x-1">
-            <button onclick="openUserModal(${u.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Editar</button>
-            <button onclick="changeUserPasswordPrompt(${u.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Clave</button>
-            ${u.id !== currentUser.id ? `<button onclick="deleteUser(${u.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Eliminar</button>` : ''}
+            ${(!isProtectedSupport || isSelf) ? `<button onclick="openUserModal(${u.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Editar</button>` : ''}
+            ${(!isProtectedSupport || isSelf) ? `<button onclick="changeUserPasswordPrompt(${u.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Clave</button>` : ''}
+            ${(!isSelf && !isProtectedSupport) ? `<button onclick="deleteUser(${u.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Eliminar</button>` : ''}
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openUserModal(userId = null) {

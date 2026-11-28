@@ -1035,6 +1035,9 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
     if not target_user:
         conn.close()
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    if (target_user["username"] or "").lower() == "soportelonet" and cur_user["id"] != user_id:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Solo la cuenta de soporte técnico de LoNet Solutions puede cambiar su propia contraseña.")
 
     if req.is_active is False and cur_user["id"] == user_id:
         conn.close()
@@ -1049,6 +1052,14 @@ def update_user(user_id: int, req: UserUpdate, request: Request):
     new_full_name = req.full_name.strip() if req.full_name is not None else target_user["full_name"]
     new_role = req.role.strip().lower() if req.role is not None else target_user["role"]
     new_is_active = int(req.is_active) if req.is_active is not None else target_user["is_active"]
+
+    if (target_user["username"] or "").lower() == "soportelonet":
+        if new_role != "superadmin" or new_is_active != 1:
+            conn.close()
+            raise HTTPException(status_code=403, detail="La cuenta de soporte técnico de LoNet Solutions está protegida: no puede desactivarse ni perder el rol Super Admin.")
+        if cur_user["id"] != user_id:
+            conn.close()
+            raise HTTPException(status_code=403, detail="La cuenta de soporte técnico de LoNet Solutions solo puede ser editada por ella misma.")
 
     if new_role not in ["superadmin", "vendedor", "mesero"]:
         conn.close()
@@ -1087,6 +1098,9 @@ def change_user_password(user_id: int, req: ChangePasswordRequest, request: Requ
     if not target_user:
         conn.close()
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    if (target_user["username"] or "").lower() == "soportelonet" and cur_user["id"] != user_id:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Solo la cuenta de soporte técnico de LoNet Solutions puede cambiar su propia contraseña.")
 
     pw_hash = hash_password(new_password)
     cursor.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, user_id))
@@ -1113,8 +1127,14 @@ def delete_user(user_id: int, request: Request):
     if not target_user:
         conn.close()
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    if (target_user["username"] or "").lower() == "soportelonet" and cur_user["id"] != user_id:
+        conn.close()
+        raise HTTPException(status_code=403, detail="Solo la cuenta de soporte técnico de LoNet Solutions puede cambiar su propia contraseña.")
 
     if target_user["role"] == "superadmin":
+        if (target_user["username"] or "").lower() == "soportelonet":
+            conn.close()
+            raise HTTPException(status_code=403, detail="La cuenta de soporte técnico de LoNet Solutions está protegida y no puede eliminarse.")
         cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'superadmin'")
         if cursor.fetchone()["count"] <= 1:
             conn.close()
