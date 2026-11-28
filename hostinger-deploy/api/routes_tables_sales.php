@@ -4,6 +4,94 @@ if (!defined('POS_API_ENTRY')) {
     exit;
 }
 
+
+function extractBillingPayload(array $body): array {
+    $type = strtolower(trim((string)($body['billing_type'] ?? 'consumidor')));
+    if (!in_array($type, ['consumidor', 'natural', 'juridica'], true)) {
+        $type = 'consumidor';
+    }
+    $name = mb_substr(trim((string)($body['billing_name'] ?? '')), 0, 140, 'UTF-8');
+    $doc = mb_substr(trim((string)($body['billing_doc'] ?? '')), 0, 40, 'UTF-8');
+    $addr = mb_substr(trim((string)($body['billing_address'] ?? '')), 0, 180, 'UTF-8');
+    $email = trim((string)($body['customer_email'] ?? ''));
+    if ($type !== 'consumidor') {
+        if ($name === '') {
+            sendError('Ingresa el nombre o razón social para la factura.', 400);
+        }
+        if ($doc === '') {
+            sendError('Ingresa el NIT o cédula para la factura.', 400);
+        }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            sendError('El correo electrónico para la factura no es válido.', 400);
+        }
+    }
+    return [
+        'billing_type' => $type,
+        'billing_name' => $name,
+        'billing_doc' => $doc,
+        'billing_address' => $addr,
+        'customer_email' => $email,
+    ];
+}
+
+function sendInvoiceEmailHtml(PDO $db, int $saleId, string $toEmail): bool {
+    if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) return false;
+    $sale = $db->query("SELECT * FROM sales WHERE id = {$saleId}")->fetch();
+    if (!$sale) return false;
+    $items = $db->query("SELECT * FROM sale_items WHERE sale_id = {$saleId} ORDER BY id ASC")->fetchAll();
+    $biz = getBusinessSettings($db);
+    $bizName = htmlspecialchars($biz['business_name'] ?? 'Fredy Burguer', ENT_QUOTES, 'UTF-8');
+    $ticketNo = htmlspecialchars((string)$sale['ticket_no'], ENT_QUOTES, 'UTF-8');
+    $saleDate = htmlspecialchars((string)$sale['sale_date'], ENT_QUOTES, 'UTF-8');
+
+    $billingHtml = '';
+    if (!empty($sale['billing_name']) || !empty($sale['billing_doc'])) {
+        $bTypeLbl = ($sale['billing_type'] ?? '') === 'juridica' ? 'Persona Jurídica / Empresa' : 'Persona Natural';
+        $billingHtml = '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:12px 0;font-size:12px;">'
+            . '<strong>FACTURADO A (' . htmlspecialchars($bTypeLbl, ENT_QUOTES, 'UTF-8') . '):</strong><br>'
+            . (!empty($sale['billing_name']) ? 'Razón Social / Nombre: <strong>' . htmlspecialchars((string)$sale['billing_name'], ENT_QUOTES, 'UTF-8') . '</strong><br>' : '')
+            . (!empty($sale['billing_doc']) ? 'NIT / C.C.: <strong>' . htmlspecialchars((string)$sale['billing_doc'], ENT_QUOTES, 'UTF-8') . '</strong><br>' : '')
+            . (!empty($sale['billing_address']) ? 'Dirección: ' . htmlspecialchars((string)$sale['billing_address'], ENT_QUOTES, 'UTF-8') . '<br>' : '')
+            . (!empty($sale['customer_phone']) ? 'Teléfono: ' . htmlspecialchars((string)$sale['customer_phone'], ENT_QUOTES, 'UTF-8') . '<br>' : '')
+            . '</div>';
+    }
+
+    $rowsHtml = '';
+    foreach ($items as $it) {
+        $rowsHtml .= '<tr>'
+            . '<td style="padding:6px 4px;border-bottom:1px solid #e2e8f0;">' . (int)$it['quantity'] . 'x ' . htmlspecialchars((string)$it['product_name'], ENT_QUOTES, 'UTF-8') . '</td>'
+            . '<td style="padding:6px 4px;border-bottom:1px solid #e2e8f0;text-align:right;font-family:monospace;">$' . number_format((float)$it['subtotal_sale'], 0, ',', '.') . '</td>'
+            . '</tr>';
+    }
+
+    $totFmt = '$' . number_format((float)$sale['total_sale'], 0, ',', '.');
+    $subFmt = '$' . number_format((float)($sale['subtotal'] ?: $sale['total_sale']), 0, ',', '.');
+    $html = '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f1f5f9;padding:20px;color:#0f172a;">'
+        . '<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:20px;border:1px solid #e2e8f0;">'
+        . '<h2 style="margin:0;text-align:center;color:#ea580c;">' . $bizName . '</h2>'
+        . '<p style="margin:4px 0 10px;text-align:center;font-size:12px;color:#64748b;">Factura / Ticket #' . $ticketNo . ' &bull; ' . $saleDate . '</p>'
+        . $billingHtml
+        . '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">' . $rowsHtml . '</table>'
+        . '<div style="margin-top:12px;font-size:13px;">'
+        . '<div style="display:flex;justify-content:space-between;"><span>Subtotal:</span><strong>' . $subFmt . '</strong></div>'
+        . '<div style="display:flex;justify-content:space-between;font-size:16px;margin-top:6px;padding-top:6px;border-top:2px solid #0f172a;"><strong>TOTAL PAGADO:</strong><strong>' . $totFmt . ' COP</strong></div>'
+        . '<p style="font-size:12px;color:#475569;margin-top:6px;">Método de pago: ' . htmlspecialchars((string)$sale['payment_method'], ENT_QUOTES, 'UTF-8') . '</p>'
+        . '</div>'
+        . '<p style="text-align:center;font-size:11px;color:#64748b;margin-top:16px;">' . htmlspecialchars((string)($biz['business_footer'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p>'
+        . '</div></body></html>';
+
+    $host = preg_replace('/[^a-zA-Z0-9.-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'fredyburguer.local'));
+    if ($host === '') $host = 'fredyburguer.local';
+    $subject = '=?UTF-8?B?' . base64_encode("Factura #{$sale['ticket_no']} - " . ($biz['business_name'] ?? 'Fredy Burguer')) . '?=';
+    $headers = "MIME-Version: 1.0
+"
+        . "Content-type: text/html; charset=UTF-8
+"
+        . "From: {$bizName} <no-reply@{$host}>
+";
+    return @mail($toEmail, $subject, $html, $headers);
+}
+
 function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool {
     if ($path === '/tables' && $method === 'GET') {
         getCurrentUser($db);
@@ -556,20 +644,23 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             if (trim((string)($body['notes'] ?? '')) !== '') $notesParts[] = trim((string)($body['notes']));
             $notesFinal = implode(' | ', $notesParts);
 
+            $billing = extractBillingPayload($body);
             $sIns = $db->prepare("
                 INSERT INTO sales (
                     ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit,
-                    notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct,
+                    notes, status, customer_email, customer_phone, billing_type, billing_name, billing_doc, billing_address,
+                    subtotal, tax_iva, tax_iva_pct,
                     tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id,
                     table_id, table_name, waiter_name, order_type, tip_amount, discount_amount,
                     cash_amount, card_amount, transfer_amount, payment_breakdown,
                     card_voucher, card_brand, card_last4, dataphone_tx_ref,
                     table_order_id, payer_label, split_type, settled_items_json
-                ) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Mesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             $sIns->execute([
                 $ticketNo, $payAlloc['payment_method'], $totalFinal, $totalCost, $totalProfit,
-                $notesFinal, (string)($body['customer_email'] ?? ''), (string)($body['customer_phone'] ?? ''),
+                $notesFinal, $billing['customer_email'], (string)($body['customer_phone'] ?? ''),
+                $billing['billing_type'], $billing['billing_name'], $billing['billing_doc'], $billing['billing_address'],
                 $subtotalSale, $taxIva, $applyIva ? $ivaPct : 0.0, $taxImpo, $applyImpo ? $impoPct : 0.0,
                 $sellerName, $crId, $tbl['id'], $tbl['name'], $waiterName, $tipAmt, $discAmt,
                 $payAlloc['cash_amount'], $payAlloc['card_amount'], $payAlloc['transfer_amount'], $payAlloc['payment_breakdown'],
@@ -623,7 +714,9 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
                 'sale_date' => date('Y-m-d H:i:s'), 'payment_method' => $payAlloc['payment_method'], 'cash_amount' => $payAlloc['cash_amount'],
                 'card_amount' => $payAlloc['card_amount'], 'transfer_amount' => $payAlloc['transfer_amount'], 'payment_breakdown' => $payAlloc['breakdown_list'],
                 'card_voucher' => $payAlloc['card_voucher'], 'card_brand' => $payAlloc['card_brand'], 'card_last4' => $payAlloc['card_last4'],
-                'dataphone_tx_ref' => $payAlloc['dataphone_tx_ref'], 'customer_email' => (string)($body['customer_email'] ?? ''), 'customer_phone' => (string)($body['customer_phone'] ?? ''),
+                'dataphone_tx_ref' => $payAlloc['dataphone_tx_ref'], 'customer_email' => $billing['customer_email'], 'customer_phone' => (string)($body['customer_phone'] ?? ''),
+                'billing_type' => $billing['billing_type'], 'billing_name' => $billing['billing_name'], 'billing_doc' => $billing['billing_doc'], 'billing_address' => $billing['billing_address'],
+                'email_sent' => ($billing['customer_email'] !== '' ? sendInvoiceEmailHtml($db, $saleId, $billing['customer_email']) : false),
                 'message' => $closesTable ? "¡{$tbl['name']} cobrada y liberada! Ticket #{$ticketNo}" : "Pago individual #{$ticketNo} registrado. Saldo en {$tbl['name']}: $" . number_format($remAfter, 0, ',', '.')
             ]);
         } catch (Throwable $e) {
@@ -716,8 +809,9 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             $crId = $cr ? (int)$cr['id'] : null;
             $payAlloc = resolvePaymentAllocation($db, $body, $totalFinal);
 
-            $ins = $db->prepare("INSERT INTO sales (ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, notes, status, customer_email, customer_phone, subtotal, tax_iva, tax_iva_pct, tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id, table_name, waiter_name, order_type, tip_amount, discount_amount, cash_amount, card_amount, transfer_amount, payment_breakdown, card_voucher, card_brand, card_last4, dataphone_tx_ref) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $ins->execute([$ticketNo, $payAlloc['payment_method'], $totalFinal, $totalCost, $totalProfit, (string)($body['notes'] ?? ''), (string)($body['customer_email'] ?? ''), (string)($body['customer_phone'] ?? ''), $subtotalSale, $taxIva, $applyIva ? $ivaPct : 0.0, $taxImpo, $applyImpo ? $impoPct : 0.0, $seller, $crId, $orderType, $tipAmt, $discAmt, $payAlloc['cash_amount'], $payAlloc['card_amount'], $payAlloc['transfer_amount'], $payAlloc['payment_breakdown'], $payAlloc['card_voucher'], $payAlloc['card_brand'], $payAlloc['card_last4'], $payAlloc['dataphone_tx_ref']]);
+            $billing = extractBillingPayload($body);
+            $ins = $db->prepare("INSERT INTO sales (ticket_no, sale_date, payment_method, total_sale, total_cost, total_profit, notes, status, customer_email, customer_phone, billing_type, billing_name, billing_doc, billing_address, subtotal, tax_iva, tax_iva_pct, tax_impoconsumo, tax_impoconsumo_pct, seller_name, cash_register_id, table_name, waiter_name, order_type, tip_amount, discount_amount, cash_amount, card_amount, transfer_amount, payment_breakdown, card_voucher, card_brand, card_last4, dataphone_tx_ref) VALUES (?, datetime('now', '-5 hours'), ?, ?, ?, ?, ?, 'Completada', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $ins->execute([$ticketNo, $payAlloc['payment_method'], $totalFinal, $totalCost, $totalProfit, (string)($body['notes'] ?? ''), $billing['customer_email'], (string)($body['customer_phone'] ?? ''), $billing['billing_type'], $billing['billing_name'], $billing['billing_doc'], $billing['billing_address'], $subtotalSale, $taxIva, $applyIva ? $ivaPct : 0.0, $taxImpo, $applyImpo ? $impoPct : 0.0, $seller, $crId, $orderType, $tipAmt, $discAmt, $payAlloc['cash_amount'], $payAlloc['card_amount'], $payAlloc['transfer_amount'], $payAlloc['payment_breakdown'], $payAlloc['card_voucher'], $payAlloc['card_brand'], $payAlloc['card_last4'], $payAlloc['dataphone_tx_ref']]);
             $saleId = (int)$db->lastInsertId();
             if ($payAlloc['dataphone_tx_ref'] !== '') {
                 $db->prepare("UPDATE dataphone_transactions SET sale_id = ?, updated_at = datetime('now', '-5 hours') WHERE tx_ref = ?")->execute([$saleId, $payAlloc['dataphone_tx_ref']]);
@@ -729,7 +823,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             bumpSyncVersion($db);
             $db->commit();
             logAudit($db, 'VENTA_REGISTRADA', 'Ventas', "Venta #{$ticketNo} ({$orderType}) por $" . number_format($totalFinal, 0, ',', '.') . " COP ({$payAlloc['payment_method']})", $curUser, 'EXITOSO', 'VENTA', ['sale_id' => $saleId, 'ticket_no' => $ticketNo, 'order_type' => $orderType, 'amount' => $totalFinal]);
-            sendJson(['success' => true, 'sale_id' => $saleId, 'ticket_no' => $ticketNo, 'table_name' => '', 'waiter_name' => '', 'order_type' => $orderType, 'subtotal' => $subtotalSale, 'discount_amount' => $discAmt, 'tip_amount' => $tipAmt, 'tax_iva' => $taxIva, 'tax_iva_pct' => $applyIva ? $ivaPct : 0.0, 'tax_impoconsumo' => $taxImpo, 'tax_impoconsumo_pct' => $applyImpo ? $impoPct : 0.0, 'total_sale' => $totalFinal, 'total_profit' => $totalProfit, 'seller_name' => $seller, 'items_count' => count($saleItemsData), 'items' => $saleItemsData, 'sale_date' => date('Y-m-d H:i:s'), 'payment_method' => $payAlloc['payment_method'], 'cash_amount' => $payAlloc['cash_amount'], 'card_amount' => $payAlloc['card_amount'], 'transfer_amount' => $payAlloc['transfer_amount'], 'payment_breakdown' => $payAlloc['breakdown_list'], 'card_voucher' => $payAlloc['card_voucher'], 'card_brand' => $payAlloc['card_brand'], 'card_last4' => $payAlloc['card_last4'], 'dataphone_tx_ref' => $payAlloc['dataphone_tx_ref'], 'customer_email' => (string)($body['customer_email'] ?? ''), 'customer_phone' => (string)($body['customer_phone'] ?? ''), 'message' => "¡Venta registrada con éxito! Ticket #{$ticketNo}"]);
+            sendJson(['success' => true, 'sale_id' => $saleId, 'ticket_no' => $ticketNo, 'table_name' => '', 'waiter_name' => '', 'order_type' => $orderType, 'subtotal' => $subtotalSale, 'discount_amount' => $discAmt, 'tip_amount' => $tipAmt, 'tax_iva' => $taxIva, 'tax_iva_pct' => $applyIva ? $ivaPct : 0.0, 'tax_impoconsumo' => $taxImpo, 'tax_impoconsumo_pct' => $applyImpo ? $impoPct : 0.0, 'total_sale' => $totalFinal, 'total_profit' => $totalProfit, 'seller_name' => $seller, 'items_count' => count($saleItemsData), 'items' => $saleItemsData, 'sale_date' => date('Y-m-d H:i:s'), 'payment_method' => $payAlloc['payment_method'], 'cash_amount' => $payAlloc['cash_amount'], 'card_amount' => $payAlloc['card_amount'], 'transfer_amount' => $payAlloc['transfer_amount'], 'payment_breakdown' => $payAlloc['breakdown_list'], 'card_voucher' => $payAlloc['card_voucher'], 'card_brand' => $payAlloc['card_brand'], 'card_last4' => $payAlloc['card_last4'], 'dataphone_tx_ref' => $payAlloc['dataphone_tx_ref'], 'customer_email' => $billing['customer_email'], 'customer_phone' => (string)($body['customer_phone'] ?? ''), 'billing_type' => $billing['billing_type'], 'billing_name' => $billing['billing_name'], 'billing_doc' => $billing['billing_doc'], 'billing_address' => $billing['billing_address'], 'email_sent' => ($billing['customer_email'] !== '' ? sendInvoiceEmailHtml($db, $saleId, $billing['customer_email']) : false), 'message' => "¡Venta registrada con éxito! Ticket #{$ticketNo}"]);
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
             sendError($e->getMessage(), 500);
@@ -854,6 +948,7 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
         $sale = $db->query("SELECT ticket_no FROM sales WHERE id = {$saleId}")->fetch();
         if (!$sale) sendError('Venta no encontrada', 404);
         $db->prepare('UPDATE sales SET customer_email = ? WHERE id = ?')->execute([$email, $saleId]);
+        $sent = sendInvoiceEmailHtml($db, $saleId, $email);
         logAudit($db, 'FACTURA_CORREO', 'Ventas', "Registró correo '{$email}' en ticket #{$sale['ticket_no']}", $curUser);
         sendJson(['success' => true, 'email' => $email, 'message' => "Comprobante digital y factura #{$sale['ticket_no']} enviada a: {$email}"]);
     }

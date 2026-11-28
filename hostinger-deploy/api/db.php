@@ -50,6 +50,14 @@ function ensurePosSchemaAndSeed(PDO $db): void {
                 seedDefaultPosSettings($db, false);
                 ensureProtectedSupportUser($db);
                 ensureColumnExists($db, 'users', 'secret_pin_hash', "TEXT NOT NULL DEFAULT ''");
+    ensureColumnExists($db, 'sales', 'billing_type', "TEXT NOT NULL DEFAULT 'consumidor'");
+    ensureColumnExists($db, 'sales', 'billing_name', "TEXT NOT NULL DEFAULT ''");
+    ensureColumnExists($db, 'sales', 'billing_doc', "TEXT NOT NULL DEFAULT ''");
+    ensureColumnExists($db, 'sales', 'billing_address', "TEXT NOT NULL DEFAULT ''");
+                ensureColumnExists($db, 'sales', 'billing_type', "TEXT NOT NULL DEFAULT 'consumidor'");
+                ensureColumnExists($db, 'sales', 'billing_name', "TEXT NOT NULL DEFAULT ''");
+                ensureColumnExists($db, 'sales', 'billing_doc', "TEXT NOT NULL DEFAULT ''");
+                ensureColumnExists($db, 'sales', 'billing_address', "TEXT NOT NULL DEFAULT ''");
                 ensureDefaultCookUser($db);
                 $initialized = true;
                 return;
