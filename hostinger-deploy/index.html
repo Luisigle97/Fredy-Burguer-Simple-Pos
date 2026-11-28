@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Simple POS Multisector — Caja, Mesas, Comandas e Inventario</title>
+  <title>Fredy Burguer — Simple POS • Caja, Mesas, Comandas e Inventario</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f97316'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M18 22h28l-2 22H20L18 22zm6 0v-4a8 8 0 0 1 16 0v4' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -97,11 +97,11 @@
     <div class="pp-panel border rounded-3xl w-full max-w-md p-6 sm:p-8 shadow-2xl relative my-auto">
       <div class="flex flex-col items-center text-center mb-6">
         <div class="relative mb-3">
-          <div id="login-brand-logo-wrap" class="w-24 h-24 rounded-full overflow-hidden border-2 border-orange-500 shadow-lg shadow-orange-500/25 flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-3xl">SP</div>
+          <div id="login-brand-logo-wrap" class="w-24 h-24 rounded-full overflow-hidden border-2 border-orange-500 shadow-lg shadow-orange-500/25 flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-3xl">FB</div>
           <span class="pp-pos-badge-ring absolute -bottom-1 -right-1 bg-cyan-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full border-2">POS v2</span>
         </div>
-        <h1 id="login-brand-name" class="font-display text-2xl sm:text-3xl font-black tracking-tight text-white-adaptive">Mi Negocio POS</h1>
-        <p id="login-brand-sub" class="text-xs sm:text-sm text-cyan-600 dark:text-cyan-400 font-semibold">@mi.negocio • Punto de Venta Multisector</p>
+        <h1 id="login-brand-name" class="font-display text-2xl sm:text-3xl font-black tracking-tight text-white-adaptive">Fredy Burguer</h1>
+        <p id="login-brand-sub" class="text-xs sm:text-sm text-cyan-600 dark:text-cyan-400 font-semibold">@fredyburguer • Lo Más Exótico del Sabor</p>
         <p id="login-brand-tagline" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Control de Caja, Ventas, Inventario y Comandas</p>
       </div>
 
@@ -174,10 +174,10 @@
     <div class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
       <!-- Brand -->
       <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="handleBrandHeaderClick()">
-        <div id="header-brand-logo-wrap" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-orange-500/80 shrink-0 shadow flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-xs sm:text-sm">SP</div>
+        <div id="header-brand-logo-wrap" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-orange-500/80 shrink-0 shadow flex items-center justify-center bg-gradient-to-br from-orange-500 to-cyan-500 text-white font-display font-black text-xs sm:text-sm">FB</div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span id="header-brand-name" class="font-display font-black text-sm sm:text-lg tracking-tight text-white-adaptive truncate">Mi Negocio POS</span>
+            <span id="header-brand-name" class="font-display font-black text-sm sm:text-lg tracking-tight text-white-adaptive truncate">Fredy Burguer</span>
             <button type="button" onclick="event.stopPropagation(); openBusinessBrandModal()" title="Personalizar Negocio y Sector" aria-label="Personalizar Negocio y Sector"
               class="admin-only p-1 rounded-lg hover:bg-orange-500/15 text-slate-400 hover:text-orange-500 transition-colors shrink-0">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -186,7 +186,7 @@
               <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> En vivo
             </span>
           </div>
-          <p id="header-brand-sub" class="hidden sm:block text-[11px] text-slate-400 truncate">@mi.negocio • Punto de Venta Multisector</p>
+          <p id="header-brand-sub" class="hidden sm:block text-[11px] text-slate-400 truncate">@fredyburguer • Lo Más Exótico del Sabor</p>
         </div>
       </div>
 
@@ -2664,20 +2664,20 @@
 
     // ---------------- BUSINESS BRANDING & MULTISECTOR PRESETS ----------------
     const DEFAULT_BUSINESS_PROFILE = {
-      business_name: 'Mi Negocio POS',
-      business_subtitle: 'Restaurante & Bar',
-      business_handle: '@mi.negocio',
+      business_name: 'Fredy Burguer',
+      business_subtitle: 'Lo Más Exótico del Sabor a Cada Mordida',
+      business_handle: '@fredyburguer',
       business_nit: '',
-      business_address: '',
-      business_phone: '',
-      business_footer: '¡Gracias por su visita y preferencia!',
+      business_address: 'Servicio en Mesa & Domicilios • Colombia',
+      business_phone: '311 796 2520 / 323 418 6668',
+      business_footer: '¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía.',
       business_logo_url: '',
       business_sector: 'restaurante',
       enable_tables: 1,
       enable_kds: 1,
       enable_waiters: 1,
       default_landing_tab: 'tables',
-      ticket_prefix: 'POS'
+      ticket_prefix: 'FB'
     };
 
     const SECTOR_PRESETS = {
@@ -2693,8 +2693,8 @@
           { value: 'Salón Principal', label: 'Salón Principal', emoji: '🍽️' },
           { value: 'Barra Lounge', label: 'Barra Lounge', emoji: '🍹' }
         ],
-        categories: ['Platos Principales', 'Pescados & Mariscos', 'Entradas & Compartir', 'Cócteles & Micheladas', 'Cervezas', 'Bebidas & Jugos', 'Licores & Botellas', 'Postres & Adiciones'],
-        note_chips: ['Sin cebolla', 'Término 3/4', 'Bien fría', 'Sin hielo', 'Poco picante', 'Para compartir', 'Para llevar']
+        categories: ['Hamburguesas', 'Perros Calientes', 'Salchipapas', 'Desgranados', 'Patacones', 'Arepas', 'Picadas', 'Asados', 'Jugos & Bebidas'],
+        note_chips: ['Sin cebolla', 'Sin salsa', 'Sin pepinillos', 'Salsas aparte', 'Bien cocida', 'Para llevar', 'Domicilio']
       },
       bar: {
         label: 'Bar / Gastrobar',

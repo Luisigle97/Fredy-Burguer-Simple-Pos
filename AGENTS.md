@@ -3,7 +3,7 @@
 Este proyecto es el sistema **Simple POS Multisector** desarrollado por **LoNet Solutions**, adaptable para **Restaurantes, Bares, Licoreras, Minimarkets y Tiendas**.
 
 ## Repositorio Oficial en GitHub
-- **Remoto (`origin`)**: `https://github.com/Luisigle97/Simple-Pos-Restaurante.git`
+- **Remoto (`origin`)**: `https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos.git`
 - **Rama principal**: `main`
 
 ## Política Obligatoria de Control de Versiones

@@ -345,20 +345,20 @@ function ensurePosSchemaAndSeed(PDO $db): void {
 
 function seedDefaultPosSettings(PDO $db, bool $overwrite = false): void {
     $defaultSettings = [
-        'business_name' => 'Mi Negocio POS',
-        'business_subtitle' => 'Restaurante, Gastrobar & POS',
-        'business_handle' => '@minegocio',
-        'business_nit' => 'NIT 900.000.000-1',
-        'business_address' => 'Dirección de tu Negocio • Colombia',
-        'business_phone' => '+57 300 000 0000',
-        'business_footer' => '¡Gracias por tu preferencia! Vuelve pronto.',
+        'business_name' => 'Fredy Burguer',
+        'business_subtitle' => 'Lo Más Exótico del Sabor a Cada Mordida',
+        'business_handle' => '@fredyburguer',
+        'business_nit' => '',
+        'business_address' => 'Servicio en Mesa & Domicilios • Colombia',
+        'business_phone' => '311 796 2520 / 323 418 6668',
+        'business_footer' => '¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía.',
         'business_logo_url' => '',
         'business_sector' => 'restaurante',
         'enable_tables' => '1',
         'enable_kds' => '1',
         'enable_waiters' => '1',
         'default_landing_tab' => 'tables',
-        'ticket_prefix' => 'POS',
+        'ticket_prefix' => 'FB',
         'dataphone_provider' => 'SIMULATOR',
         'dataphone_terminal_name' => 'Datáfono Caja Principal',
         'dataphone_webhook_url' => '',
@@ -421,32 +421,86 @@ function seedInitialCatalogAndData(PDO $db): void {
             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '')
         ");
         $products = [
-            ['PF-01', 'Plato Especial de la Casa', 'Platos Fuertes & Parrilla', 'Plato Individual', 'Cocina', 0, 'Proteína a la parrilla con arroz, papas rústicas y ensalada fresca.', 0, 0, 5, 19500, 46000],
-            ['PF-02', 'Churrasco a la Parrilla 350g', 'Platos Fuertes & Parrilla', 'Plato 350g', 'Cocina', 0, 'Corte premium sellado al carbón con chimichurri artesanal y guarnición.', 0, 0, 5, 24000, 54000],
-            ['PF-03', 'Pechuga Gratinada en Salsa', 'Platos Fuertes & Parrilla', 'Plato Individual', 'Cocina', 0, 'Filete de pechuga a la plancha con queso fundido y champiñones.', 0, 0, 5, 16000, 38000],
-            ['PF-04', 'Hamburguesa Artesanal Doble', 'Platos Fuertes & Parrilla', 'Combo + Papas', 'Cocina', 0, 'Pan brioche, doble carne 150g, queso cheddar, tocineta y salsa de la casa.', 0, 0, 5, 14500, 34000],
-            ['PM-01', 'Filete de Pescado al Ajillo', 'Pescados & Mariscos', 'Plato Individual', 'Cocina', 0, 'Filete fresco en mantequilla de ajo, arroz cremoso y patacones.', 0, 0, 5, 21000, 48000],
-            ['PM-02', 'Ceviche Clásico de Camarón', 'Pescados & Mariscos', 'Copa 300g', 'Cocina', 0, 'Camarones marinados en limón, cebolla morada, cilantro y galletas saladas.', 0, 0, 5, 18000, 42000],
-            ['PM-03', 'Cazuela Mixta de Mariscos', 'Pescados & Mariscos', 'Cazuela 450g', 'Cocina', 0, 'Crema especiada de mariscos acompañada de arroz blanco y tostadas.', 0, 0, 5, 25000, 56000],
-            ['EN-01', 'Patacones con Hogao y Guacamole', 'Entradas & Para Compartir', 'Porción x5', 'Cocina', 0, 'Crocantes de plátano verde con guacamole fresco y salsa criolla.', 0, 0, 5, 7000, 18000],
-            ['EN-02', 'Empanadas Artesanales Mixtas', 'Entradas & Para Compartir', 'Porción x6', 'Cocina', 0, 'Crocantes rellenas de carne desmechada con ají casero.', 0, 0, 5, 7500, 19000],
-            ['EN-03', 'Tabla Mixta Para Compartir', 'Entradas & Para Compartir', 'Tabla 2-3 Pax', 'Cocina', 0, 'Selección de cortes, chorizo artesanal, papa criolla y salsas.', 0, 0, 5, 26000, 58000],
-            ['CO-01', 'Mojito Clásico Hierbabuena', 'Cócteles & Micheladas', 'Vaso 12oz', 'Barra', 0, 'Ron blanco, hierbabuena fresca, zumo de limón y soda.', 0, 0, 5, 8500, 26000],
-            ['CO-02', 'Margarita de Limón / Mango', 'Cócteles & Micheladas', 'Copa', 'Barra', 0, 'Tequila reposado, triple sec y borde escarchado con sal cítrica.', 0, 0, 5, 9500, 28000],
-            ['CO-03', 'Piña Colada Cremosa', 'Cócteles & Micheladas', 'Copa Grande', 'Barra', 0, 'Ron añejo, crema de coco y piña natural batida.', 0, 0, 5, 9000, 27000],
-            ['CO-04', 'Michelada Clásica Limón y Sal', 'Cócteles & Micheladas', 'Adición Copa', 'Barra', 0, 'Preparación en copa escarchada con limón fresco y tajín.', 0, 0, 5, 1800, 6000],
-            ['CV-01', 'Cerveza Club Colombia Dorada 330ml', 'Cervezas', 'Botella 330ml', 'Barra', 1, 'Cerveza premium nacional bien fría.', 120, 114, 24, 3400, 9000],
-            ['CV-02', 'Cerveza Corona Extra 355ml', 'Cervezas', 'Botella 355ml', 'Barra', 1, 'Cerveza importada con rodaja de limón.', 96, 90, 24, 4800, 12000],
-            ['CV-03', 'Cerveza Águila / Poker 330ml', 'Cervezas', 'Botella 330ml', 'Barra', 1, 'Cerveza tradicional nacional bien fría.', 120, 118, 24, 2900, 8000],
-            ['CV-04', 'Balde x6 Cervezas Nacionales', 'Cervezas', 'Balde x6 uds', 'Barra', 1, '6 cervezas bien frías servidas en hielera.', 25, 24, 6, 19500, 48000],
-            ['BE-01', 'Limonada de Coco Natural', 'Bebidas & Jugos', 'Vaso 14oz', 'Barra', 0, 'Zumo de limón fresco batido con crema de coco y hielo.', 0, 0, 5, 4200, 14000],
-            ['BE-02', 'Jugo Natural en Agua o Leche', 'Bebidas & Jugos', 'Vaso 14oz', 'Barra', 0, 'Fruta de temporada: maracuyá, mango, lulo o fresa.', 0, 0, 5, 3200, 11000],
-            ['BE-03', 'Gaseosa / Agua con Gas 400ml', 'Bebidas & Jugos', 'Botella 400ml', 'Barra', 1, 'Bebida refrescante helada.', 80, 76, 18, 2400, 6500],
-            ['BE-04', 'Agua Purificada Sin Gas 600ml', 'Bebidas & Jugos', 'Botella 600ml', 'Barra', 1, 'Botella fría sellada.', 90, 88, 20, 1500, 5000],
-            ['LI-01', 'Media Botella Ron Añejo 375ml', 'Licores & Botellas', 'Botella 375ml', 'Barra', 1, 'Incluye hielo y acompañamiento básico.', 18, 17, 4, 34000, 78000],
-            ['LI-02', 'Botella Aguardiente Sin Azúcar 750ml', 'Licores & Botellas', 'Botella 750ml', 'Barra', 1, 'Botella sellada con servicio de copas.', 16, 15, 4, 48000, 110000],
-            ['PO-01', 'Flan de Caramelo Casero', 'Postres & Adiciones', 'Porción', 'Cocina', 0, 'Postre artesanal horneado con salsa de caramelo.', 0, 0, 5, 4500, 14000],
-            ['PO-02', 'Porción de Papas Rústicas / Arroz', 'Postres & Adiciones', 'Adición', 'Cocina', 0, 'Guarnición adicional caliente.', 0, 0, 5, 2500, 8000],
+            // Hamburguesas
+            ['HAM-01', 'Hamburguesa Sencilla', 'Hamburguesas', 'Unidad', 'Cocina', 0, 'Pan, carne, jamón, tocineta, salsa, verdura, cebolla caramelizada, pepinillos, ripio y queso.', 0, 0, 5, 6500, 16000],
+            ['HAM-02', 'Hamburguesa Sencilla de Pollo', 'Hamburguesas', 'Unidad', 'Cocina', 0, 'Pan, pechuga, jamón, tocineta, salsa, verdura, cebolla caramelizada, pepinillos, ripio y queso.', 0, 0, 5, 7200, 18000],
+            ['HAM-03', 'Hamburguesa Doble Carne', 'Hamburguesas', 'Unidad', 'Cocina', 0, 'Pan, doble carne, jamón, tocineta, verdura, pepinillos, ripio, mozzarella y queso cheddar.', 0, 0, 5, 9000, 22000],
+            ['HAM-04', 'Hamburguesa Triple Carne', 'Hamburguesas', 'Unidad', 'Cocina', 0, 'Pan, triple carne, jamón, tocineta, verdura, pepinillos, ripio, mozzarella y queso cheddar.', 0, 0, 5, 10500, 25000],
+            ['HAM-05', 'Hamburguesa Mixta', 'Hamburguesas', 'Unidad', 'Cocina', 0, 'Pan, carne, pechuga, jamón, tocineta, verdura, cebolla caramelizada, pepinillos, ripio y queso.', 0, 0, 5, 11000, 27000],
+            ['HAM-06', 'Hamburguesa Tóxica', 'Hamburguesas', 'Unidad', 'Cocina', 0, 'Pan, carne, pechuga, cerdo, embutido, jamón, tocineta, verdura, cebolla caramelizada, pepinillos, ripio y queso.', 0, 0, 5, 14500, 35000],
+
+            // Perros Calientes
+            ['PER-01', 'Perro Sencillo', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Perro caliente sencillo.', 0, 0, 5, 3200, 8000],
+            ['PER-02', 'Perro Súper', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Perro caliente súper.', 0, 0, 5, 4000, 10000],
+            ['PER-03', 'Perro Americano', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Perro caliente estilo americano.', 0, 0, 5, 6000, 15000],
+            ['PER-04', 'Choriperro', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Perro caliente con chorizo.', 0, 0, 5, 6000, 15000],
+            ['PER-05', 'Perro Suizo', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Perro caliente con salchicha suiza.', 0, 0, 5, 6000, 15000],
+            ['PER-06', 'Perro Ranchero', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Perro caliente con salchicha ranchera.', 0, 0, 5, 6000, 15000],
+            ['PER-07', 'Choriperro Mega Especial', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Pan, chorizo, pollo, verdura, ripio, queso y tocineta.', 0, 0, 5, 8000, 20000],
+            ['PER-08', 'Choricarne', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Pan, chorizo, carne, verdura, ripio, queso y tocineta.', 0, 0, 5, 8000, 20000],
+            ['PER-09', 'Perro Salvaje', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Embutido, carne, pollo, cebolla caramelizada, verdura, ripio, queso y tocineta.', 0, 0, 5, 10000, 25000],
+            ['PER-10', 'Perro Lobo', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Pan, salchicha ranchera, suiza, embutidos, pollo, carne, cebolla caramelizada, pepinillos agridulces, mozzarella y tocineta.', 0, 0, 5, 14000, 35000],
+            ['PER-11', 'Perro King Kong', 'Perros Calientes', 'Unidad', 'Cocina', 0, 'Pan, salchicha ranchera, suiza, embutidos, pollo, carne, cerdo, cebolla caramelizada, pepinillos agridulces, mozzarella y tocineta.', 0, 0, 5, 20000, 50000],
+            ['PER-12', 'Perro Transcaribe', 'Perros Calientes', 'Unidad Familiar', 'Cocina', 0, '¡El más grande! Pan, salchicha ranchera, suiza, embutidos, pollo, carne, cebolla caramelizada, pepinillos agridulces, mozzarella y tocineta.', 0, 0, 5, 26000, 65000],
+
+            // Salchipapas
+            ['SAL-01', 'Salchipapa Sencilla', 'Salchipapas', 'Porción', 'Cocina', 0, 'Salchipapa sencilla.', 0, 0, 5, 4000, 10000],
+            ['SAL-02', 'Salchipapa Choributi', 'Salchipapas', 'Porción', 'Cocina', 0, 'Salchipapa con chorizo y butifarra.', 0, 0, 5, 6500, 16000],
+            ['SAL-03', 'Salchipapa Mega Full', 'Salchipapas', 'Porción', 'Cocina', 0, 'Salchipapa Mega Full.', 0, 0, 5, 8000, 20000],
+            ['SAL-04', 'Salchipapa Ranchera', 'Salchipapas', 'Porción', 'Cocina', 0, 'Salchipapa con salchicha ranchera.', 0, 0, 5, 8000, 20000],
+            ['SAL-05', 'Salchipapa Suiza', 'Salchipapas', 'Porción', 'Cocina', 0, 'Salchipapa con salchicha suiza.', 0, 0, 5, 8000, 20000],
+            ['SAL-06', 'Salchipapa Fredyburger', 'Salchipapas', 'Porción Especial', 'Cocina', 0, 'Salchipapa especial de la casa Fredyburger.', 0, 0, 5, 12000, 30000],
+
+            // Desgranados
+            ['DES-01', 'Desgranado Sencillo', 'Desgranados', 'Porción', 'Cocina', 0, 'Desgranado sencillo.', 0, 0, 5, 6000, 15000],
+            ['DES-02', 'Desgranado Florida (Carne o Pollo)', 'Desgranados', 'Porción', 'Cocina', 0, 'Desgranado Florida con carne o pollo.', 0, 0, 5, 10000, 25000],
+            ['DES-03', 'Desgranado Manhattan (Mixto)', 'Desgranados', 'Porción', 'Cocina', 0, 'Desgranado Manhattan mixto.', 0, 0, 5, 12000, 30000],
+            ['DES-04', 'Desgranado Exótico (Con Papa Francesa)', 'Desgranados', 'Porción Especial', 'Cocina', 0, 'Desgranado Exótico acompañado con papa francesa.', 0, 0, 5, 16000, 40000],
+            ['DES-05', 'Desgranado Fredyburger (Trifásico + Papa Francesa)', 'Desgranados', 'Porción Familiar', 'Cocina', 0, 'Desgranado Fredyburger trifásico con papa francesa.', 0, 0, 5, 20000, 50000],
+
+            // Patacones
+            ['PAT-01', 'Patacón Sencillo', 'Patacones', 'Porción', 'Cocina', 0, 'Patacón sencillo.', 0, 0, 5, 4000, 10000],
+            ['PAT-02', 'Patacón Burger', 'Patacones', 'Porción', 'Cocina', 0, 'Patacón Burger.', 0, 0, 5, 4800, 12000],
+            ['PAT-03', 'Patacón con Todo', 'Patacones', 'Porción', 'Cocina', 0, 'Patacón con todo.', 0, 0, 5, 6800, 17000],
+            ['PAT-04', 'Patacón Salvaje', 'Patacones', 'Porción', 'Cocina', 0, 'Patacón Salvaje.', 0, 0, 5, 10000, 25000],
+            ['PAT-05', 'Patacón Burger Extraordinario', 'Patacones', 'Porción', 'Cocina', 0, 'Patacón Burger Extraordinario.', 0, 0, 5, 10000, 25000],
+            ['PAT-06', 'Patacón con Morro', 'Patacones', 'Porción Especial', 'Cocina', 0, 'Patacón con Morro.', 0, 0, 5, 14000, 35000],
+            ['PAT-07', 'Patacón Fredyburger', 'Patacones', 'Porción Especial', 'Cocina', 0, 'Patacón, carne burger, cerdo, pollo, carne desmechada, lechuga, cebolla, pepinillos, ripio, mozzarella y cheddar.', 0, 0, 5, 14000, 35000],
+
+            // Arepas
+            ['ARE-01', 'Arepa Sencilla', 'Arepas', 'Unidad', 'Cocina', 0, 'Arepa sencilla.', 0, 0, 5, 4800, 12000],
+            ['ARE-02', 'Arepa Combinada Plus con Morro', 'Arepas', 'Unidad', 'Cocina', 0, 'Arepa combinada Plus con Morro.', 0, 0, 5, 6800, 17000],
+            ['ARE-03', 'Arepa Marciano', 'Arepas', 'Unidad', 'Cocina', 0, 'Arepa Marciano.', 0, 0, 5, 8800, 22000],
+            ['ARE-04', 'Arepa Fredyburger Burladísimo', 'Arepas', 'Unidad Especial', 'Cocina', 0, 'Arepa especial Fredyburger Burladísimo.', 0, 0, 5, 11200, 28000],
+
+            // Picadas
+            ['PIC-01', 'Picada Sencilla Personal (Pollo o Carne)', 'Picadas', 'Personal', 'Cocina', 0, 'Picada sencilla personal de pollo o carne.', 0, 0, 5, 7200, 18000],
+            ['PIC-02', 'Picada Fredyburger Especial', 'Picadas', 'Especial', 'Cocina', 0, 'Picada Fredyburger Especial.', 0, 0, 5, 8800, 22000],
+            ['PIC-03', 'Picada Mixta', 'Picadas', 'Para Compartir', 'Cocina', 0, 'Picada Mixta.', 0, 0, 5, 12000, 30000],
+            ['PIC-04', 'Picada Salvaje', 'Picadas', 'Para Compartir', 'Cocina', 0, 'Picada Salvaje.', 0, 0, 5, 16000, 40000],
+            ['PIC-05', 'Picada Fredyburger Familiar', 'Picadas', 'Familiar', 'Cocina', 0, 'Picada Fredyburger Familiar.', 0, 0, 5, 20000, 50000],
+            ['PIC-06', 'Picada Plus con Morro', 'Picadas', 'Familiar Plus', 'Cocina', 0, 'Papa francesa, chorizo, butifarra, pollo, carne, cerdo, verdura, ripio, mozzarella, cebolla caramelizada, pepinillos y tocineta.', 0, 0, 5, 32000, 80000],
+
+            // Asados
+            ['ASA-01', 'Asado de Cerdo', 'Asados', 'Plato', 'Cocina', 0, 'Asado de cerdo.', 0, 0, 5, 8000, 20000],
+            ['ASA-02', 'Carne Asada', 'Asados', 'Plato', 'Cocina', 0, 'Carne asada.', 0, 0, 5, 10000, 25000],
+            ['ASA-03', 'Asado Mixto', 'Asados', 'Plato', 'Cocina', 0, 'Asado mixto.', 0, 0, 5, 11200, 28000],
+            ['ASA-04', 'Asado Trifásico "Lindo Lindo"', 'Asados', 'Plato Especial', 'Cocina', 0, 'Asado trifásico Lindo Lindo.', 0, 0, 5, 14000, 35000],
+
+            // Jugos & Bebidas (Jugos Plus con Morro + Milo)
+            ['JUG-01', 'Jugo de Mora (En Agua)', 'Jugos & Bebidas', 'Vaso en Agua', 'Barra', 0, 'Jugo natural Plus con Morro de mora en agua.', 0, 0, 5, 1800, 5000],
+            ['JUG-02', 'Jugo de Platanito (En Agua)', 'Jugos & Bebidas', 'Vaso en Agua', 'Barra', 0, 'Jugo natural Plus con Morro de platanito en agua.', 0, 0, 5, 1800, 5000],
+            ['JUG-03', 'Jugo de Maracuyá (En Agua)', 'Jugos & Bebidas', 'Vaso en Agua', 'Barra', 0, 'Jugo natural Plus con Morro de maracuyá en agua.', 0, 0, 5, 1800, 5000],
+            ['JUG-04', 'Jugo de Lulo (En Agua)', 'Jugos & Bebidas', 'Vaso en Agua', 'Barra', 0, 'Jugo natural Plus con Morro de lulo en agua.', 0, 0, 5, 1800, 5000],
+            ['JUG-05', 'Jugo de Tomate de Árbol (En Agua)', 'Jugos & Bebidas', 'Vaso en Agua', 'Barra', 0, 'Jugo natural Plus con Morro de tomate de árbol en agua.', 0, 0, 5, 1800, 5000],
+            ['JUG-06', 'Jugo de Piña (En Agua)', 'Jugos & Bebidas', 'Vaso en Agua', 'Barra', 0, 'Jugo natural Plus con Morro de piña en agua.', 0, 0, 5, 1800, 5000],
+            ['JUG-07', 'Jugo de Mora (En Leche)', 'Jugos & Bebidas', 'Vaso en Leche', 'Barra', 0, 'Jugo natural Plus con Morro de mora en leche.', 0, 0, 5, 2600, 7000],
+            ['JUG-08', 'Jugo de Platanito (En Leche)', 'Jugos & Bebidas', 'Vaso en Leche', 'Barra', 0, 'Jugo natural Plus con Morro de platanito en leche.', 0, 0, 5, 2600, 7000],
+            ['JUG-09', 'Jugo de Maracuyá (En Leche)', 'Jugos & Bebidas', 'Vaso en Leche', 'Barra', 0, 'Jugo natural Plus con Morro de maracuyá en leche.', 0, 0, 5, 2600, 7000],
+            ['JUG-10', 'Jugo de Lulo (En Leche)', 'Jugos & Bebidas', 'Vaso en Leche', 'Barra', 0, 'Jugo natural Plus con Morro de lulo en leche.', 0, 0, 5, 2600, 7000],
+            ['JUG-11', 'Jugo de Tomate de Árbol (En Leche)', 'Jugos & Bebidas', 'Vaso en Leche', 'Barra', 0, 'Jugo natural Plus con Morro de tomate de árbol en leche.', 0, 0, 5, 2600, 7000],
+            ['JUG-12', 'Jugo de Piña (En Leche)', 'Jugos & Bebidas', 'Vaso en Leche', 'Barra', 0, 'Jugo natural Plus con Morro de piña en leche.', 0, 0, 5, 2600, 7000],
+            ['JUG-13', 'Jugo de Milo', 'Jugos & Bebidas', 'Vaso Frío', 'Barra', 0, 'Jugo frío de Milo Nestlé.', 0, 0, 5, 2000, 5000],
         ];
         foreach ($products as $p) {
             $pStmt->execute($p);

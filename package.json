@@ -1,7 +1,7 @@
 {
-  "name": "simple-pos-multisector",
+  "name": "fredy-burguer-simple-pos",
   "version": "2.1.0",
-  "description": "Simple POS Multisector para Restaurantes, Bares, Licoreras, Minimarkets y Tiendas — Control de Mesas, Comandas, KDS, Caja Z e Inventario",
+  "description": "Simple POS para Fredy Burguer — Control de Mesas, Comandas, KDS, Caja Z e Inventario",
   "main": "index.js",
   "scripts": {
     "build:css": "tailwindcss -i ./src/input.css -o ./hostinger-deploy/assets/css/app.css --minify && copy /Y hostinger-deploy\\assets\\css\\app.css frontend\\assets\\css\\app.css",
@@ -9,15 +9,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Luisigle97/Simple-Pos-Restaurante.git"
+    "url": "git+https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos.git"
   },
-  "keywords": ["pos", "restaurante", "bar", "licorera", "minimarket", "tienda", "mesas", "comandas", "fastapi", "lonet-solutions"],
+  "keywords": ["pos", "restaurante", "hamburguesas", "comidas-rapidas", "mesas", "comandas", "fastapi", "lonet-solutions"],
   "author": "LoNet Solutions / Luisigle97",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/Luisigle97/Simple-Pos-Restaurante/issues"
+    "url": "https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos/issues"
   },
-  "homepage": "https://github.com/Luisigle97/Simple-Pos-Restaurante#readme",
+  "homepage": "https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos#readme",
   "devDependencies": {
     "tailwindcss": "^3.4.17"
   }

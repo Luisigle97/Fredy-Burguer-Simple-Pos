@@ -399,20 +399,20 @@ def init_database():
         ("dataphone_retention_pct", "0.0"),
         ("dataphone_voucher_required", "0"),
         ("dataphone_auto_send", "1"),
-        ("business_name", "Mi Negocio POS"),
-        ("business_subtitle", "Restaurante, Gastrobar & POS"),
-        ("business_handle", "@minegocio"),
-        ("business_nit", "NIT 900.000.000-1"),
-        ("business_address", "Dirección de tu Negocio • Colombia"),
-        ("business_phone", "+57 300 000 0000"),
-        ("business_footer", "¡Gracias por tu preferencia! Vuelve pronto."),
+        ("business_name", "Fredy Burguer"),
+        ("business_subtitle", "Lo Más Exótico del Sabor a Cada Mordida"),
+        ("business_handle", "@fredyburguer"),
+        ("business_nit", ""),
+        ("business_address", "Servicio en Mesa & Domicilios • Colombia"),
+        ("business_phone", "311 796 2520 / 323 418 6668"),
+        ("business_footer", "¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía."),
         ("business_logo_url", ""),
         ("business_sector", "restaurante"),
         ("enable_tables", "1"),
         ("enable_kds", "1"),
         ("enable_waiters", "1"),
         ("default_landing_tab", "tables"),
-        ("ticket_prefix", "POS"),
+        ("ticket_prefix", "FB"),
     ]
     cursor.executemany("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)", default_settings)
 
@@ -543,65 +543,86 @@ def init_database():
     if cursor.fetchone()[0] == 0:
         # (code, name, category, presentation, prep_station, track_stock, stock_current, stock_min, cost_price, sale_price, description)
         menu_items = [
-            # Platos Fuertes & Parrilla
-            ("PAI-001", "Bandeja Especial de la Casa", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 16500, 42000, "Chicharrón carnudo, carne asada, chorizo, arroz, frijoles, maduro, arepa, huevo y aguacate"),
-            ("PAI-002", "Cazuela de Frijoles Tradicional", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 50, 5, 12500, 32000, "Frijoles tradicionales con chicharrón, carne molida, maduritos, aguacate y arroz"),
-            ("PAI-003", "Chicharrón Carnudo con Patacón", "Platos Fuertes & Parrilla", "Porción Generosa", "Cocina", 0, 50, 5, 11000, 28000, "Chicharrón crocante acompañado de patacones, limón y ají de la casa"),
-            ("PAI-004", "Churrasco a la Parrilla 300g", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 21000, 48000, "Corte de res 300g al carbón con papas rústicas o patacón y chimichurri"),
-            ("PAI-005", "Costillas BBQ Guayaba & Panela", "Platos Fuertes & Parrilla", "Plato Fuerte", "Cocina", 0, 40, 5, 18500, 44000, "Costillas de cerdo glaseadas en salsa de guayaba y panela con yuca frita"),
-            ("PAI-006", "Picada Mixta (3-4 Personas)", "Platos Fuertes & Parrilla", "Para Compartir", "Cocina", 0, 30, 3, 36000, 85000, "Chicharrón, morcilla, chorizo, carne asada, pollo, patacones, papa criolla y arepitas"),
+            # Hamburguesas
+            ("HAM-01", "Hamburguesa Sencilla", "Hamburguesas", "Unidad", "Cocina", 0, 50, 5, 6500, 16000, "Pan, carne, jamón, tocineta, salsa, verdura, cebolla caramelizada, pepinillos, ripio y queso."),
+            ("HAM-02", "Hamburguesa Sencilla de Pollo", "Hamburguesas", "Unidad", "Cocina", 0, 50, 5, 7200, 18000, "Pan, pechuga, jamón, tocineta, salsa, verdura, cebolla caramelizada, pepinillos, ripio y queso."),
+            ("HAM-03", "Hamburguesa Doble Carne", "Hamburguesas", "Unidad", "Cocina", 0, 50, 5, 9000, 22000, "Pan, doble carne, jamón, tocineta, verdura, pepinillos, ripio, mozzarella y queso cheddar."),
+            ("HAM-04", "Hamburguesa Triple Carne", "Hamburguesas", "Unidad", "Cocina", 0, 50, 5, 10500, 25000, "Pan, triple carne, jamón, tocineta, verdura, pepinillos, ripio, mozzarella y queso cheddar."),
+            ("HAM-05", "Hamburguesa Mixta", "Hamburguesas", "Unidad", "Cocina", 0, 50, 5, 11000, 27000, "Pan, carne, pechuga, jamón, tocineta, verdura, cebolla caramelizada, pepinillos, ripio y queso."),
+            ("HAM-06", "Hamburguesa Tóxica", "Hamburguesas", "Unidad", "Cocina", 0, 50, 5, 14500, 35000, "Pan, carne, pechuga, cerdo, embutido, jamón, tocineta, verdura, cebolla caramelizada, pepinillos, ripio y queso."),
 
-            # Pescados & Mariscos
-            ("MAR-001", "Mojarra Frita Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 19000, 46000, "Mojarra entera crocante con arroz con coco, patacones y ensalada fresca"),
-            ("MAR-002", "Pargo Rojo Frito Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 30, 4, 27000, 62000, "Pargo rojo fresco servido con arroz con coco, patacones y suero costeño"),
-            ("MAR-003", "Cazuela de Mariscos Especial", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 25000, 58000, "Camarones, calamar, pulpo y pescado en crema de coco, arroz y patacones"),
-            ("MAR-004", "Ceviche de Camarón Costeño", "Pescados & Mariscos", "Copa / Entrada", "Cocina", 0, 40, 5, 14000, 34000, "Camarón fresco en salsa rosada cítrica de la casa con galletas y patacón"),
-            ("MAR-005", "Arroz con Camarones & Coco", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 40, 5, 18000, 45000, "Arroz salteado en leche de coco con camarones al ajillo y plátano maduro"),
-            ("MAR-006", "Filete de Róbalo al Ajillo", "Pescados & Mariscos", "Plato Fuerte", "Cocina", 0, 35, 4, 22000, 52000, "Filete de róbalo a la plancha bañado en mantequilla de ajo y limón"),
+            # Perros Calientes
+            ("PER-01", "Perro Sencillo", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 3200, 8000, "Perro caliente sencillo."),
+            ("PER-02", "Perro Súper", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 4000, 10000, "Perro caliente súper."),
+            ("PER-03", "Perro Americano", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 6000, 15000, "Perro caliente estilo americano."),
+            ("PER-04", "Choriperro", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 6000, 15000, "Perro caliente con chorizo."),
+            ("PER-05", "Perro Suizo", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 6000, 15000, "Perro caliente con salchicha suiza."),
+            ("PER-06", "Perro Ranchero", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 6000, 15000, "Perro caliente con salchicha ranchera."),
+            ("PER-07", "Choriperro Mega Especial", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 8000, 20000, "Pan, chorizo, pollo, verdura, ripio, queso y tocineta."),
+            ("PER-08", "Choricarne", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 8000, 20000, "Pan, chorizo, carne, verdura, ripio, queso y tocineta."),
+            ("PER-09", "Perro Salvaje", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 10000, 25000, "Embutido, carne, pollo, cebolla caramelizada, verdura, ripio, queso y tocineta."),
+            ("PER-10", "Perro Lobo", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 14000, 35000, "Pan, salchicha ranchera, suiza, embutidos, pollo, carne, cebolla caramelizada, pepinillos agridulces, mozzarella y tocineta."),
+            ("PER-11", "Perro King Kong", "Perros Calientes", "Unidad", "Cocina", 0, 50, 5, 20000, 50000, "Pan, salchicha ranchera, suiza, embutidos, pollo, carne, cerdo, cebolla caramelizada, pepinillos agridulces, mozzarella y tocineta."),
+            ("PER-12", "Perro Transcaribe", "Perros Calientes", "Unidad Familiar", "Cocina", 0, 50, 5, 26000, 65000, "¡El más grande! Pan, salchicha ranchera, suiza, embutidos, pollo, carne, cebolla caramelizada, pepinillos agridulces, mozzarella y tocineta."),
 
-            # Entradas & Para Compartir
-            ("ENT-001", "Patacones con Hogao & Guacamole", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 6, 5500, 16000, "6 patacones crocantes servidos con hogao casero y guacamole fresco"),
-            ("ENT-002", "Patacón Pisao con Carne & Queso", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 50, 5, 9500, 24000, "Gran patacón relleno de carne desmechada, suero y queso costeño gratinado"),
-            ("ENT-003", "Empanadas Típicas x 5", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 8, 5500, 15000, "Crujientes empanadas de papa y carne acompañadas de ají casero"),
-            ("ENT-004", "Arepa de Choclo con Quesito", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 8, 5000, 14000, "Arepa dulce de maíz tierno asada con mantequilla y queso campesino"),
-            ("ENT-005", "Deditos de Queso Costeño x 6", "Entradas & Para Compartir", "Entrada", "Cocina", 0, 60, 6, 6000, 16000, "Deditos crocantes con salsa de piña y maracuyá"),
+            # Salchipapas
+            ("SAL-01", "Salchipapa Sencilla", "Salchipapas", "Porción", "Cocina", 0, 50, 5, 4000, 10000, "Salchipapa sencilla."),
+            ("SAL-02", "Salchipapa Choributi", "Salchipapas", "Porción", "Cocina", 0, 50, 5, 6500, 16000, "Salchipapa con chorizo y butifarra."),
+            ("SAL-03", "Salchipapa Mega Full", "Salchipapas", "Porción", "Cocina", 0, 50, 5, 8000, 20000, "Salchipapa Mega Full."),
+            ("SAL-04", "Salchipapa Ranchera", "Salchipapas", "Porción", "Cocina", 0, 50, 5, 8000, 20000, "Salchipapa con salchicha ranchera."),
+            ("SAL-05", "Salchipapa Suiza", "Salchipapas", "Porción", "Cocina", 0, 50, 5, 8000, 20000, "Salchipapa con salchicha suiza."),
+            ("SAL-06", "Salchipapa Fredyburger", "Salchipapas", "Porción Especial", "Cocina", 0, 50, 5, 12000, 30000, "Salchipapa especial de la casa Fredyburger."),
 
-            # Cócteles & Micheladas
-            ("COC-001", "Margarita Mango Biche Especial", "Cócteles & Micheladas", "Copa 350ml", "Barra", 0, 80, 5, 8500, 26000, "Tequila, triple sec, zumo de limón, mango biche y borde de tajín"),
-            ("COC-002", "Piña Colada Tropical", "Cócteles & Micheladas", "Copa 400ml", "Barra", 0, 80, 5, 9000, 28000, "Ron blanco, crema de coco, jugo de piña natural y cereza"),
-            ("COC-003", "Mojito de Lulo & Hierbabuena", "Cócteles & Micheladas", "Vaso Alto", "Barra", 0, 80, 5, 8000, 25000, "Ron añejo, pulpa fresca de lulo, hierbabuena, limón y soda"),
-            ("COC-004", "Coco Loco Tropical", "Cócteles & Micheladas", "Coco / Copa", "Barra", 0, 60, 5, 10500, 30000, "Ron, tequila, vodka, crema de coco y toque cítrico tropical"),
-            ("COC-005", "Michelada Mango Biche / Clásica", "Cócteles & Micheladas", "Vaso Escarchado", "Barra", 0, 90, 6, 4500, 14000, "Cerveza nacional bien fría escarchada con sal, limón y mango biche"),
-            ("COC-006", "Jarra de Sangría (1 Litro)", "Cócteles & Micheladas", "Jarra 1L", "Barra", 0, 40, 3, 22000, 65000, "Vino tinto o blanco con frutas tropicales maceradas y toque cítrico"),
+            # Desgranados
+            ("DES-01", "Desgranado Sencillo", "Desgranados", "Porción", "Cocina", 0, 50, 5, 6000, 15000, "Desgranado sencillo."),
+            ("DES-02", "Desgranado Florida (Carne o Pollo)", "Desgranados", "Porción", "Cocina", 0, 50, 5, 10000, 25000, "Desgranado Florida con carne o pollo."),
+            ("DES-03", "Desgranado Manhattan (Mixto)", "Desgranados", "Porción", "Cocina", 0, 50, 5, 12000, 30000, "Desgranado Manhattan mixto."),
+            ("DES-04", "Desgranado Exótico (Con Papa Francesa)", "Desgranados", "Porción Especial", "Cocina", 0, 50, 5, 16000, 40000, "Desgranado Exótico acompañado con papa francesa."),
+            ("DES-05", "Desgranado Fredyburger (Trifásico + Papa Francesa)", "Desgranados", "Porción Familiar", "Cocina", 0, 50, 5, 20000, 50000, "Desgranado Fredyburger trifásico con papa francesa."),
 
-            # Cervezas (Inventario controlado)
-            ("CER-001", "Cerveza Corona Extra 355ml", "Cervezas", "Botella", "Barra", 1, 72, 12, 5200, 10000, "Bien fría con rodaja de limón"),
-            ("CER-002", "Cerveza Club Colombia Dorada 330ml", "Cervezas", "Botella / Lata", "Barra", 1, 96, 12, 3200, 7000, "Cerveza premium colombiana bien fría"),
-            ("CER-003", "Cerveza Águila Original 330ml", "Cervezas", "Botella", "Barra", 1, 120, 18, 2700, 6000, "La clásica bien fría"),
-            ("CER-004", "Cerveza Águila Light 330ml", "Cervezas", "Botella", "Barra", 1, 84, 12, 2800, 6000, "Suave y refrescante"),
-            ("CER-005", "Cerveza Póker 330ml", "Cervezas", "Botella", "Barra", 1, 96, 12, 2600, 6000, "Cerveza tradicional colombiana"),
-            ("CER-006", "Cerveza Heineken 330ml", "Cervezas", "Botella", "Barra", 1, 48, 10, 4600, 9500, "Importada premium bien fría"),
-            ("CER-007", "Balde x 6 Cervezas Nacionales", "Cervezas", "Balde con Hielo", "Barra", 1, 30, 5, 16200, 33000, "6 cervezas nacionales surtidas en balde con hielo"),
+            # Patacones
+            ("PAT-01", "Patacón Sencillo", "Patacones", "Porción", "Cocina", 0, 50, 5, 4000, 10000, "Patacón sencillo."),
+            ("PAT-02", "Patacón Burger", "Patacones", "Porción", "Cocina", 0, 50, 5, 4800, 12000, "Patacón Burger."),
+            ("PAT-03", "Patacón con Todo", "Patacones", "Porción", "Cocina", 0, 50, 5, 6800, 17000, "Patacón con todo."),
+            ("PAT-04", "Patacón Salvaje", "Patacones", "Porción", "Cocina", 0, 50, 5, 10000, 25000, "Patacón Salvaje."),
+            ("PAT-05", "Patacón Burger Extraordinario", "Patacones", "Porción", "Cocina", 0, 50, 5, 10000, 25000, "Patacón Burger Extraordinario."),
+            ("PAT-06", "Patacón con Morro", "Patacones", "Porción Especial", "Cocina", 0, 50, 5, 14000, 35000, "Patacón con Morro."),
+            ("PAT-07", "Patacón Fredyburger", "Patacones", "Porción Especial", "Cocina", 0, 50, 5, 14000, 35000, "Patacón, carne burger, cerdo, pollo, carne desmechada, lechuga, cebolla, pepinillos, ripio, mozzarella y cheddar."),
 
-            # Bebidas & Jugos
-            ("BEB-001", "Limonada de Coco", "Bebidas & Jugos", "Vaso 400ml", "Barra", 0, 90, 6, 4200, 14000, "Cremosa limonada natural batida con crema y leche de coco"),
-            ("BEB-002", "Limonada Cerezada", "Bebidas & Jugos", "Vaso 400ml", "Barra", 0, 90, 6, 3500, 12000, "Refrescante limonada granizada con cerezas"),
-            ("BEB-003", "Jugo Natural en Agua", "Bebidas & Jugos", "Vaso 350ml", "Barra", 0, 90, 6, 2500, 9000, "Maracuyá, Mango, Lulo, Mora o Guanábana"),
-            ("BEB-004", "Jugo Natural en Leche", "Bebidas & Jugos", "Vaso 350ml", "Barra", 0, 90, 6, 3200, 11000, "Maracuyá, Mango, Lulo, Mora o Guanábana"),
-            ("BEB-005", "Gaseosa Coca-Cola / Postobón 350ml", "Bebidas & Jugos", "Botella / Lata", "Barra", 1, 96, 12, 2300, 6000, "Coca-Cola, Sprite, Colombiana, Manzana o Ginger"),
-            ("BEB-006", "Agua Manantial / Soda Bretaña", "Bebidas & Jugos", "Botella", "Barra", 1, 72, 12, 1800, 5000, "Agua natural, con gas o Soda Bretaña"),
+            # Arepas
+            ("ARE-01", "Arepa Sencilla", "Arepas", "Unidad", "Cocina", 0, 50, 5, 4800, 12000, "Arepa sencilla."),
+            ("ARE-02", "Arepa Combinada Plus con Morro", "Arepas", "Unidad", "Cocina", 0, 50, 5, 6800, 17000, "Arepa combinada Plus con Morro."),
+            ("ARE-03", "Arepa Marciano", "Arepas", "Unidad", "Cocina", 0, 50, 5, 8800, 22000, "Arepa Marciano."),
+            ("ARE-04", "Arepa Fredyburger Burladísimo", "Arepas", "Unidad Especial", "Cocina", 0, 50, 5, 11200, 28000, "Arepa especial Fredyburger Burladísimo."),
 
-            # Licores & Botellas (Inventario controlado)
-            ("LIC-001", "Aguardiente Antioqueño Tapa Azul 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 18, 4, 48000, 95000, "Sin azúcar, servido con limones y copas"),
-            ("LIC-002", "Ron Medellín Añejo 8 Años 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 15, 4, 58000, 115000, "Botella 750ml con hielo y mezclador"),
-            ("LIC-003", "Tequila José Cuervo Reposado 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 10, 3, 89000, 165000, "Botella 750ml con sal y limones"),
-            ("LIC-004", "Whisky Old Parr 12 Años 750ml", "Licores & Botellas", "Botella 750ml", "Barra", 1, 10, 3, 132000, 230000, "Botella 750ml con balde de hielo"),
+            # Picadas
+            ("PIC-01", "Picada Sencilla Personal (Pollo o Carne)", "Picadas", "Personal", "Cocina", 0, 50, 5, 7200, 18000, "Picada sencilla personal de pollo o carne."),
+            ("PIC-02", "Picada Fredyburger Especial", "Picadas", "Especial", "Cocina", 0, 50, 5, 8800, 22000, "Picada Fredyburger Especial."),
+            ("PIC-03", "Picada Mixta", "Picadas", "Para Compartir", "Cocina", 0, 50, 5, 12000, 30000, "Picada Mixta."),
+            ("PIC-04", "Picada Salvaje", "Picadas", "Para Compartir", "Cocina", 0, 50, 5, 16000, 40000, "Picada Salvaje."),
+            ("PIC-05", "Picada Fredyburger Familiar", "Picadas", "Familiar", "Cocina", 0, 50, 5, 20000, 50000, "Picada Fredyburger Familiar."),
+            ("PIC-06", "Picada Plus con Morro", "Picadas", "Familiar Plus", "Cocina", 0, 50, 5, 32000, 80000, "Papa francesa, chorizo, butifarra, pollo, carne, cerdo, verdura, ripio, mozzarella, cebolla caramelizada, pepinillos y tocineta."),
 
-            # Postres & Adiciones
-            ("ADI-001", "Porción Arroz con Coco", "Postres & Adiciones", "Adición", "Cocina", 0, 60, 5, 2500, 8000, "Arroz tradicional cartagenero con coco y titoté"),
-            ("ADI-002", "Porción de Patacones x 4", "Postres & Adiciones", "Adición", "Cocina", 0, 60, 5, 2800, 9000, "4 patacones recién fritos"),
-            ("ADI-003", "Aguacate / Queso Asado", "Postres & Adiciones", "Adición", "Cocina", 0, 60, 5, 2500, 7000, "Porción adicional para acompañar"),
-            ("ADI-004", "Cocada Artesanal / Tres Leches", "Postres & Adiciones", "Postre", "Cocina", 0, 40, 4, 4500, 12000, "Postre típico de la casa"),
+            # Asados
+            ("ASA-01", "Asado de Cerdo", "Asados", "Plato", "Cocina", 0, 50, 5, 8000, 20000, "Asado de cerdo."),
+            ("ASA-02", "Carne Asada", "Asados", "Plato", "Cocina", 0, 50, 5, 10000, 25000, "Carne asada."),
+            ("ASA-03", "Asado Mixto", "Asados", "Plato", "Cocina", 0, 50, 5, 11200, 28000, "Asado mixto."),
+            ("ASA-04", "Asado Trifásico \"Lindo Lindo\"", "Asados", "Plato Especial", "Cocina", 0, 50, 5, 14000, 35000, "Asado trifásico Lindo Lindo."),
+
+            # Jugos & Bebidas (Jugos Plus con Morro + Milo)
+            ("JUG-01", "Jugo de Mora (En Agua)", "Jugos & Bebidas", "Vaso en Agua", "Barra", 0, 90, 5, 1800, 5000, "Jugo natural Plus con Morro de mora en agua."),
+            ("JUG-02", "Jugo de Platanito (En Agua)", "Jugos & Bebidas", "Vaso en Agua", "Barra", 0, 90, 5, 1800, 5000, "Jugo natural Plus con Morro de platanito en agua."),
+            ("JUG-03", "Jugo de Maracuyá (En Agua)", "Jugos & Bebidas", "Vaso en Agua", "Barra", 0, 90, 5, 1800, 5000, "Jugo natural Plus con Morro de maracuyá en agua."),
+            ("JUG-04", "Jugo de Lulo (En Agua)", "Jugos & Bebidas", "Vaso en Agua", "Barra", 0, 90, 5, 1800, 5000, "Jugo natural Plus con Morro de lulo en agua."),
+            ("JUG-05", "Jugo de Tomate de Árbol (En Agua)", "Jugos & Bebidas", "Vaso en Agua", "Barra", 0, 90, 5, 1800, 5000, "Jugo natural Plus con Morro de tomate de árbol en agua."),
+            ("JUG-06", "Jugo de Piña (En Agua)", "Jugos & Bebidas", "Vaso en Agua", "Barra", 0, 90, 5, 1800, 5000, "Jugo natural Plus con Morro de piña en agua."),
+            ("JUG-07", "Jugo de Mora (En Leche)", "Jugos & Bebidas", "Vaso en Leche", "Barra", 0, 90, 5, 2600, 7000, "Jugo natural Plus con Morro de mora en leche."),
+            ("JUG-08", "Jugo de Platanito (En Leche)", "Jugos & Bebidas", "Vaso en Leche", "Barra", 0, 90, 5, 2600, 7000, "Jugo natural Plus con Morro de platanito en leche."),
+            ("JUG-09", "Jugo de Maracuyá (En Leche)", "Jugos & Bebidas", "Vaso en Leche", "Barra", 0, 90, 5, 2600, 7000, "Jugo natural Plus con Morro de maracuyá en leche."),
+            ("JUG-10", "Jugo de Lulo (En Leche)", "Jugos & Bebidas", "Vaso en Leche", "Barra", 0, 90, 5, 2600, 7000, "Jugo natural Plus con Morro de lulo en leche."),
+            ("JUG-11", "Jugo de Tomate de Árbol (En Leche)", "Jugos & Bebidas", "Vaso en Leche", "Barra", 0, 90, 5, 2600, 7000, "Jugo natural Plus con Morro de tomate de árbol en leche."),
+            ("JUG-12", "Jugo de Piña (En Leche)", "Jugos & Bebidas", "Vaso en Leche", "Barra", 0, 90, 5, 2600, 7000, "Jugo natural Plus con Morro de piña en leche."),
+            ("JUG-13", "Jugo de Milo", "Jugos & Bebidas", "Vaso Frío", "Barra", 0, 90, 5, 2000, 5000, "Jugo frío de Milo Nestlé."),
         ]
         cursor.executemany("""
             INSERT INTO products (
