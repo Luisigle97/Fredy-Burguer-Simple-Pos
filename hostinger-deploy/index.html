@@ -1892,7 +1892,7 @@
           class="py-2.5 rounded-xl pp-subpanel border text-xs font-bold touch-target">
           Entendido
         </button>
-        <button type="button" onclick="document.getElementById('modal-cash-opened-notify').classList.add('hidden'); switchTab('cash');"
+        <button id="cash-open-notify-action-btn" type="button" onclick="document.getElementById('modal-cash-opened-notify').classList.add('hidden'); switchTab('cash');"
           class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow touch-target">
           Ir a Caja
         </button>
@@ -3741,29 +3741,44 @@
         }
         const isNowOpen = Boolean(data.is_open);
         const reg = data.register || null;
-        if (authToken && currentUser?.role === 'vendedor' && isNowOpen && reg) {
+        if (authToken && ['vendedor', 'mesero', 'cocinero'].includes(currentUser?.role) && isNowOpen && reg) {
           if (suppressNextCashOpenNotify) {
             suppressNextCashOpenNotify = false;
             lastNotifiedCashRegisterId = reg.id;
           } else if (lastKnownCashOpen === false && reg.id !== lastNotifiedCashRegisterId) {
             lastNotifiedCashRegisterId = reg.id;
             playChime();
-            showToast(`Turno de caja abierto por ${reg.opened_by || 'Administración'} (${formatCOP(reg.initial_cash || 0)})`, 'success');
+            const role = currentUser.role;
+            showToast(`¡Turno de caja abierto por ${reg.opened_by || 'Administración'}!`, 'success');
             const descEl = document.getElementById('cash-open-notify-desc');
             const metaEl = document.getElementById('cash-open-notify-meta');
-            if (descEl) descEl.textContent = `Se ha iniciado un nuevo turno de caja. Ya puedes cobrar cuentas y registrar ventas.`;
+            const actionBtn = document.getElementById('cash-open-notify-action-btn');
+            if (descEl) {
+              descEl.textContent = role === 'mesero'
+                ? 'El turno ha comenzado. Ya puedes atender mesas y enviar comandas.'
+                : (role === 'cocinero'
+                  ? 'El turno ha comenzado. Ya puedes recibir y preparar comandas en Cocina.'
+                  : 'Se ha iniciado un nuevo turno de caja. Ya puedes cobrar cuentas y registrar ventas.');
+            }
             if (metaEl) {
+              const showBase = role === 'vendedor';
               metaEl.innerHTML = `
                 <div class="flex justify-between"><span class="text-slate-400">Abierto por:</span><span class="font-bold text-white-adaptive">${escapeHtml(reg.opened_by || '-')}</span></div>
-                <div class="flex justify-between"><span class="text-slate-400">Base inicial:</span><span class="font-mono font-bold text-emerald-400">${formatCOP(reg.initial_cash || 0)}</span></div>
+                ${showBase ? `<div class="flex justify-between"><span class="text-slate-400">Base inicial:</span><span class="font-mono font-bold text-emerald-400">${formatCOP(reg.initial_cash || 0)}</span></div>` : ''}
                 <div class="flex justify-between"><span class="text-slate-400">Hora apertura:</span><span class="font-mono">${escapeHtml(reg.opened_at || '-')}</span></div>
               `;
+            }
+            if (actionBtn) {
+              const targetTab = role === 'mesero' ? 'tables' : (role === 'cocinero' ? 'kitchen' : 'cash');
+              const btnText = role === 'mesero' ? 'Ir a Mesas' : (role === 'cocinero' ? 'Ver Comandas' : 'Ir a Caja');
+              actionBtn.textContent = btnText;
+              actionBtn.setAttribute('onclick', `document.getElementById('modal-cash-opened-notify').classList.add('hidden'); switchTab('${targetTab}');`);
             }
             document.getElementById('modal-cash-opened-notify')?.classList.remove('hidden');
             lucide.createIcons();
           } else if (lastKnownCashOpen === null && reg.id !== lastNotifiedCashRegisterId) {
             lastNotifiedCashRegisterId = reg.id;
-            showToast(`Caja abierta por ${reg.opened_by || 'Administración'} ? Base: ${formatCOP(reg.initial_cash || 0)}`, 'info');
+            showToast(`Turno de caja abierto por ${reg.opened_by || 'Administración'}`, 'info');
           }
         }
         lastKnownCashOpen = isNowOpen;
