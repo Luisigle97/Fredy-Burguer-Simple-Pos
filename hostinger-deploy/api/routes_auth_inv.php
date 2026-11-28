@@ -434,6 +434,35 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
         }
     }
 
+    if ($path === '/admin/reset-transactions' && $method === 'POST') {
+        $curUser = getCurrentUser($db, 'superadmin');
+        $body = getJsonBody();
+        if (($body['confirm'] ?? '') !== 'RESET_CLEAN') {
+            sendError('Confirmación requerida.', 400);
+        }
+        $db->beginTransaction();
+        try {
+            foreach (['sale_items', 'sales', 'table_order_items', 'table_orders', 'cash_movements', 'cash_registers', 'purchases', 'expenses', 'dataphone_transactions', 'tip_settlements', 'audit_logs'] as $tblName) {
+                $db->exec("DELETE FROM {$tblName}");
+                $db->exec("DELETE FROM sqlite_sequence WHERE name = '{$tblName}'");
+            }
+            $db->exec("DELETE FROM users WHERE LOWER(username) NOT IN ('admin', 'soportelonet', 'cajero', 'cocinero', 'mesero')");
+            $db->exec("DELETE FROM restaurant_tables");
+            $db->exec("DELETE FROM sqlite_sequence WHERE name = 'restaurant_tables'");
+            $tIns = $db->prepare("INSERT INTO restaurant_tables (code, name, zone, capacity, status, sort_order, is_active) VALUES (?, ?, 'Terraza', 4, 'LIBRE', ?, 1)");
+            $tIns->execute(['M1', 'Mesa 1', 1]);
+            $tIns->execute(['M2', 'Mesa 2', 2]);
+            $zonesJson = json_encode([['value' => 'Terraza', 'label' => 'Terraza', 'emoji' => '☀️']], JSON_UNESCAPED_UNICODE);
+            $db->prepare("INSERT INTO app_settings (key, value, updated_at) VALUES ('business_zones', ?, datetime('now', '-5 hours')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now', '-5 hours')")->execute([$zonesJson]);
+            bumpSyncVersion($db);
+            $db->commit();
+            sendJson(['success' => true, 'message' => 'Base de datos limpiada a estado inicial de producción (Terraza con Mesa 1 y Mesa 2, stock intacto).']);
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            sendError($e->getMessage(), 500);
+        }
+    }
+
     if ($path === '/dashboard' && $method === 'GET') {
         getCurrentUser($db, 'superadmin');
         $monthFilter = trim((string)($_GET['month'] ?? ''));

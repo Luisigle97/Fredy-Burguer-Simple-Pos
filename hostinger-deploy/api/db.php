@@ -386,6 +386,7 @@ function seedDefaultPosSettings(PDO $db, bool $overwrite = false): void {
         'business_footer' => '¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía.',
         'business_logo_url' => '',
         'business_sector' => 'restaurante',
+        'business_zones' => '[{"value":"Terraza","label":"Terraza","emoji":"☀️"}]',
         'business_zones' => json_encode([['value' => 'Terraza', 'label' => 'Terraza', 'emoji' => '☀️']], JSON_UNESCAPED_UNICODE),
         'enable_tables' => '1',
         'enable_kds' => '1',
