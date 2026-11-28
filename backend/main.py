@@ -299,6 +299,7 @@ class BusinessSettingsUpdate(BaseModel):
     enable_waiters: Optional[bool] = None
     default_landing_tab: Optional[str] = None
     ticket_prefix: Optional[str] = None
+    business_zones: Optional[List[dict]] = None
 
 
 class DataphoneIntentCreate(BaseModel):
@@ -538,6 +539,23 @@ def get_business_settings(cursor) -> dict:
     if landing not in VALID_LANDING_TABS:
         landing = "tables" if raw.get("enable_tables", "1") == "1" else "pos"
     prefix = re.sub(r"[^A-Za-z0-9]", "", (raw.get("ticket_prefix") or "POS").upper())[:6] or "POS"
+    zones = None
+    raw_zones = (raw.get("business_zones") or "").strip()
+    if raw_zones:
+        try:
+            decoded_zones = json.loads(raw_zones)
+            if isinstance(decoded_zones, list):
+                zones = []
+                for z in decoded_zones:
+                    if not isinstance(z, dict):
+                        continue
+                    z_name = str(z.get("value") or z.get("label") or "").strip()
+                    if not z_name:
+                        continue
+                    z_emoji = str(z.get("emoji") or "📍").strip() or "📍"
+                    zones.append({"value": z_name, "label": z_name, "emoji": z_emoji})
+        except Exception:
+            zones = None
     return {
         "business_name": (raw.get("business_name") or "").strip() or "Mi Negocio POS",
         "business_subtitle": (raw.get("business_subtitle") or "").strip() or "Restaurante, Gastrobar & POS",
@@ -548,6 +566,7 @@ def get_business_settings(cursor) -> dict:
         "business_footer": (raw.get("business_footer") or "").strip() or "¡Gracias por tu preferencia! Vuelve pronto.",
         "business_logo_url": (raw.get("business_logo_url") or "").strip(),
         "business_sector": sector,
+        "business_zones": zones,
         "enable_tables": raw.get("enable_tables", "1") == "1",
         "enable_kds": raw.get("enable_kds", "1") == "1",
         "enable_waiters": raw.get("enable_waiters", "1") == "1",
@@ -4321,6 +4340,22 @@ def api_update_business_settings(data: BusinessSettingsUpdate, request: Request)
         if len(prefix) < 2:
             prefix = "POS"
         updates.append(("ticket_prefix", prefix))
+    if data.business_zones is not None:
+        clean_zones = []
+        seen_zones = set()
+        for z in data.business_zones:
+            if not isinstance(z, dict):
+                continue
+            z_name = str(z.get("value") or z.get("label") or "").strip()[:50]
+            if not z_name or z_name.lower() == "todas":
+                continue
+            z_key = z_name.lower()
+            if z_key in seen_zones:
+                continue
+            seen_zones.add(z_key)
+            z_emoji = str(z.get("emoji") or "📍").strip()[:12] or "📍"
+            clean_zones.append({"value": z_name, "label": z_name, "emoji": z_emoji})
+        updates.append(("business_zones", json.dumps(clean_zones, ensure_ascii=False)))
 
     for key, val in updates:
         cursor.execute("""

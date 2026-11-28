@@ -100,6 +100,25 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
             if (strlen($prefix) < 2) $prefix = 'POS';
             $st->execute(['ticket_prefix', $prefix]);
         }
+        if (array_key_exists('business_zones', $body)) {
+            if ($body['business_zones'] === null) {
+                $db->prepare("DELETE FROM app_settings WHERE key = 'business_zones'")->execute();
+            } elseif (is_array($body['business_zones'])) {
+                $cleanZones = [];
+                $seenZones = [];
+                foreach ($body['business_zones'] as $z) {
+                    if (!is_array($z)) continue;
+                    $zName = mb_substr(trim((string)($z['value'] ?? $z['label'] ?? '')), 0, 50, 'UTF-8');
+                    if ($zName === '' || strtolower($zName) === 'todas') continue;
+                    $zKey = mb_strtolower($zName, 'UTF-8');
+                    if (isset($seenZones[$zKey])) continue;
+                    $seenZones[$zKey] = true;
+                    $zEmoji = mb_substr(trim((string)($z['emoji'] ?? '📍')), 0, 12, 'UTF-8') ?: '📍';
+                    $cleanZones[] = ['value' => $zName, 'label' => $zName, 'emoji' => $zEmoji];
+                }
+                $st->execute(['business_zones', json_encode($cleanZones, JSON_UNESCAPED_UNICODE)]);
+            }
+        }
 
         bumpSyncVersion($db);
         $updated = getBusinessSettings($db);

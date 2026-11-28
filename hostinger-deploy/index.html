@@ -411,6 +411,9 @@
           <button onclick="loadTables(true)" class="px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold flex items-center justify-center gap-1.5 hover:border-cyan-400/50 touch-target">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-cyan-400"></i> Actualizar
           </button>
+          <button onclick="openZonesManagerModal()" class="admin-only px-3 py-2 rounded-xl pp-subpanel border border-orange-500/35 hover:border-orange-500/70 text-xs font-bold flex items-center justify-center gap-1.5 touch-target" title="Agregar o eliminar zonas">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-orange-400"></i> Zonas
+          </button>
           <button onclick="openTableFormModal()" class="admin-only px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow touch-target">
             <i data-lucide="plus" class="w-4 h-4"></i> Nueva Mesa
           </button>
@@ -1891,6 +1894,35 @@
     </form>
   </div>
 
+  <!-- ================= MODAL: GESTIONAR ZONAS (ADMIN) ================= -->
+  <div id="modal-zones-manager" class="hidden fixed inset-0 z-[72] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pp-panel border rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-base">Gestionar Zonas</h3>
+          <p class="text-[11px] text-slate-400">Agrega o elimina zonas para organizar tus mesas</p>
+        </div>
+        <button type="button" onclick="closeZonesManagerModal()" class="text-slate-400 hover:text-white-adaptive"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="addZoneFromModal(event)" class="flex items-center gap-2">
+        <input id="zm-new-emoji" type="text" value="📍" maxlength="4" title="Emoji de la zona"
+          class="pp-input w-12 text-center px-2 py-2 rounded-xl border text-sm" />
+        <input id="zm-new-name" type="text" required maxlength="50" placeholder="Ej. Segundo Piso, VIP, Domicilios..."
+          class="pp-input flex-1 px-3 py-2 rounded-xl border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black shrink-0 touch-target">
+          + Agregar
+        </button>
+      </form>
+
+      <div id="zm-zones-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+
+      <div class="flex justify-end pt-1 border-t border-slate-500/20">
+        <button type="button" onclick="closeZonesManagerModal()" class="px-4 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= MODAL: CAMBIAR MESA ================= -->
   <div id="modal-table-transfer" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="pp-panel border rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
@@ -2049,6 +2081,8 @@
     </form>
   </div>
 
+
+
   <!-- ================= MODAL: AJUSTAR STOCK ================= -->
   <div id="modal-stock-adjust" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitStockAdjust(event)" class="pp-panel border rounded-2xl w-full max-w-sm p-5 space-y-3">
@@ -2064,6 +2098,8 @@
     </form>
   </div>
 
+
+
   <!-- ================= MODALS CAJA (OPEN / MOVEMENT / CLOSE) ================= -->
   <div id="modal-cash-open" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitOpenCash(event)" class="pp-panel border rounded-2xl w-full max-w-sm p-5 space-y-3">
@@ -2076,6 +2112,8 @@
       </div>
     </form>
   </div>
+
+
 
   <div id="modal-cash-movement" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitCashMovement(event)" class="pp-panel border rounded-2xl w-full max-w-sm p-5 space-y-3">
@@ -2092,6 +2130,8 @@
       </div>
     </form>
   </div>
+
+
 
   <div id="modal-cash-close" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <form onsubmit="submitCloseCash(event)" class="pp-panel border rounded-2xl w-full max-w-md p-5 space-y-3 my-auto">
@@ -2125,6 +2165,8 @@
     </form>
   </div>
 
+
+
   <!-- ================= MODAL: USUARIOS ================= -->
   <div id="modal-user" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitUserForm(event)" class="pp-panel border rounded-2xl w-full max-w-md p-5 space-y-3">
@@ -2149,6 +2191,8 @@
       </div>
     </form>
   </div>
+
+
 
   <!-- ================= MODAL: WI-FI QR MESEROS ================= -->
   <div id="modal-wifi" class="hidden fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2487,6 +2531,8 @@
     </form>
   </div>
 
+
+
   <!-- ================= MODAL GLOBAL: CONFIRMACIÓN PERSONALIZADA ================= -->
   <div id="modal-confirm" onclick="if (event.target === this) resolveConfirmModal(false)"
     role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message"
@@ -2673,6 +2719,7 @@
       business_footer: '¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía.',
       business_logo_url: '',
       business_sector: 'restaurante',
+      business_zones: null,
       enable_tables: 1,
       enable_kds: 1,
       enable_waiters: 1,
@@ -3531,22 +3578,27 @@
 
     function getEffectiveTableZoneOptions() {
       const presetZones = getActiveSectorPreset().zones || [];
+      const customZones = Array.isArray(currentBusinessProfile?.business_zones)
+        ? currentBusinessProfile.business_zones
+        : null;
+      const configuredZones = customZones !== null ? customZones : presetZones;
       const seen = new Set(['Todas']);
       const opts = [{ value: 'Todas', label: 'Todas las Zonas', emoji: '🧭' }];
 
-      // Include live DB zones first if tables already exist in DB, then add sector presets
+      // Include live DB zones first if tables already exist in DB, then add configured zones
       for (const t of allTables) {
         const z = (t.zone || '').trim();
         if (z && !seen.has(z)) {
           seen.add(z);
-          const match = presetZones.find(p => p.value === z);
+          const match = configuredZones.find(p => p.value === z) || presetZones.find(p => p.value === z);
           opts.push({ value: z, label: z, emoji: match?.emoji || ZONE_EMOJI_HINTS[z] || '📍' });
         }
       }
-      for (const pz of presetZones) {
-        if (!seen.has(pz.value)) {
-          seen.add(pz.value);
-          opts.push(pz);
+      for (const cz of configuredZones) {
+        const zName = (cz.value || cz.label || '').trim();
+        if (zName && !seen.has(zName)) {
+          seen.add(zName);
+          opts.push({ value: zName, label: zName, emoji: cz.emoji || ZONE_EMOJI_HINTS[zName] || '📍' });
         }
       }
       return opts;
@@ -5253,6 +5305,114 @@
       }
     }
 
+    // ---------------- ADMIN ZONES CRUD ----------------
+    function getEditableZonesList() {
+      return getEffectiveTableZoneOptions().filter(z => z.value !== 'Todas');
+    }
+    function openZonesManagerModal() {
+      renderZonesManagerList();
+      document.getElementById('modal-zones-manager').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeZonesManagerModal() {
+      document.getElementById('modal-zones-manager').classList.add('hidden');
+    }
+    function renderZonesManagerList() {
+      const wrap = document.getElementById('zm-zones-list');
+      if (!wrap) return;
+      const zones = getEditableZonesList();
+      if (zones.length === 0) {
+        wrap.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No hay zonas configuradas. Agrega una arriba.</div>`;
+        return;
+      }
+      wrap.innerHTML = zones.map((z, idx) => {
+        const count = allTables.filter(t => (t.zone || '').trim() === z.value).length;
+        const badge = count > 0
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">${count} mesa${count === 1 ? '' : 's'}</span>`
+          : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-400">Sin mesas</span>`;
+        return `
+          <div class="pp-subpanel border rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-base leading-none">${escapeHtml(z.emoji || '📍')}</span>
+              <span class="text-xs font-bold text-white-adaptive truncate">${escapeHtml(z.label)}</span>
+              ${badge}
+            </div>
+            <button type="button" onclick="deleteZoneByIndex(${idx})"
+              class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-[11px] font-bold shrink-0">
+              Eliminar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+    async function persistBusinessZones(nextZones) {
+      const res = await apiFetch('/settings/business', {
+        method: 'PUT',
+        body: JSON.stringify({ business_zones: nextZones })
+      });
+      if (res?.settings) {
+        currentBusinessProfile = { ...DEFAULT_BUSINESS_PROFILE, ...res.settings };
+      } else {
+        currentBusinessProfile.business_zones = nextZones;
+      }
+      renderTablesZoneFilterPills();
+      syncMobileTableFilterSummary();
+      renderZonesManagerList();
+    }
+    async function addZoneFromModal(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('zm-new-name');
+      const emojiInput = document.getElementById('zm-new-emoji');
+      const zName = (nameInput?.value || '').trim();
+      const zEmoji = (emojiInput?.value || '').trim() || '📍';
+      if (!zName || zName.toLowerCase() === 'todas') {
+        return showToast('Ingresa un nombre de zona válido.', 'warning');
+      }
+      const current = getEditableZonesList();
+      if (current.some(z => z.value.toLowerCase() === zName.toLowerCase())) {
+        return showToast(`La zona "${zName}" ya existe.`, 'warning');
+      }
+      const nextZones = [...current, { value: zName, label: zName, emoji: zEmoji }];
+      try {
+        await persistBusinessZones(nextZones);
+        if (nameInput) nameInput.value = '';
+        showToast(`Zona "${zName}" agregada`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+    async function deleteZoneByIndex(idx) {
+      const current = getEditableZonesList();
+      const target = current[idx];
+      if (!target) return;
+      const remaining = current.filter((_, i) => i !== idx);
+      const tablesInZone = allTables.filter(t => (t.zone || '').trim() === target.value);
+      const fallbackZone = remaining[0]?.value || 'General';
+      if (tablesInZone.length > 0) {
+        const ok = confirm(`La zona "${target.label}" tiene ${tablesInZone.length} mesa(s). Si la eliminas, esas mesas pasarán a "${fallbackZone}". ¿Continuar?`);
+        if (!ok) return;
+      }
+      try {
+        for (const t of tablesInZone) {
+          await apiFetch(`/tables/${t.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ zone: fallbackZone })
+          });
+        }
+        if (tablesInZone.length > 0) {
+          await loadTables(false);
+        }
+        if (tableZoneFilter === target.value) {
+          tableZoneFilter = 'Todas';
+        }
+        await persistBusinessZones(remaining);
+        renderTablesGrid();
+        showToast(`Zona "${target.label}" eliminada`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
     // ---------------- ADMIN TABLE CRUD ----------------
     function openTableFormModal(tableId = null) {
       const form = document.getElementById('modal-table-form');
@@ -5261,6 +5421,7 @@
       const zoneOpts = getEffectiveTableZoneOptions().filter(z => z.value !== 'Todas');
       const targetTable = tableId ? allTables.find(x => x.id === tableId) : null;
       const allZones = zoneOpts.map(z => z.value);
+      if (allZones.length === 0) allZones.push('General');
       if (targetTable?.zone && !allZones.includes(targetTable.zone)) {
         allZones.unshift(targetTable.zone);
       }

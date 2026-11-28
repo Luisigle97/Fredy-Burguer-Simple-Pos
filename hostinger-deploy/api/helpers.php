@@ -191,6 +191,20 @@ function getBusinessSettings(PDO $db): array {
         $prefix = 'POS';
     }
     $name = trim($raw['business_name'] ?? '');
+    $zones = null;
+    if (array_key_exists('business_zones', $raw) && trim($raw['business_zones']) !== '') {
+        $decodedZones = json_decode($raw['business_zones'], true);
+        if (is_array($decodedZones)) {
+            $zones = [];
+            foreach ($decodedZones as $z) {
+                if (!is_array($z)) continue;
+                $zName = trim((string)($z['value'] ?? $z['label'] ?? ''));
+                if ($zName === '') continue;
+                $zEmoji = trim((string)($z['emoji'] ?? '📍')) ?: '📍';
+                $zones[] = ['value' => $zName, 'label' => $zName, 'emoji' => $zEmoji];
+            }
+        }
+    }
     return [
         'business_name' => $name !== '' ? $name : 'Mi Negocio POS',
         'business_subtitle' => trim($raw['business_subtitle'] ?? '') ?: 'Restaurante, Gastrobar & POS',
@@ -201,6 +215,7 @@ function getBusinessSettings(PDO $db): array {
         'business_footer' => trim($raw['business_footer'] ?? '') ?: '¡Gracias por tu preferencia! Vuelve pronto.',
         'business_logo_url' => trim($raw['business_logo_url'] ?? ''),
         'business_sector' => $sector,
+        'business_zones' => $zones,
         'enable_tables' => $enableTables,
         'enable_kds' => ($raw['enable_kds'] ?? '1') === '1',
         'enable_waiters' => ($raw['enable_waiters'] ?? '1') === '1',
