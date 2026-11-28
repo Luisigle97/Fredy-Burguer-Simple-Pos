@@ -48,6 +48,7 @@ function ensurePosSchemaAndSeed(PDO $db): void {
             $ready = (int)$db->query("SELECT (SELECT COUNT(*) FROM products) > 0 AND (SELECT COUNT(*) FROM users) > 0 AND (SELECT COUNT(*) FROM app_settings) > 0")->fetchColumn();
             if ($ready === 1) {
                 seedDefaultPosSettings($db, false);
+                ensureProtectedSupportUser($db);
                 $initialized = true;
                 return;
             }
