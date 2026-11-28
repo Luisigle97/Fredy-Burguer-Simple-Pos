@@ -88,6 +88,9 @@
     body:not([data-role="superadmin"]):not([data-role="vendedor"]):not([data-role="cocinero"]) .cook-or-cash-only {
       display: none !important;
     }
+    body:not([data-role="superadmin"]):not([data-role="vendedor"]):not([data-role="mesero"]) .cash-status-pill {
+      display: none !important;
+    }
     body[data-role="cocinero"] #tab-btn-tables,
     body[data-role="cocinero"] #dock-btn-tables,
     body[data-role="cocinero"] .pp-mobile-nav-item:not([data-tab="kitchen"]):not([data-tab="inventory"]) {
@@ -215,7 +218,7 @@
         </button>
 
         <!-- Caja Pill (Desktop >= 1200px) -->
-        <button id="header-caja-pill" onclick="switchTab('cash')" class="cash-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold touch-target" title="Estado de Caja">
+        <button id="header-caja-pill" onclick="if(['superadmin','vendedor'].includes(currentUser?.role)) switchTab('cash')" class="cash-status-pill pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold touch-target" title="Estado de Caja">
           <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
           <span id="header-caja-label" class="pp-desktop-1200-inline">Caja</span>
         </button>
@@ -277,7 +280,7 @@
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <span id="mobile-nav-caja-pill" class="cash-only hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold border"></span>
+            <span id="mobile-nav-caja-pill" class="cash-status-pill hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold border"></span>
             <span class="text-[11px] font-bold text-orange-600 dark:text-orange-400">Cambiar</span>
             <i data-lucide="chevron-down" class="w-4 h-4 text-orange-600 dark:text-orange-400"></i>
           </div>
@@ -1830,6 +1833,34 @@
   </div>
 
   <!-- ================= MODAL: TERMINAL DATÁFONO (SIMULADOR / WEBHOOK) ================= -->
+  <!-- ================= MODAL BLOQUEANTE: CAJA CERRADA PARA MESERO ================= -->
+  <div id="modal-waiter-cash-closed" class="hidden fixed inset-0 z-[78] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 no-print">
+    <div class="pp-panel border border-rose-500/40 rounded-3xl w-full max-w-md p-6 sm:p-7 text-center space-y-5 shadow-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center mx-auto">
+        <i data-lucide="lock" class="w-8 h-8"></i>
+      </div>
+      <div class="space-y-1.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
+          Caja Cerrada
+        </span>
+        <h3 class="font-display font-black text-xl text-white-adaptive">Esperar a que empiece el turno</h3>
+        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+          La caja se encuentra cerrada en este momento. Cuando el cajero o el administrador abra el turno de caja, podr?s comenzar a usar el sistema autom?ticamente.
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button type="button" onclick="refreshCashStatusPill(true)"
+          class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-black text-xs shadow-lg touch-target flex items-center justify-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Verificar si abri? turno
+        </button>
+        <button type="button" onclick="requestLogout()"
+          class="py-3 px-4 rounded-xl pp-subpanel border border-rose-500/30 text-rose-400 hover:bg-rose-500/15 font-bold text-xs touch-target flex items-center justify-center gap-1.5">
+          <i data-lucide="log-out" class="w-4 h-4"></i> Cerrar Sesi?n
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= MODAL: CONFIRMAR COBRO Y LIBERAR MESA ================= -->
   <div id="modal-confirm-table-charge" class="hidden fixed inset-0 z-[90] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="pp-panel border border-emerald-500/40 rounded-3xl w-full max-w-md p-5 space-y-4 shadow-2xl my-auto">
@@ -3138,6 +3169,7 @@
       currentUser = null;
       localStorage.removeItem('pp_auth_token');
       document.body.removeAttribute('data-role');
+      document.getElementById('modal-waiter-cash-closed')?.classList.add('hidden');
       stopSyncLoop();
       if (typeof resolveConfirmModal === 'function') resolveConfirmModal(false);
       if (typeof closeManualModal === 'function') closeManualModal();
@@ -3399,7 +3431,7 @@
         }
         if (s.version !== lastSyncVersion) {
           lastSyncVersion = s.version;
-          await Promise.all([loadProducts(), loadBusinessBranding()]);
+          await Promise.all([loadProducts(), loadBusinessBranding(), refreshCashStatusPill()]);
           if (activeTab === 'tables') await loadTables(false);
           if (activeTab === 'kitchen') await loadKitchenOrders(true);
           if (activeTableData && !document.getElementById('modal-table-order').classList.contains('hidden')) {
@@ -3432,7 +3464,18 @@
       }
     }
 
-    async function refreshCashStatusPill() {
+    function syncWaiterCashLockOverlay(isOpen) {
+      const lockModal = document.getElementById('modal-waiter-cash-closed');
+      if (!lockModal) return;
+      if (authToken && currentUser?.role === 'mesero' && !isOpen) {
+        lockModal.classList.remove('hidden');
+        lucide.createIcons();
+      } else {
+        lockModal.classList.add('hidden');
+      }
+    }
+
+    async function refreshCashStatusPill(manualCheck = false) {
       try {
         const data = await apiFetch('/cash-register/current');
         currentCashRegister = data.is_open ? data.register : null;
@@ -3441,21 +3484,30 @@
         const mobPill = document.getElementById('mobile-nav-caja-pill');
         if (pill && label) {
           if (data.is_open) {
-            pill.className = 'cash-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-xs font-bold touch-target';
+            pill.className = 'cash-status-pill pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-xs font-bold touch-target';
             label.textContent = 'Caja Abierta';
           } else {
-            pill.className = 'cash-only pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 text-xs font-bold touch-target';
+            pill.className = 'cash-status-pill pp-desktop-1200-inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 text-xs font-bold touch-target';
             label.textContent = 'Caja Cerrada';
           }
         }
         if (mobPill) {
           mobPill.classList.remove('hidden');
           if (data.is_open) {
-            mobPill.className = 'cash-only px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
-            mobPill.textContent = 'Abierta';
+            mobPill.className = 'cash-status-pill px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+            mobPill.textContent = 'Caja Abierta';
           } else {
-            mobPill.className = 'cash-only px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-400';
-            mobPill.textContent = 'Cerrada';
+            mobPill.className = 'cash-status-pill px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-400';
+            mobPill.textContent = 'Caja Cerrada';
+          }
+        }
+        syncWaiterCashLockOverlay(Boolean(data.is_open));
+        if (manualCheck) {
+          if (data.is_open) {
+            showToast('?Turno de caja abierto! Ya puedes usar el sistema.', 'success');
+            await loadTables(false);
+          } else {
+            showToast('La caja sigue cerrada. Espera a que el cajero o admin abra el turno.', 'warning');
           }
         }
       } catch {}
