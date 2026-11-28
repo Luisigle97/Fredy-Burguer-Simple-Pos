@@ -1722,7 +1722,7 @@ def update_product(product_id: int, product: ProductUpdate, request: Request):
 
 @app.post("/api/products/{product_id}/toggle-availability")
 def toggle_product_availability(product_id: int, request: Request):
-    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor"])
+    cur_user = get_current_user(request, allowed_roles=["superadmin", "vendedor", "cocinero"])
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT id, name, is_available FROM products WHERE id = ?", (product_id,))

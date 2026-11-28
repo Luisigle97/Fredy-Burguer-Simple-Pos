@@ -487,7 +487,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
     }
 
     if (preg_match('#^/products/(\d+)/toggle-availability$#', $path, $m) && $method === 'POST') {
-        $curUser = getCurrentUser($db, null, ['superadmin', 'vendedor']);
+        $curUser = getCurrentUser($db, null, ['superadmin', 'vendedor', 'cocinero']);
         $pid = (int)$m[1];
         $prod = $db->query("SELECT id, name, is_available FROM products WHERE id = {$pid}")->fetch();
         if (!$prod) sendError('Producto no encontrado', 404);

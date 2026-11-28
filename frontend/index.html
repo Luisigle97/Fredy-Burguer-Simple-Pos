@@ -85,11 +85,12 @@
     body:not([data-role="superadmin"]):not([data-role="vendedor"]) .cash-only {
       display: none !important;
     }
+    body:not([data-role="superadmin"]):not([data-role="vendedor"]):not([data-role="cocinero"]) .cook-or-cash-only {
+      display: none !important;
+    }
     body[data-role="cocinero"] #tab-btn-tables,
-    body[data-role="cocinero"] #tab-btn-inventory,
     body[data-role="cocinero"] #dock-btn-tables,
-    body[data-role="cocinero"] #dock-btn-inventory,
-    body[data-role="cocinero"] .pp-mobile-nav-item:not([data-tab="kitchen"]) {
+    body[data-role="cocinero"] .pp-mobile-nav-item:not([data-tab="kitchen"]):not([data-tab="inventory"]) {
       display: none !important;
     }
   </style>
@@ -864,7 +865,7 @@
                 <th class="p-3 text-right">Precio Carta</th>
                 <th class="p-3 text-right admin-only">Costo</th>
                 <th class="p-3">Estado Carta</th>
-                <th class="p-3 text-right cash-only">Acciones</th>
+                <th class="p-3 text-right cook-or-cash-only">Acciones</th>
               </tr>
             </thead>
             <tbody id="inventory-table-body" class="divide-y divide-slate-500/15"></tbody>
@@ -3532,7 +3533,7 @@
     }
 
     function switchTab(tab) {
-      if (currentUser?.role === 'cocinero' && tab !== 'kitchen') {
+      if (currentUser?.role === 'cocinero' && !['kitchen', 'inventory'].includes(tab)) {
         tab = 'kitchen';
       }
       activeTab = tab;
@@ -6645,7 +6646,7 @@
       const cat = document.getElementById('inv-cat-filter')?.value || 'Todos';
       const alertOnly = document.getElementById('inv-alert-only')?.checked || false;
       const isAdmin = currentUser?.role === 'superadmin';
-      const canToggle = ['superadmin', 'vendedor'].includes(currentUser?.role);
+      const canToggle = ['superadmin', 'vendedor', 'cocinero'].includes(currentUser?.role);
 
       const rows = allProducts.filter(p => {
         if (cat !== 'Todos' && p.category !== cat) return false;
