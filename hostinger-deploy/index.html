@@ -677,7 +677,22 @@
               <div class="grid grid-cols-2 gap-2">
                 <input id="pos-notes" type="text" placeholder="Nombre cliente / nota" class="pp-input px-3 py-2 rounded-xl border text-xs col-span-2 min-h-[42px]" />
                 <input id="pos-phone" type="tel" placeholder="WhatsApp (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs min-h-[42px]" />
-                <input id="pos-email" type="email" placeholder="Correo (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs min-h-[42px]" />
+                <input id="pos-email" type="email" placeholder="Correo factura (opcional)" class="pp-input px-3 py-2 rounded-xl border text-xs min-h-[42px]" />
+              </div>
+              <div class="pp-subpanel border rounded-xl p-2.5 space-y-2">
+                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+                  <input id="pos-billing-toggle" type="checkbox" onchange="toggleBillingBox('pos')" class="accent-orange-500" />
+                  <span>Factura a nombre de Persona o Empresa (NIT)</span>
+                </label>
+                <div id="pos-billing-box" class="hidden grid grid-cols-2 gap-2 pt-1">
+                  <select id="pos-billing-type" class="pp-input px-2.5 py-2 rounded-lg border text-xs font-bold col-span-2">
+                    <option value="juridica">Persona Jurídica / Empresa (NIT)</option>
+                    <option value="natural">Persona Natural (C.C.)</option>
+                  </select>
+                  <input id="pos-billing-name" type="text" maxlength="140" placeholder="Razón Social / Nombre *" class="pp-input px-2.5 py-2 rounded-lg border text-xs col-span-2" />
+                  <input id="pos-billing-doc" type="text" maxlength="40" placeholder="NIT / Cédula *" class="pp-input px-2.5 py-2 rounded-lg border text-xs font-mono" />
+                  <input id="pos-billing-address" type="text" maxlength="180" placeholder="Dirección (opcional)" class="pp-input px-2.5 py-2 rounded-lg border text-xs" />
+                </div>
               </div>
 
               <div class="pp-subpanel border rounded-xl p-3 space-y-1">
@@ -1818,6 +1833,21 @@
         <div class="grid grid-cols-2 gap-2">
           <input id="tc-phone" type="tel" placeholder="WhatsApp cliente" class="pp-input px-3 py-2 rounded-xl border text-xs" />
           <input id="tc-email" type="email" placeholder="Correo factura" class="pp-input px-3 py-2 rounded-xl border text-xs" />
+        </div>
+        <div class="pp-subpanel border rounded-xl p-2.5 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+            <input id="tc-billing-toggle" type="checkbox" onchange="toggleBillingBox('tc')" class="accent-orange-500" />
+            <span>Factura a nombre de Persona o Empresa (NIT)</span>
+          </label>
+          <div id="tc-billing-box" class="hidden grid grid-cols-2 gap-2 pt-1">
+            <select id="tc-billing-type" class="pp-input px-2.5 py-2 rounded-lg border text-xs font-bold col-span-2">
+              <option value="juridica">Persona Jurídica / Empresa (NIT)</option>
+              <option value="natural">Persona Natural (C.C.)</option>
+            </select>
+            <input id="tc-billing-name" type="text" maxlength="140" placeholder="Razón Social / Nombre *" class="pp-input px-2.5 py-2 rounded-lg border text-xs col-span-2" />
+            <input id="tc-billing-doc" type="text" maxlength="40" placeholder="NIT / Cédula *" class="pp-input px-2.5 py-2 rounded-lg border text-xs font-mono" />
+            <input id="tc-billing-address" type="text" maxlength="180" placeholder="Dirección (opcional)" class="pp-input px-2.5 py-2 rounded-lg border text-xs" />
+          </div>
         </div>
 
         <div class="pp-subpanel border rounded-xl p-3 flex items-center justify-between">
@@ -5467,6 +5497,7 @@
       document.getElementById('tc-impo').checked = false;
       document.getElementById('tc-phone').value = '';
       document.getElementById('tc-email').value = '';
+      resetBillingBox('tc');
       const pLabel = document.getElementById('tc-payer-label');
       if (pLabel) pLabel.value = paidAmt > 0 ? `Persona ${(order.payments_count || 0) + 1}` : '';
 
@@ -5688,6 +5719,39 @@
       document.getElementById('modal-confirm-table-charge').classList.add('hidden');
     }
 
+    function toggleBillingBox(prefix) {
+      const checked = !!document.getElementById(`${prefix}-billing-toggle`)?.checked;
+      const box = document.getElementById(`${prefix}-billing-box`);
+      if (box) box.classList.toggle('hidden', !checked);
+    }
+
+    function resetBillingBox(prefix) {
+      const tog = document.getElementById(`${prefix}-billing-toggle`);
+      if (tog) tog.checked = false;
+      const box = document.getElementById(`${prefix}-billing-box`);
+      if (box) box.classList.add('hidden');
+      ['name', 'doc', 'address'].forEach(f => {
+        const el = document.getElementById(`${prefix}-billing-${f}`);
+        if (el) el.value = '';
+      });
+    }
+
+    function readBillingPayload(prefix) {
+      const checked = !!document.getElementById(`${prefix}-billing-toggle`)?.checked;
+      const email = (document.getElementById(`${prefix}-email`)?.value || '').trim();
+      if (!checked) {
+        return { billing_type: 'consumidor', billing_name: '', billing_doc: '', billing_address: '', customer_email: email };
+      }
+      const bType = document.getElementById(`${prefix}-billing-type`)?.value || 'juridica';
+      const bName = (document.getElementById(`${prefix}-billing-name`)?.value || '').trim();
+      const bDoc = (document.getElementById(`${prefix}-billing-doc`)?.value || '').trim();
+      const bAddr = (document.getElementById(`${prefix}-billing-address`)?.value || '').trim();
+      if (!bName) throw new Error('Ingresa la Razón Social o Nombre para la factura.');
+      if (!bDoc) throw new Error('Ingresa el NIT o Cédula para la factura.');
+      if (!email) throw new Error('Ingresa el correo electrónico para enviar la factura.');
+      return { billing_type: bType, billing_name: bName, billing_doc: bDoc, billing_address: bAddr, customer_email: email };
+    }
+
     async function submitTableCheckout() {
       if (!activeTableData) return;
       const sub = getTableCheckoutSubtotal();
@@ -5711,6 +5775,7 @@
       let payPayload;
       try {
         payPayload = buildPaymentPayload('tc', total);
+        readBillingPayload('tc');
       } catch (err) {
         showToast(err.message, 'error');
         return;
@@ -5830,11 +5895,12 @@
             apply_impoconsumo: document.getElementById('tc-impo').checked,
             impoconsumo_pct: 8,
             customer_phone: document.getElementById('tc-phone').value.trim(),
-            customer_email: document.getElementById('tc-email').value.trim()
+            ...readBillingPayload('tc')
           })
         });
         closeConfirmTableChargeModal();
         resetCheckoutPaymentFields('tc');
+        resetBillingBox('tc');
         closeTableCheckoutModal();
         if (res.table_closed === false && res.updated_order) {
           activeTableData = { table: activeTableData.table, order: res.updated_order };
@@ -6445,7 +6511,7 @@
             apply_impoconsumo: document.getElementById('pos-apply-impo').checked,
             notes: document.getElementById('pos-notes').value.trim(),
             customer_phone: document.getElementById('pos-phone').value.trim(),
-            customer_email: document.getElementById('pos-email').value.trim()
+            ...readBillingPayload('pos')
           })
         });
         posCart = [];
@@ -6453,6 +6519,9 @@
         document.getElementById('pos-discount').value = '0';
         document.getElementById('pos-notes').value = '';
         resetCheckoutPaymentFields('pos');
+        resetBillingBox('pos');
+        document.getElementById('pos-email').value = '';
+        document.getElementById('pos-phone').value = '';
         renderPOSProducts();
         renderPOSCart();
         setPOSMobileTab('menu');
@@ -6530,6 +6599,15 @@
           ${sale.waiter_name ? `<div>Mesero: ${escapeHtml(sale.waiter_name)}</div>` : ''}
           <div>Cajero: ${escapeHtml(sale.seller_name)}</div>
         </div>
+        ${(sale.billing_name || sale.billing_doc) ? `
+          <div class="border-b border-dashed border-slate-400 py-1.5 text-[10px] space-y-0.5">
+            <div class="font-black uppercase">Facturado a (${sale.billing_type === 'juridica' ? 'Empresa / Persona Jurídica' : 'Persona Natural'}):</div>
+            ${sale.billing_name ? `<div class="font-bold">${escapeHtml(sale.billing_name)}</div>` : ''}
+            ${sale.billing_doc ? `<div>NIT / C.C.: <span class="font-mono font-bold">${escapeHtml(sale.billing_doc)}</span></div>` : ''}
+            ${sale.billing_address ? `<div>Dir: ${escapeHtml(sale.billing_address)}</div>` : ''}
+            ${sale.customer_email ? `<div>Correo: ${escapeHtml(sale.customer_email)}${sale.email_sent ? ' ✓ Enviada' : ''}</div>` : ''}
+          </div>
+        ` : ''}
         <div class="space-y-1 border-b border-dashed border-slate-400 py-2">${itemsHtml}</div>
         <div class="space-y-0.5 pt-1">
           <div class="flex justify-between"><span>Subtotal:</span><span>${formatCOP(sale.subtotal ?? sale.total_sale)}</span></div>
