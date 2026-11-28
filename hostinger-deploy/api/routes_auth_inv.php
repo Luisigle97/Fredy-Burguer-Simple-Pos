@@ -169,7 +169,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
 
     if ($path === '/users' && $method === 'GET') {
         getCurrentUser($db, 'superadmin');
-        $rows = $db->query('SELECT id, username, full_name, role, is_active, (CASE WHEN COALESCE(secret_pin_hash,'') != '' THEN 1 ELSE 0 END) as has_secret_key, created_at FROM users ORDER BY id ASC')->fetchAll();
+        $rows = $db->query("SELECT id, username, full_name, role, is_active, (CASE WHEN COALESCE(secret_pin_hash,'') != '' THEN 1 ELSE 0 END) as has_secret_key, created_at FROM users ORDER BY id ASC")->fetchAll();
         foreach ($rows as &$r) {
             $r['id'] = (int)$r['id'];
             $r['is_active'] = (int)$r['is_active'];
