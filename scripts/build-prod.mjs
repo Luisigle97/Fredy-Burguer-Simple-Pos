@@ -106,10 +106,12 @@ async function main() {
   };
   walk(OUT_DIR);
 
+  const buildVer = Date.now();
   const htmlWithExternalScript =
-    rawHtml.slice(0, scriptStart) +
-    '  <script src="assets/js/app.min.js"></script>' +
-    rawHtml.slice(scriptEnd + '</script>'.length);
+    (rawHtml.slice(0, scriptStart) +
+    `  <script src="assets/js/app.min.js?v=${buildVer}"></script>` +
+    rawHtml.slice(scriptEnd + '</script>'.length))
+    .replace('href="assets/css/app.css"', `href="assets/css/app.css?v=${buildVer}"`);
 
   const minHtml = await htmlMinify(htmlWithExternalScript, {
     collapseWhitespace: true,
