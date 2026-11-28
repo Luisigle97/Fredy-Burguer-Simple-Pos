@@ -378,22 +378,30 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
 
     if ($path === '/dashboard' && $method === 'GET') {
         getCurrentUser($db, 'superadmin');
-        $sKpi = $db->query("SELECT COALESCE(SUM(total_sale),0) as total_sales, COALESCE(SUM(total_cost),0) as total_cogs, COALESCE(SUM(total_profit),0) as gross_profit, COALESCE(SUM(tax_iva),0) as total_tax_iva, COALESCE(SUM(tax_impoconsumo),0) as total_tax_impoconsumo, COALESCE(SUM(tip_amount),0) as total_tips, COUNT(*) as total_orders FROM sales WHERE status != 'Devuelta' OR status IS NULL")->fetch();
-        $rKpi = $db->query("SELECT COALESCE(SUM(total_sale),0) as total_refunded_amount, COUNT(*) as total_refunded_count FROM sales WHERE status = 'Devuelta'")->fetch();
-        $totExp = (float)$db->query("SELECT COALESCE(SUM(amount),0) FROM expenses")->fetchColumn();
+        $monthFilter = trim((string)($_GET['month'] ?? ''));
+        $hasMonth = preg_match('/^\d{4}-\d{2}$/', $monthFilter) === 1;
+        $sWhere = $hasMonth ? " AND substr(sale_date, 1, 7) = " . $db->quote($monthFilter) : '';
+        $sJoinWhere = $hasMonth ? " AND substr(s.sale_date, 1, 7) = " . $db->quote($monthFilter) : '';
+        $eWhere = $hasMonth ? " WHERE substr(expense_date, 1, 7) = " . $db->quote($monthFilter) : '';
+
+        $sKpi = $db->query("SELECT COALESCE(SUM(total_sale),0) as total_sales, COALESCE(SUM(total_cost),0) as total_cogs, COALESCE(SUM(total_profit),0) as gross_profit, COALESCE(SUM(tax_iva),0) as total_tax_iva, COALESCE(SUM(tax_impoconsumo),0) as total_tax_impoconsumo, COALESCE(SUM(tip_amount),0) as total_tips, COUNT(*) as total_orders FROM sales WHERE (status != 'Devuelta' OR status IS NULL){$sWhere}")->fetch();
+        $rKpi = $db->query("SELECT COALESCE(SUM(total_sale),0) as total_refunded_amount, COUNT(*) as total_refunded_count FROM sales WHERE status = 'Devuelta'{$sWhere}")->fetch();
+        $totExp = (float)$db->query("SELECT COALESCE(SUM(amount),0) FROM expenses{$eWhere}")->fetchColumn();
         $totSales = (float)$sKpi['total_sales']; $grossProfit = (float)$sKpi['gross_profit'];
         $invKpi = $db->query("SELECT COALESCE(SUM(CASE WHEN track_stock=1 THEN stock_current*cost_price ELSE 0 END),0) as inventory_cost, COALESCE(SUM(CASE WHEN track_stock=1 THEN stock_current*sale_price ELSE 0 END),0) as inventory_projected, COUNT(CASE WHEN (track_stock=1 AND stock_current<=0) OR is_available=0 THEN 1 END) as out_of_stock, COUNT(CASE WHEN track_stock=1 AND stock_current>0 AND stock_current<=stock_min THEN 1 END) as low_stock, COUNT(*) as total_products, COALESCE(SUM(CASE WHEN track_stock=1 THEN stock_current ELSE 0 END),0) as total_units FROM products")->fetch();
-        $byCat = $db->query("SELECT p.category, COALESCE(SUM(si.subtotal_sale),0) as total_sales FROM sale_items si JOIN products p ON si.product_id=p.id JOIN sales s ON si.sale_id=s.id WHERE s.status!='Devuelta' OR s.status IS NULL GROUP BY p.category ORDER BY total_sales DESC")->fetchAll();
-        $byPay = $db->query("SELECT payment_method, COALESCE(SUM(total_sale),0) as total_amount, COUNT(*) as count FROM sales WHERE status!='Devuelta' OR status IS NULL GROUP BY payment_method ORDER BY total_amount DESC")->fetchAll();
-        $topProds = $db->query("SELECT p.name, p.category, SUM(si.quantity) as units_sold, SUM(si.subtotal_sale) as revenue FROM sale_items si JOIN products p ON si.product_id=p.id JOIN sales s ON si.sale_id=s.id WHERE s.status!='Devuelta' OR s.status IS NULL GROUP BY si.product_id ORDER BY units_sold DESC LIMIT 6")->fetchAll();
-        $recSales = $db->query("SELECT * FROM sales ORDER BY id DESC LIMIT 10")->fetchAll();
-        $buckets = $db->query("SELECT COALESCE(SUM(CASE WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0))>0 THEN cash_amount WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END),0) as cash_total, COALESCE(SUM(CASE WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0))>0 THEN card_amount WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Datafono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END),0) as card_total, COALESCE(SUM(CASE WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0))>0 THEN transfer_amount WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Datafono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END),0) as transfer_total FROM sales WHERE status!='Devuelta' OR status IS NULL")->fetch();
+        $byCat = $db->query("SELECT p.category, COALESCE(SUM(si.subtotal_sale),0) as total_sales FROM sale_items si JOIN products p ON si.product_id=p.id JOIN sales s ON si.sale_id=s.id WHERE (s.status!='Devuelta' OR s.status IS NULL){$sJoinWhere} GROUP BY p.category ORDER BY total_sales DESC")->fetchAll();
+        $byPay = $db->query("SELECT payment_method, COALESCE(SUM(total_sale),0) as total_amount, COUNT(*) as count FROM sales WHERE (status!='Devuelta' OR status IS NULL){$sWhere} GROUP BY payment_method ORDER BY total_amount DESC")->fetchAll();
+        $byMonth = $db->query("SELECT substr(sale_date, 1, 7) as month, COALESCE(SUM(total_sale),0) as total_sales, COALESCE(SUM(total_profit),0) as gross_profit, COALESCE(SUM(tip_amount),0) as total_tips, COUNT(*) as total_orders FROM sales WHERE (status!='Devuelta' OR status IS NULL) AND length(sale_date) >= 7 GROUP BY substr(sale_date, 1, 7) ORDER BY month ASC")->fetchAll();
+        $topProds = $db->query("SELECT p.name, p.category, SUM(si.quantity) as units_sold, SUM(si.subtotal_sale) as revenue FROM sale_items si JOIN products p ON si.product_id=p.id JOIN sales s ON si.sale_id=s.id WHERE (s.status!='Devuelta' OR s.status IS NULL){$sJoinWhere} GROUP BY si.product_id ORDER BY units_sold DESC LIMIT 6")->fetchAll();
+        $recSales = $db->query("SELECT * FROM sales WHERE 1=1{$sWhere} ORDER BY id DESC LIMIT 10")->fetchAll();
+        $buckets = $db->query("SELECT COALESCE(SUM(CASE WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0))>0 THEN cash_amount WHEN payment_method LIKE '%Efectivo%' THEN total_sale ELSE 0 END),0) as cash_total, COALESCE(SUM(CASE WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0))>0 THEN card_amount WHEN payment_method LIKE '%Tarjeta%' OR payment_method LIKE '%Datáfono%' OR payment_method LIKE '%Datafono%' OR payment_method LIKE '%Card%' THEN total_sale ELSE 0 END),0) as card_total, COALESCE(SUM(CASE WHEN (COALESCE(cash_amount,0)+COALESCE(card_amount,0)+COALESCE(transfer_amount,0))>0 THEN transfer_amount WHEN payment_method NOT LIKE '%Efectivo%' AND payment_method NOT LIKE '%Tarjeta%' AND payment_method NOT LIKE '%Datáfono%' AND payment_method NOT LIKE '%Datafono%' AND payment_method NOT LIKE '%Card%' THEN total_sale ELSE 0 END),0) as transfer_total FROM sales WHERE (status!='Devuelta' OR status IS NULL){$sWhere}")->fetch();
         $dp = getDataphoneSettings($db);
         $cardTot = (float)($buckets['card_total'] ?? 0);
         $estComm = round($cardTot * ($dp['dataphone_commission_pct'] / 100.0), 2);
         $estRet = round($cardTot * ($dp['dataphone_retention_pct'] / 100.0), 2);
-        $recExp = $db->query("SELECT * FROM expenses ORDER BY id DESC LIMIT 5")->fetchAll();
+        $recExp = $db->query("SELECT * FROM expenses{$eWhere} ORDER BY id DESC LIMIT 5")->fetchAll();
         sendJson([
+            'selected_month' => $hasMonth ? $monthFilter : '',
             'kpis' => [
                 'total_sales' => $totSales, 'total_cogs' => (float)$sKpi['total_cogs'], 'gross_profit' => $grossProfit,
                 'total_expenses' => $totExp, 'net_profit' => $grossProfit - $totExp, 'gross_margin' => $totSales > 0 ? round(($grossProfit / $totSales) * 100, 1) : 0.0,
@@ -404,7 +412,7 @@ function handleAuthAndInventoryRoutes(PDO $db, string $path, string $method): bo
                 'out_of_stock' => (int)$invKpi['out_of_stock'], 'low_stock' => (int)$invKpi['low_stock'], 'total_products' => (int)$invKpi['total_products'], 'total_units' => (int)$invKpi['total_units'],
                 'total_refunded_amount' => (float)$rKpi['total_refunded_amount'], 'total_refunded_count' => (int)$rKpi['total_refunded_count'],
             ],
-            'sales_by_category' => $byCat, 'sales_by_payment' => $byPay, 'top_products' => $topProds, 'recent_sales' => $recSales, 'recent_expenses' => $recExp
+            'sales_by_month' => $byMonth, 'sales_by_category' => $byCat, 'sales_by_payment' => $byPay, 'top_products' => $topProds, 'recent_sales' => $recSales, 'recent_expenses' => $recExp
         ]);
     }
 

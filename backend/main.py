@@ -1347,12 +1347,19 @@ def delete_product_image(product_id: int, request: Request):
 
 # ----------------- ENDPOINTS: DASHBOARD -----------------
 @app.get("/api/dashboard")
-def get_dashboard(request: Request):
+def get_dashboard(request: Request, month: Optional[str] = None):
+    month_filter = (month or "").strip()
+    has_month = bool(re.match(r"^\d{4}-\d{2}$", month_filter))
     get_current_user(request, required_role="superadmin")
     conn = get_db()
     cursor = conn.cursor()
 
-    cursor.execute("""
+    s_where = " AND substr(sale_date, 1, 7) = ?" if has_month else ""
+    s_join_where = " AND substr(s.sale_date, 1, 7) = ?" if has_month else ""
+    e_where = " WHERE substr(expense_date, 1, 7) = ?" if has_month else ""
+    m_params = (month_filter,) if has_month else ()
+
+    cursor.execute(f"""
         SELECT
             COALESCE(SUM(total_sale), 0) as total_sales,
             COALESCE(SUM(total_cost), 0) as total_cogs,
@@ -1362,8 +1369,8 @@ def get_dashboard(request: Request):
             COALESCE(SUM(tip_amount), 0) as total_tips,
             COUNT(*) as total_orders
         FROM sales
-        WHERE status != 'Devuelta' OR status IS NULL
-    """)
+        WHERE (status != 'Devuelta' OR status IS NULL){s_where}
+    """, m_params)
     sales_kpi = dict(cursor.fetchone())
 
     cursor.execute("""
@@ -1452,9 +1459,24 @@ def get_dashboard(request: Request):
     cursor.execute("SELECT * FROM expenses ORDER BY id DESC LIMIT 5")
     recent_expenses = [dict(row) for row in cursor.fetchall()]
 
+    cursor.execute("""
+        SELECT
+            substr(sale_date, 1, 7) as month,
+            COALESCE(SUM(total_sale), 0) as total_sales,
+            COALESCE(SUM(total_profit), 0) as gross_profit,
+            COALESCE(SUM(tip_amount), 0) as total_tips,
+            COUNT(*) as total_orders
+        FROM sales
+        WHERE (status != 'Devuelta' OR status IS NULL) AND length(sale_date) >= 7
+        GROUP BY substr(sale_date, 1, 7)
+        ORDER BY month ASC
+    """)
+    sales_by_month = [dict(row) for row in cursor.fetchall()]
+
     conn.close()
 
     return {
+        "selected_month": month_filter if has_month else "",
         "kpis": {
             "total_sales": sales_kpi["total_sales"],
             "total_cogs": sales_kpi["total_cogs"],
@@ -1479,6 +1501,7 @@ def get_dashboard(request: Request):
             "total_refunded_amount": refund_kpi["total_refunded_amount"],
             "total_refunded_count": refund_kpi["total_refunded_count"]
         },
+        "sales_by_month": sales_by_month,
         "sales_by_category": sales_by_category,
         "sales_by_payment": sales_by_payment,
         "top_products": top_products,

@@ -868,7 +868,51 @@
 
     <!-- ==================== VIEW 7: FINANZAS (ADMIN) ==================== -->
     <section id="view-finance" class="view-section hidden space-y-5">
+      <div class="pp-panel border rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-black text-base text-white-adaptive">Finanzas &amp; Ventas por Mes</h2>
+          <p class="text-[11px] text-slate-400">Consulta el acumulado general o filtra por un mes espec?fico.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="finance-month-filter" class="text-xs font-bold text-slate-400">Mes:</label>
+          <select id="finance-month-filter" onchange="loadFinanceDashboard(this.value)"
+            class="pp-input px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <option value="">Todos los meses (Acumulado)</option>
+          </select>
+        </div>
+      </div>
+
       <div id="finance-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 pp-panel border rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-sm">Evoluci?n de Ventas por Mes (COP)</h3>
+            <span class="text-[11px] text-slate-400">Mensual</span>
+          </div>
+          <div class="h-64"><canvas id="chart-monthly-sales"></canvas></div>
+        </div>
+        <div class="lg:col-span-6 pp-panel border rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-sm">Resumen Mensual de Ventas</h3>
+            <span class="text-[11px] text-slate-400">Haz clic en un mes para filtrarlo</span>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left text-xs">
+              <thead class="pp-subpanel text-[11px] uppercase text-slate-400">
+                <tr>
+                  <th class="p-2.5">Mes</th>
+                  <th class="p-2.5 text-right">Tickets</th>
+                  <th class="p-2.5 text-right">Vendido</th>
+                  <th class="p-2.5 text-right">Utilidad</th>
+                  <th class="p-2.5 text-right">Acci?n</th>
+                </tr>
+              </thead>
+              <tbody id="finance-monthly-table" class="divide-y divide-slate-500/15"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="pp-panel border rounded-2xl p-4">
           <h3 class="font-display font-bold text-sm mb-3">Ventas por Categoría (COP)</h3>
@@ -2642,6 +2686,8 @@
     let lastReceiptData = null;
     let catChartInstance = null;
     let payChartInstance = null;
+    let monthChartInstance = null;
+    let activeFinanceMonth = '';
     let dataphoneSettings = {
       dataphone_provider: 'SIMULATOR',
       dataphone_terminal_name: 'Datáfono Caja Principal',
@@ -6949,9 +6995,30 @@
     }
 
     // ---------------- VIEW 7: FINANZAS ----------------
-    async function loadFinanceDashboard() {
-      const d = await apiFetch('/dashboard');
+    function formatMonthLabelES(ym) {
+      const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+      if (!m) return ym || '-';
+      const names = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const idx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+      return `${names[idx]} ${m[1]}`;
+    }
+
+    async function loadFinanceDashboard(month = activeFinanceMonth) {
+      activeFinanceMonth = (month || '').trim();
+      const qs = activeFinanceMonth ? `?month=${encodeURIComponent(activeFinanceMonth)}` : '';
+      const d = await apiFetch(`/dashboard${qs}`);
       const k = d.kpis;
+
+      const monthlyRows = Array.isArray(d.sales_by_month) ? d.sales_by_month : [];
+      const sel = document.getElementById('finance-month-filter');
+      if (sel) {
+        const optsHtml = ['<option value="">Todos los meses (Acumulado)</option>']
+          .concat([...monthlyRows].reverse().map(m => `<option value="${escapeHtml(m.month)}">${escapeHtml(formatMonthLabelES(m.month))} (${formatCOP(m.total_sales)})</option>`))
+          .join('');
+        sel.innerHTML = optsHtml;
+        sel.value = d.selected_month || activeFinanceMonth || '';
+      }
+
       document.getElementById('finance-kpis').innerHTML = `
         <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] text-slate-400 font-bold">Ingresos Totales</div><div class="font-mono font-black text-lg text-orange-400 mt-1">${formatCOP(k.total_sales)}</div></div>
         <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] text-slate-400 font-bold">Utilidad Neta</div><div class="font-mono font-black text-lg text-emerald-400 mt-1">${formatCOP(k.net_profit)}</div></div>
@@ -6961,10 +7028,60 @@
         <div class="pp-panel border rounded-2xl p-3.5"><div class="text-[11px] text-slate-400 font-bold">Tickets Emitidos</div><div class="font-mono font-black text-lg mt-1">${k.total_orders}</div></div>
       `;
 
+      const monthlyTbody = document.getElementById('finance-monthly-table');
+      if (monthlyTbody) {
+        if (monthlyRows.length === 0) {
+          monthlyTbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">A?n no hay ventas registradas por mes.</td></tr>`;
+        } else {
+          monthlyTbody.innerHTML = [...monthlyRows].reverse().map(m => {
+            const isSelected = activeFinanceMonth === m.month;
+            return `
+              <tr class="${isSelected ? 'bg-orange-500/10' : ''}">
+                <td class="p-2.5 font-bold text-white-adaptive">${escapeHtml(formatMonthLabelES(m.month))}</td>
+                <td class="p-2.5 text-right font-mono">${Number(m.total_orders || 0)}</td>
+                <td class="p-2.5 text-right font-mono font-bold text-orange-400">${formatCOP(m.total_sales)}</td>
+                <td class="p-2.5 text-right font-mono text-emerald-400">${formatCOP(m.gross_profit)}</td>
+                <td class="p-2.5 text-right">
+                  <button type="button" onclick="loadFinanceDashboard('${isSelected ? '' : escapeHtml(m.month)}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isSelected ? 'bg-orange-500 text-white' : 'pp-subpanel border hover:border-orange-500/60'}">
+                    ${isSelected ? 'Viendo' : 'Ver mes'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
       if (typeof Chart !== 'undefined') {
         const isDarkTheme = document.documentElement.classList.contains('dark');
         const chartTextColor = isDarkTheme ? '#CBD5E1' : '#334155';
         const chartGridColor = isDarkTheme ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+
+        const monthCanvas = document.getElementById('chart-monthly-sales');
+        if (monthCanvas) {
+          if (monthChartInstance) monthChartInstance.destroy();
+          monthChartInstance = new Chart(monthCanvas, {
+            type: 'bar',
+            data: {
+              labels: monthlyRows.map(x => formatMonthLabelES(x.month)),
+              datasets: [
+                { label: 'Ventas COP', data: monthlyRows.map(x => x.total_sales), backgroundColor: '#F97316', borderRadius: 8 },
+                { label: 'Utilidad Bruta COP', data: monthlyRows.map(x => x.gross_profit), backgroundColor: '#10B981', borderRadius: 8 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: chartTextColor } } },
+              scales: {
+                x: { ticks: { color: chartTextColor }, grid: { display: false } },
+                y: { ticks: { color: chartTextColor }, grid: { color: chartGridColor } }
+              }
+            }
+          });
+        }
+
         if (catChartInstance) catChartInstance.destroy();
         catChartInstance = new Chart(document.getElementById('chart-categories'), {
           type: 'bar',
@@ -7003,7 +7120,7 @@
           <div><span class="font-bold">${escapeHtml(p.name)}</span> <span class="text-slate-400">(${p.units_sold} uds)</span></div>
           <span class="font-mono font-bold text-orange-400">${formatCOP(p.revenue)}</span>
         </div>
-      `).join('') || '<p class="text-slate-400">Aún no hay ventas registradas.</p>';
+      `).join('') || '<p class="text-slate-400">A?n no hay ventas registradas.</p>';
 
       document.getElementById('finance-recent-expenses').innerHTML = d.recent_expenses.map(ex => `
         <div class="pp-subpanel border rounded-xl p-2.5 flex justify-between items-center">
