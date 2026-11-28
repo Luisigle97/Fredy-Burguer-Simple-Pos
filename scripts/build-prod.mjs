@@ -33,34 +33,6 @@ const ANTI_INSPECT_SNIPPET = `
       return false;
     }
   }, { capture: true });
-
-  var guardId = 'pos-devtools-guard';
-  function toggleGuard(open) {
-    var el = document.getElementById(guardId);
-    if (open) {
-      if (!el && document.body) {
-        el = document.createElement('div');
-        el.id = guardId;
-        el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#020617;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;';
-        el.innerHTML = '<div style="max-width:420px;border:1px solid rgba(249,115,22,0.45);background:#0f172a;border-radius:20px;padding:28px;"><div style="font-size:28px;margin-bottom:8px;">\uD83D\uDEE1\uFE0F</div><h2 style="margin:0 0 8px;font-size:18px;font-weight:800;color:#fb923c;">Acceso Protegido</h2><p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;">Las herramientas de inspecci\u00f3n est\u00e1n deshabilitadas en producci\u00f3n. Cierra DevTools para continuar operando el sistema POS.</p></div>';
-        document.body.appendChild(el);
-      }
-    } else if (el) {
-      el.remove();
-    }
-  }
-
-  function checkDevTools() {
-    if (window.__POS_ENV__ !== 'production') return;
-    var threshold = 160;
-    var dimOpen = (window.outerWidth - window.innerWidth > threshold) || (window.outerHeight - window.innerHeight > threshold);
-    var t0 = performance.now();
-    try { (function () {}).constructor('debugger')(); } catch (_) {}
-    var dt = performance.now() - t0;
-    toggleGuard(dimOpen || dt > 120);
-  }
-
-  setInterval(checkDevTools, 1800);
 })();
 `;
 
