@@ -2754,57 +2754,6 @@
 
   <!-- ================= APPLICATION JAVASCRIPT ================= -->
   <script>
-    const IS_PROD_BUILD = false;
-
-    if (IS_PROD_BUILD) {
-      document.addEventListener('contextmenu', function (e) {
-        e.preventDefault();
-      });
-      document.addEventListener('keydown', function (e) {
-        const key = (e.key || '').toUpperCase();
-        const ctrlOrMeta = e.ctrlKey || e.metaKey;
-        if (
-          e.key === 'F12' ||
-          e.keyCode === 123 ||
-          (ctrlOrMeta && e.shiftKey && ['I', 'J', 'C'].includes(key)) ||
-          (ctrlOrMeta && e.altKey && ['I', 'J', 'C'].includes(key)) ||
-          (ctrlOrMeta && key === 'U')
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          return false;
-        }
-      }, true);
-
-      (function initDevToolsDetector() {
-        const overlayId = 'sec-devtools-guard';
-        function setGuardVisible(show) {
-          let el = document.getElementById(overlayId);
-          if (show) {
-            if (!el) {
-              el = document.createElement('div');
-              el.id = overlayId;
-              el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#020617;color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;';
-              el.innerHTML = '<div style="max-width:420px;background:#0f172a;border:1px solid rgba(244,63,94,0.45);border-radius:20px;padding:28px;"><h2 style="margin:0 0 8px;font-size:20px;font-weight:800;color:#fb7185;">Acceso Restringido</h2><p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;">Las herramientas de inspección del navegador están deshabilitadas en el entorno de producción. Cierra DevTools para continuar operando el POS.</p></div>';
-              document.body.appendChild(el);
-            }
-          } else if (el) {
-            el.remove();
-          }
-        }
-        setInterval(function () {
-          const wDiff = Math.abs((window.outerWidth || 0) - (window.innerWidth || 0));
-          const hDiff = Math.abs((window.outerHeight || 0) - (window.innerHeight || 0));
-          const isDesktopLike = (window.screen && window.screen.width >= 768);
-          if (isDesktopLike && (wDiff > 180 || hDiff > 180)) {
-            setGuardVisible(true);
-          } else {
-            setGuardVisible(false);
-          }
-        }, 1200);
-      })();
-    }
-
     const API_URL = '/api';
 
     // Application State
