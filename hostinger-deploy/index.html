@@ -1833,6 +1833,46 @@
   </div>
 
   <!-- ================= MODAL: TERMINAL DATÁFONO (SIMULADOR / WEBHOOK) ================= -->
+  <!-- ================= MODAL: RECORTAR LOGO CIRCULAR ================= -->
+  <div id="modal-logo-cropper" class="hidden fixed inset-0 z-[95] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pp-panel border border-orange-500/40 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-500/15 pb-3">
+        <div>
+          <h3 class="font-display font-black text-base text-white-adaptive">Ajustar y Recortar Logo</h3>
+          <p class="text-[11px] text-slate-400">Arrastra la imagen y ajusta el zoom dentro del círculo</p>
+        </div>
+        <button type="button" onclick="closeLogoCropperModal()" class="text-slate-400 hover:text-white-adaptive"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="flex justify-center">
+        <div class="relative rounded-2xl overflow-hidden border border-slate-500/30 bg-slate-900 select-none" style="width:260px;height:260px;touch-action:none;">
+          <canvas id="logo-crop-canvas" width="260" height="260" class="block cursor-grab active:cursor-grabbing"></canvas>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>Zoom</span>
+          <span id="logo-crop-zoom-label" class="font-mono text-orange-400">1.0x</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="nudgeLogoCropZoom(-0.15)" class="px-2.5 py-1.5 rounded-lg pp-subpanel border text-xs font-black">-</button>
+          <input id="logo-crop-zoom" type="range" min="1" max="3.5" step="0.05" value="1" oninput="setLogoCropZoom(this.value)"
+            class="flex-1 accent-orange-500 cursor-pointer" />
+          <button type="button" onclick="nudgeLogoCropZoom(0.15)" class="px-2.5 py-1.5 rounded-lg pp-subpanel border text-xs font-black">+</button>
+          <button type="button" onclick="resetLogoCropView()" class="px-2.5 py-1.5 rounded-lg pp-subpanel border text-[11px] font-bold">Centrar</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeLogoCropperModal()" class="py-2.5 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
+        <button id="btn-logo-crop-save" type="button" onclick="confirmLogoCropAndUpload()" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-black shadow">
+          Recortar y Subir
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= MODAL BLOQUEANTE: CAJA CERRADA PARA MESERO ================= -->
   <div id="modal-waiter-cash-closed" class="hidden fixed inset-0 z-[78] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 no-print">
     <div class="pp-panel border border-rose-500/40 rounded-3xl w-full max-w-md p-6 sm:p-7 text-center space-y-5 shadow-2xl">
@@ -2949,7 +2989,7 @@
     function renderReceiptLogoMarkup(logoUrl, name) {
       const cleanUrl = (logoUrl || '').trim();
       if (!cleanUrl) return '';
-      return `<div class="flex justify-center mb-1.5"><img src="${escapeHtml(cleanUrl)}" alt="${escapeHtml(name || 'Logo')}" class="max-h-14 max-w-[140px] object-contain mx-auto rounded-lg" onerror="this.parentElement?.remove();" /></div>`;
+      return `<div style="display:flex;justify-content:center;margin-bottom:6px;"><img src="${escapeHtml(cleanUrl)}" alt="${escapeHtml(name || 'Logo')}" style="width:54px;height:54px;border-radius:9999px;object-fit:cover;border:2px solid #cbd5e1;display:block;" onerror="this.parentElement?.remove();" /></div>`;
     }
 
     function getWaiterIconSvg(cls = 'w-3.5 h-3.5 inline-block shrink-0 align-text-bottom') {
@@ -3092,15 +3132,179 @@
         showToast('El logo supera el máximo de 5 MB.', 'error');
         return;
       }
+      openLogoCropperModal(file);
+    }
+
+    const logoCropState = {
+      img: null,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      bound: false
+    };
+
+    function openLogoCropperModal(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          logoCropState.img = img;
+          logoCropState.zoom = 1;
+          logoCropState.offsetX = 0;
+          logoCropState.offsetY = 0;
+          const slider = document.getElementById('logo-crop-zoom');
+          if (slider) slider.value = '1';
+          bindLogoCropCanvasEvents();
+          drawLogoCropCanvas();
+          document.getElementById('modal-logo-cropper').classList.remove('hidden');
+          lucide.createIcons();
+        };
+        img.onerror = () => showToast('No se pudo leer la imagen seleccionada.', 'error');
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function closeLogoCropperModal() {
+      document.getElementById('modal-logo-cropper').classList.add('hidden');
+      logoCropState.img = null;
+      const fileInp = document.getElementById('bb-logo-file');
+      if (fileInp) fileInp.value = '';
+    }
+
+    function setLogoCropZoom(val) {
+      logoCropState.zoom = Math.max(1, Math.min(3.5, Number(val) || 1));
+      const lbl = document.getElementById('logo-crop-zoom-label');
+      if (lbl) lbl.textContent = `${logoCropState.zoom.toFixed(1)}x`;
+      drawLogoCropCanvas();
+    }
+
+    function nudgeLogoCropZoom(delta) {
+      const next = Math.max(1, Math.min(3.5, logoCropState.zoom + delta));
+      const slider = document.getElementById('logo-crop-zoom');
+      if (slider) slider.value = String(next);
+      setLogoCropZoom(next);
+    }
+
+    function resetLogoCropView() {
+      logoCropState.offsetX = 0;
+      logoCropState.offsetY = 0;
+      const slider = document.getElementById('logo-crop-zoom');
+      if (slider) slider.value = '1';
+      setLogoCropZoom(1);
+    }
+
+    function bindLogoCropCanvasEvents() {
+      if (logoCropState.bound) return;
+      const canvas = document.getElementById('logo-crop-canvas');
+      if (!canvas) return;
+      logoCropState.bound = true;
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        logoCropState.dragging = true;
+        logoCropState.lastX = ev.clientX;
+        logoCropState.lastY = ev.clientY;
+        canvas.setPointerCapture(ev.pointerId);
+      });
+      canvas.addEventListener('pointermove', (ev) => {
+        if (!logoCropState.dragging) return;
+        logoCropState.offsetX += ev.clientX - logoCropState.lastX;
+        logoCropState.offsetY += ev.clientY - logoCropState.lastY;
+        logoCropState.lastX = ev.clientX;
+        logoCropState.lastY = ev.clientY;
+        drawLogoCropCanvas();
+      });
+      const stopDrag = () => { logoCropState.dragging = false; };
+      canvas.addEventListener('pointerup', stopDrag);
+      canvas.addEventListener('pointercancel', stopDrag);
+    }
+
+    function drawLogoCropCanvas() {
+      const canvas = document.getElementById('logo-crop-canvas');
+      const img = logoCropState.img;
+      if (!canvas || !img) return;
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      const circleR = 104;
+      const circleDiam = circleR * 2;
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size);
+
+      const baseScale = Math.max(circleDiam / img.width, circleDiam / img.height);
+      const scale = baseScale * logoCropState.zoom;
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const dx = (size - drawW) / 2 + logoCropState.offsetX;
+      const dy = (size - drawH) / 2 + logoCropState.offsetY;
+
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+
+      // Darken outside the circular crop area
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.68)';
+      ctx.beginPath();
+      ctx.rect(0, 0, size, size);
+      ctx.arc(size / 2, size / 2, circleR, 0, Math.PI * 2, true);
+      ctx.fill();
+
+      // Circle border guide
+      ctx.strokeStyle = '#F97316';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, circleR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    async function confirmLogoCropAndUpload() {
+      const img = logoCropState.img;
+      if (!img) return;
+      const btn = document.getElementById('btn-logo-crop-save');
+      if (btn) btn.disabled = true;
       try {
+        const outSize = 512;
+        const previewCircleDiam = 208;
+        const off = document.createElement('canvas');
+        off.width = outSize;
+        off.height = outSize;
+        const octx = off.getContext('2d');
+
+        // Clip output to a clean circle with transparent corners
+        octx.clearRect(0, 0, outSize, outSize);
+        octx.beginPath();
+        octx.arc(outSize / 2, outSize / 2, outSize / 2, 0, Math.PI * 2);
+        octx.closePath();
+        octx.clip();
+
+        const baseScale = Math.max(previewCircleDiam / img.width, previewCircleDiam / img.height);
+        const scale = baseScale * logoCropState.zoom * (outSize / previewCircleDiam);
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        const factor = outSize / previewCircleDiam;
+        const dx = (outSize - drawW) / 2 + logoCropState.offsetX * factor;
+        const dy = (outSize - drawH) / 2 + logoCropState.offsetY * factor;
+        octx.drawImage(img, dx, dy, drawW, drawH);
+
+        const blob = await new Promise((resolve) => off.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('No se pudo procesar el recorte del logo.');
+        const croppedFile = new File([blob], 'logo_recortado.png', { type: 'image/png' });
+
         const fd = new FormData();
-        fd.append('file', file);
+        fd.append('file', croppedFile);
         const res = await apiFetch('/upload-image', { method: 'POST', body: fd });
         document.getElementById('bb-logo-url').value = res.url || '';
         document.getElementById('bb-logo-preview').innerHTML = renderBrandLogoMarkup(res.url || '', document.getElementById('bb-name').value);
-        showToast('Logo cargado. Pulsa Guardar Configuración para aplicar.', 'info');
+        closeLogoCropperModal();
+        showToast('Logo recortado y cargado. Pulsa Guardar Configuración para aplicar.', 'info');
       } catch (err) {
         showToast(err.message || 'Error subiendo logotipo', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
