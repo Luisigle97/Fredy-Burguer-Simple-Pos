@@ -2487,28 +2487,28 @@
         <!-- TAB: MESEROS -->
         <div id="manual-panel-meseros" class="manual-panel space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-emerald-400 text-sm">1. Abrir mesa o ubicación y tomar pedido por rondas</div>
-            <p>En <b>Mesas</b> (disponible para Restaurante, Bar y giros con atención en salón), filtra por las zonas configuradas del negocio y toca cualquier tarjeta. Ajusta <b>👥 Comensales</b> y usa <b>+ Pedir</b> para sumar productos al borrador inferior.</p>
+            <div class="font-black text-rose-400 text-sm">1. Turno de Caja Obligatorio y Notificación</div>
+            <p>El sistema muestra en todo momento si la caja está <b>Caja Abierta</b> o <b>Caja Cerrada</b>. Si la caja está cerrada, el rol <b>Mesero</b> queda bloqueado en pantalla de espera y no se pueden abrir mesas ni enviar comandas. Apenas Caja o Admin abre el turno, el sistema notifica con alerta sonora y desbloquea Mesas automáticamente.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-amber-400 text-sm">2. Notas rápidas para Cocina o Barra</div>
-            <p>Debajo de cada producto en el borrador, pulsa <b>📝 Agregar nota</b> para elegir chips rápidos contextuales del giro comercial o escribir una indicación personalizada.</p>
+            <div class="font-black text-emerald-400 text-sm">2. Abrir mesa, zonas dinámicas y rondas</div>
+            <p>En <b>Mesas</b>, filtra por zonas (inicialmente <b>Terraza</b> con <i>Mesa 1</i> y <i>Mesa 2</i>; el Admin puede agregar o eliminar zonas desde <b>Zonas</b>). Toca una mesa, ajusta <b>👥 Comensales</b>, usa <b>+ Pedir</b> y añade notas rápidas.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">3. Enviar ronda, entregar y pedir cuenta</div>
-            <p>Pulsa <b>Enviar Ronda</b> para despachar a Cocina/Barra (<code>Ronda #1</code>, <code>Ronda #2</code>...). Cuando un producto cambie a verde <b>LISTO</b> en la pestaña <b>🧾 Cuenta</b>, tócalo con <b>Entregar</b>. También puedes usar <b>Cambiar Mesa</b>, <b>Ver Pre-Cuenta</b> o <b>Pedir Cuenta</b> (activa alerta parpadeante para Caja).</p>
+            <div class="font-black text-cyan-400 text-sm">3. Enviar ronda, Pre-Cuenta y Pedir Cuenta</div>
+            <p>Pulsa <b>Enviar Ronda</b> para despachar a Cocina/Barra (<code>Ronda #1</code>, <code>Ronda #2</code>...). En <b>Cocina &amp; Barra</b> los meseros tienen vista de <b>solo lectura</b> (no pueden cambiar estados de preparación). Usa <b>Cambiar Mesa</b>, <b>Ver Pre-Cuenta</b> o <b>Pedir Cuenta</b>.</p>
           </div>
         </div>
 
         <!-- TAB: COCINA -->
         <div id="manual-panel-cocina" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">1. Filtrar por Estación (Cocina vs. Barra)</div>
-            <p>Abre la pestaña <b>Cocina &amp; Barra</b> en la pantalla correspondiente y elige <b>Todos</b>, <b>🔥 Cocina</b> o <b>🍹 Barra</b>. Los pedidos llegan en orden FIFO agrupados por mesa y ronda.</p>
+            <div class="font-black text-orange-400 text-sm">1. Rol Cocinero (Acceso KDS y Carta)</div>
+            <p>El rol <b>cocinero</b> accede directamente a <b>Cocina &amp; Barra (KDS)</b> y a <b>Carta &amp; Stock</b>, recibiendo también notificación cuando se apertura caja. Filtra comandas por <b>Todos</b>, <b>🔥 Cocina</b> o <b>🍹 Barra</b> en orden FIFO.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">2. Flujo de preparación y alertas</div>
-            <p>Toca <b>🔥 Empezar</b> → <b>✅ ¡Listo!</b> → <b>🍽️ Entregado</b>. Las notas especiales resaltan en recuadro amarillo, el reloj <code>⏱ Xm</code> alerta demoras (+10/+20 min) y puedes silenciar o activar el timbre desde <b>Sonido: ON/OFF</b>.</p>
+            <div class="font-black text-cyan-400 text-sm">2. Cambio de Estado y Pausa de Platos</div>
+            <p>Únicamente <b>Super Admin</b>, <b>Cajero</b> y <b>Cocinero</b> pueden cambiar estados: <b>🔥 Empezar</b> → <b>✅ ¡Listo!</b> → <b>🍽️ Entregado</b>. Desde <b>Carta &amp; Stock</b>, el cocinero también puede pulsar <b>Pausar / Activar</b> cuando un producto se agote.</p>
           </div>
         </div>
 
@@ -2516,35 +2516,35 @@
         <div id="manual-panel-caja" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-emerald-400 text-sm">1. Apertura de Turno e Ingresos/Retiros</div>
-            <p>Antes de iniciar servicio o ventas en mostrador, entra a <b>Caja → + Abrir Turno de Caja</b> y digita la base inicial en efectivo. Durante el turno puedes registrar entradas o retiros manuales.</p>
+            <p>Entra a <b>Caja → + Abrir Turno de Caja</b> y digita la base inicial en efectivo. Al abrir, el sistema notifica a Mesero y Cocinero. Durante el turno puedes registrar entradas o retiros manuales.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">2. Cobro de Mesas, Cuentas Separadas, Datáfono y Mixto</div>
-            <p>Toca una mesa o atiende en <b>POS Rápido</b>. Para mesas elige <b>Cobrar &amp; Liberar Mesa</b> (cuenta completa) o <b>👥 Pago Individual / Dividir</b> (por ítems o partes iguales). Selecciona <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> (voucher o Webhook/Simulador) o <b>🔀 Pago Mixto</b>.</p>
+            <div class="font-black text-orange-400 text-sm">2. Confirmación de Cobro, Cuentas Separadas y Datáfono</div>
+            <p>Al cobrar una mesa (cuenta completa o <b>👥 Pago Individual / Dividir</b>), el sistema abre un <b>modal de confirmación</b> con el detalle de productos, total, método de pago y devuelta antes de liberar la mesa. Acepta <b>Efectivo</b>, <b>Nequi / Davi</b>, <b>💳 Datáfono</b> o <b>🔀 Pago Mixto</b>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">3. POS Rápido, Categorías y Lector de Código de Barras / SKU</div>
-            <p>En <b>POS Rápido</b> (ideal para Licoreras, Minimarkets, Tiendas, Mostrador o Domicilio), filtra por categoría desde el selector desplegable o escanea un código de barras/SKU en el buscador y presiona <b>Enter</b> para agregar inmediatamente el producto al carrito.</p>
+            <div class="font-black text-cyan-400 text-sm">3. Facturación a Persona o Empresa (NIT) y Correo</div>
+            <p>Tanto en <b>Cobrar Mesa</b> como en <b>POS Rápido</b>, marca <b>Factura a nombre de Persona o Empresa (NIT)</b> para ingresar Razón Social/Nombre, NIT/C.C., dirección y correo: los datos saldrán en la factura y se enviará copia digital al correo.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-amber-400 text-sm">4. Tickets 80mm, Cierre de Lote y Reporte Z</div>
-            <p>Cada cobro abre el comprobante térmico 80mm con el nombre comercial, NIT, prefijo de ticket, dirección y pie configurados en tu negocio. Al cerrar turno (<b>Cerrar Caja</b>) arqueas el efectivo y el <b>Cierre de Lote del Datáfono</b> para el Reporte Z.</p>
+            <div class="font-black text-amber-400 text-sm">4. Anulaciones con Clave Secreta y Reporte Z</div>
+            <p>Para <b>Anular</b> una venta en <b>Ventas &amp; Facturas</b> se solicita motivo obligatorio y tu <b>Clave Secreta</b> asignada por el Super Admin. Al cerrar turno (<b>Cerrar Caja</b>) generas el <b>Reporte Z</b> 80mm con hora de Cartagena, Colombia.</p>
           </div>
         </div>
 
         <!-- TAB: ADMIN -->
         <div id="manual-panel-admin" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-orange-400 text-sm">1. Personalización de Marca, Logo y Giro Comercial (Super Admin)</div>
-            <p>Haz clic en el ícono de lápiz junto al nombre en la cabecera superior (o en <b>Menú Principal → Personalizar Negocio &amp; Sector</b>) para cargar tu <b>Logotipo</b>, nombre comercial, NIT, teléfono, prefijo de ticket (ej. <code>POS</code>) y seleccionar el sector (<b>Restaurante, Bar, Licorera, Minimarket o Tienda</b>) activando o desactivando <i>Mesas</i>, <i>Cocina KDS</i> y <i>Meseros</i>.</p>
+            <div class="font-black text-orange-400 text-sm">1. Marca, Recorte Circular de Logo y Zonas</div>
+            <p>En <b>Personalizar Negocio, Logo y Sector</b>, al subir un logo se abre la herramienta de <b>recorte circular y zoom</b> para ajustarlo; ese logo aparece en círculo arriba del nombre en facturas y precuentas. En <b>Mesas → Zonas</b> agrega o elimina zonas a tu gusto.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-emerald-400 text-sm">2. Catálogo, Stock en Vivo, Categorías e Imágenes</div>
-            <p>En <b>Carta &amp; Stock</b> / <b>Catálogo &amp; Stock</b> puedes pausar o activar productos con un clic. Como <b>Super Admin</b>, crea categorías propias directamente desde el modal de producto, asigna códigos SKU/EAN y arrastra imágenes (<b>JPG, PNG o WEBP</b>, máx. 5 MB).</p>
+            <div class="font-black text-emerald-400 text-sm">2. Catálogo, Stock y Clave Secreta para Eliminar</div>
+            <p>En <b>Carta &amp; Stock</b> pausa/activa productos, crea categorías propias y sube fotos. Eliminar un producto de forma permanente requiere ingresar tu <b>Clave Secreta</b>.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">3. Finanzas, Compras, Gastos, Usuarios y Excel</div>
-            <p>Consulta ingresos, utilidad neta, compras, egresos, gestión de cuentas y descarga reportes <b>Excel (.xlsx)</b> multi-hoja en COP con el nombre de tu negocio.</p>
+            <div class="font-black text-cyan-400 text-sm">3. Finanzas por Mes, Usuarios y Reportes Excel</div>
+            <p>En <b>Finanzas</b> consulta la evolución de ventas <b>mes a mes</b> y filtra por cualquier mes específico. En <b>Usuarios</b> administra roles (<code>superadmin</code>, <code>vendedor</code>, <code>cocinero</code>, <code>mesero</code>) y asigna la <b>Clave Secreta</b> a administradores y cajeros. Los reportes exportados usan hora de <b>Cartagena, Colombia</b>.</p>
           </div>
         </div>
 
@@ -2556,24 +2556,25 @@
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
             <div class="font-black text-emerald-400 text-sm">2. Auditoría y Trazabilidad Forense (Admin)</div>
-            <p>Desde <b>🛡️ Auditoría</b> supervisa aperturas/cierres de caja, anulaciones con motivo obligatorio, eliminaciones, descuentos manuales, cambios de precio, gestión de imágenes y cambios de <b>Configuración y Marca</b>.</p>
+            <p>Desde <b>🛡️ Auditoría</b> supervisa aperturas/cierres de caja, anulaciones con clave secreta, eliminaciones, descuentos, cambios de precio, gestión de imágenes y cambios de <b>Configuración y Marca</b>.</p>
           </div>
         </div>
 
         <!-- TAB: WIFI & ROLES -->
         <div id="manual-panel-wifi" class="manual-panel hidden space-y-3">
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-cyan-400 text-sm">Conectar Celulares y Tablets al Wi-Fi Local</div>
-            <p>1) Inicia <code>iniciar_servidor.bat</code> en la PC principal (o accede a tu dominio en la nube). 2) Conecta celulares/tablets a la red. 3) Pulsa <b>Wi-Fi QR</b> en la barra superior y escanea el código con la cámara del celular.</p>
+            <div class="font-black text-cyan-400 text-sm">Conectar Celulares y Tablets</div>
+            <p>Conecta celulares/tablets a la red del local o entra directo desde el navegador a la URL en la nube. Pulsa <b>Wi-Fi QR</b> en la barra superior y escanea el código con la cámara.</p>
           </div>
           <div class="pp-subpanel border rounded-xl p-3.5 space-y-1.5">
-            <div class="font-black text-emerald-400 text-sm">Usuarios Iniciales de Prueba</div>
+            <div class="font-black text-emerald-400 text-sm">Roles del Sistema (RBAC)</div>
             <ul class="list-disc pl-4 space-y-1">
-              <li><b>Super Admin:</b> usuario <code>admin</code> / clave <code>admin123</code></li>
-              <li><b>Cajero / Barra:</b> usuario <code>cajero</code> / clave <code>cajero123</code></li>
-              <li><b>Meseros:</b> <code>mesero</code> o <code>mesero2</code> / clave <code>mesero123</code></li>
+              <li><b>Super Admin (<code>superadmin</code>):</b> control total, finanzas mensuales, usuarios, claves secretas, zonas y configuración.</li>
+              <li><b>Cajero / Barra (<code>vendedor</code>):</b> caja, cobros, POS, facturas a empresa, cambio de estado de comandas y anulación con clave secreta.</li>
+              <li><b>Cocinero (<code>cocinero</code>):</b> monitor KDS de comandas y pausar/activar productos en Carta &amp; Stock.</li>
+              <li><b>Mesero (<code>mesero</code>):</b> apertura de mesas y comandas (solo cuando la caja está abierta) y KDS en modo solo lectura.</li>
             </ul>
-            <p class="text-[11px] text-slate-400 pt-1">Consulta la guía extendida en <code>MANUAL_DE_USO.md</code> dentro de la carpeta del proyecto.</p>
+            <p class="text-[11px] text-slate-400 pt-1">Solicita tus credenciales de acceso al Administrador del establecimiento.</p>
           </div>
         </div>
       </div>
