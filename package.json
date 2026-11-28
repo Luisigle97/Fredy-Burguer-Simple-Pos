@@ -4,6 +4,7 @@
   "description": "Simple POS para Fredy Burguer — Control de Mesas, Comandas, KDS, Caja Z e Inventario",
   "main": "index.js",
   "scripts": {
+    "build": "node scripts/build-prod.mjs",
     "build:css": "tailwindcss -i ./src/input.css -o ./hostinger-deploy/assets/css/app.css --minify && copy /Y hostinger-deploy\\assets\\css\\app.css frontend\\assets\\css\\app.css",
     "test": "py backend/test_integration.py"
   },
@@ -11,7 +12,16 @@
     "type": "git",
     "url": "git+https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos.git"
   },
-  "keywords": ["pos", "restaurante", "hamburguesas", "comidas-rapidas", "mesas", "comandas", "fastapi", "lonet-solutions"],
+  "keywords": [
+    "pos",
+    "restaurante",
+    "hamburguesas",
+    "comidas-rapidas",
+    "mesas",
+    "comandas",
+    "fastapi",
+    "lonet-solutions"
+  ],
   "author": "LoNet Solutions / Luisigle97",
   "license": "ISC",
   "bugs": {
@@ -19,6 +29,8 @@
   },
   "homepage": "https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos#readme",
   "devDependencies": {
-    "tailwindcss": "^3.4.17"
+    "javascript-obfuscator": "^5.11.0",
+    "tailwindcss": "^3.4.17",
+    "terser": "^5.51.4"
   }
 }

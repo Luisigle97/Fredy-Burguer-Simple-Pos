@@ -409,6 +409,7 @@ def init_database():
         ("business_footer", "¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía."),
         ("business_logo_url", ""),
         ("business_sector", "restaurante"),
+        ("business_zones", '[{"value":"Terraza","label":"Terraza","emoji":"☀️"}]'),
         ("enable_tables", "1"),
         ("enable_kds", "1"),
         ("enable_waiters", "1"),
@@ -507,7 +508,6 @@ def init_database():
         ("cajero", "cajero123", "Cajero / Barra", "vendedor"),
         ("cocinero", "cocinero123", "Cocina Principal (KDS)", "cocinero"),
         ("mesero", "mesero123", "Carlos Mesero", "mesero"),
-        ("mesero2", "mesero123", "Laura Mesera", "mesero"),
     ]
     for uname, pwd, fname, role in default_users:
         cursor.execute("SELECT id FROM users WHERE username = ?", (uname,))
@@ -521,20 +521,8 @@ def init_database():
     cursor.execute("SELECT COUNT(*) FROM restaurant_tables")
     if cursor.fetchone()[0] == 0:
         default_tables = [
-            ("P1", "Mesa Terraza 1", "Terraza", 4, 1),
-            ("P2", "Mesa Terraza 2", "Terraza", 4, 2),
-            ("P3", "Mesa Terraza 3", "Terraza", 6, 3),
-            ("P4", "Mesa Terraza 4", "Terraza", 6, 4),
-            ("P5", "Mesa VIP 5", "Terraza", 8, 5),
-            ("P6", "Mesa VIP 6", "Terraza", 8, 6),
-            ("K1", "Salón 1", "Salón Principal", 4, 7),
-            ("K2", "Salón 2", "Salón Principal", 4, 8),
-            ("K3", "Salón 3", "Salón Principal", 6, 9),
-            ("K4", "Salón 4", "Salón Principal", 6, 10),
-            ("S1", "Lounge 1", "Salón Principal", 4, 11),
-            ("S2", "Lounge 2", "Salón Principal", 4, 12),
-            ("B1", "Barra 1", "Barra Lounge", 2, 13),
-            ("B2", "Barra 2", "Barra Lounge", 2, 14),
+            ("M1", "Mesa 1", "Terraza", 4, 1),
+            ("M2", "Mesa 2", "Terraza", 4, 2),
         ]
         cursor.executemany("""
             INSERT INTO restaurant_tables (code, name, zone, capacity, status, sort_order, is_active)

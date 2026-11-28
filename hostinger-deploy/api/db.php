@@ -386,6 +386,7 @@ function seedDefaultPosSettings(PDO $db, bool $overwrite = false): void {
         'business_footer' => '¡Gracias por tu compra! Fredy Burguer — Siempre con la mejor energía.',
         'business_logo_url' => '',
         'business_sector' => 'restaurante',
+        'business_zones' => json_encode([['value' => 'Terraza', 'label' => 'Terraza', 'emoji' => '☀️']], JSON_UNESCAPED_UNICODE),
         'enable_tables' => '1',
         'enable_kds' => '1',
         'enable_waiters' => '1',
@@ -417,7 +418,6 @@ function seedInitialCatalogAndData(PDO $db): void {
             ['admin', password_hash('admin123', PASSWORD_BCRYPT), 'Administrador General', 'superadmin'],
             ['cajero', password_hash('cajero123', PASSWORD_BCRYPT), 'Carlos Mendoza (Caja)', 'vendedor'],
             ['mesero', password_hash('mesero123', PASSWORD_BCRYPT), 'Camila Torres', 'mesero'],
-            ['mesero2', password_hash('mesero123', PASSWORD_BCRYPT), 'Mateo Rivera', 'mesero'],
         ];
         foreach ($users as $u) {
             $uStmt->execute($u);
@@ -428,18 +428,8 @@ function seedInitialCatalogAndData(PDO $db): void {
     if ($tblCount === 0) {
         $tStmt = $db->prepare("INSERT INTO restaurant_tables (code, name, zone, capacity, status, sort_order, is_active) VALUES (?, ?, ?, ?, 'LIBRE', ?, 1)");
         $tables = [
-            ['T1', 'Mesa Terraza 1', 'Terraza', 4, 1],
-            ['T2', 'Mesa Terraza 2', 'Terraza', 4, 2],
-            ['T3', 'Mesa Terraza 3', 'Terraza', 6, 3],
-            ['T4', 'Mesa Terraza 4', 'Terraza', 4, 4],
-            ['T5', 'Mesa VIP 5', 'Terraza', 8, 5],
-            ['S1', 'Mesa Salón 1', 'Salón Principal', 4, 6],
-            ['S2', 'Mesa Salón 2', 'Salón Principal', 4, 7],
-            ['S3', 'Mesa Salón 3', 'Salón Principal', 6, 8],
-            ['S4', 'Mesa Salón 4', 'Salón Principal', 2, 9],
-            ['B1', 'Barra 1', 'Barra Lounge', 2, 10],
-            ['B2', 'Barra 2', 'Barra Lounge', 2, 11],
-            ['B3', 'Lounge Central', 'Barra Lounge', 6, 12],
+            ['M1', 'Mesa 1', 'Terraza', 4, 1],
+            ['M2', 'Mesa 2', 'Terraza', 4, 2],
         ];
         foreach ($tables as $t) {
             $tStmt->execute($t);
@@ -537,20 +527,5 @@ function seedInitialCatalogAndData(PDO $db): void {
         foreach ($products as $p) {
             $pStmt->execute($p);
         }
-    }
-
-    $crCount = (int)$db->query("SELECT COUNT(*) FROM cash_registers")->fetchColumn();
-    if ($crCount === 0) {
-        $db->exec("
-            INSERT INTO cash_registers (opened_at, opened_by, initial_cash, status, notes)
-            VALUES (datetime('now', '-8 hours'), 'Carlos Mendoza (Caja)', 250000, 'ABIERTA', 'Turno inicial operativo');
-        ");
-        $crId = (int)$db->lastInsertId();
-
-        $db->exec("
-            INSERT INTO audit_logs (timestamp, user_id, username, user_fullname, user_role, action, module, details, ip_address, status, event_type, metadata_json)
-            VALUES
-            (datetime('now', '-8 hours'), 2, 'cajero', 'Carlos Mendoza (Caja)', 'vendedor', 'APERTURA_CAJA', 'Caja', 'Apertura Turno #{$crId} por Carlos Mendoza (Caja) • Base inicial: $250,000 COP', '127.0.0.1', 'EXITOSO', 'APERTURA', '{\"register_id\":{$crId},\"initial_cash\":250000}');
-        ");
     }
 }
