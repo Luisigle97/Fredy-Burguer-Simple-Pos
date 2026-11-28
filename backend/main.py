@@ -2088,6 +2088,11 @@ def open_table(table_id: int, req: TableOpenRequest, request: Request):
         conn.close()
         return {"success": True, "table": dict(table), "order": order_detail}
 
+    cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="No hay caja abierta. Abre un turno en Caja antes de abrir mesas o enviar comandas.")
+
     cursor.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM table_orders")
     next_id = cursor.fetchone()[0]
     order_no = f"ORD-{1000 + next_id}"
@@ -2127,6 +2132,11 @@ def add_items_to_table(table_id: int, req: TableAddItemsRequest, request: Reques
 
     conn = get_db()
     cursor = conn.cursor()
+
+    cursor.execute("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="No hay caja abierta. Abre un turno en Caja antes de abrir mesas o enviar comandas.")
 
     try:
         cursor.execute("SELECT * FROM restaurant_tables WHERE id = ? AND is_active = 1", (table_id,))

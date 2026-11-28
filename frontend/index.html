@@ -3959,7 +3959,12 @@
 
     // ---------------- MODAL: TABLE ORDER (WAITER & ACCOUNT) ----------------
     async function openTableOrderModal(tableId) {
+      await refreshCashStatusPill();
       const data = await apiFetch(`/tables/${tableId}/order`);
+      if (!currentCashRegister && !data.order) {
+        showToast('No hay caja abierta. Abre un turno en Caja antes de hacer solicitudes en mesas o mandar comandas.', 'warning');
+        return;
+      }
       activeTableData = data;
       tableDraftItems = [];
       activeTableCategory = 'Todos';
@@ -4378,6 +4383,11 @@
 
     async function sendWaiterRound() {
       if (!activeTableData || !tableDraftItems.length) return;
+      await refreshCashStatusPill();
+      if (!currentCashRegister) {
+        showToast('No hay caja abierta. Abre un turno en Caja antes de mandar comandas.', 'warning');
+        return;
+      }
       const btn = document.getElementById('btn-send-round');
       btn.disabled = true;
       try {

@@ -177,6 +177,10 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
             sendJson(['success' => true, 'table' => $tbl, 'order' => buildTableOrderDetail($db, $existing)]);
         }
 
+        if (!$db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetchColumn()) {
+            sendError('No hay caja abierta. Abre un turno en Caja antes de abrir mesas o enviar comandas.', 400);
+        }
+
         $nextId = (int)$db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM table_orders')->fetchColumn();
         $orderNo = 'ORD-' . (1000 + $nextId);
         $guests = max(1, (int)($body['guests'] ?? 2));
@@ -199,6 +203,9 @@ function handleTableAndSalesRoutes(PDO $db, string $path, string $method): bool 
         $body = getJsonBody();
         $items = $body['items'] ?? [];
         if (!is_array($items) || count($items) === 0) sendError('Debe incluir al menos un plato o bebida.', 400);
+        if (!$db->query("SELECT id FROM cash_registers WHERE status = 'ABIERTA' ORDER BY id DESC LIMIT 1")->fetchColumn()) {
+            sendError('No hay caja abierta. Abre un turno en Caja antes de abrir mesas o enviar comandas.', 400);
+        }
         $tableId = (int)$m[1];
 
         $db->beginTransaction();
