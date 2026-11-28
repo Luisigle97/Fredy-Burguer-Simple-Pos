@@ -2353,7 +2353,7 @@
       <input type="hidden" id="uf-id" />
       <input id="uf-username" type="text" required placeholder="Usuario (sin espacios)" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       <input id="uf-fullname" type="text" required placeholder="Nombre Completo" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
-      <select id="uf-role" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
+      <select id="uf-role" onchange="toggleUserSecretWrap()" class="pp-input w-full px-3 py-2 rounded-xl border text-xs font-bold">
         <option value="mesero">🍽️ Mesero / Asesor (Toma pedidos en celular/tablet)</option>
         <option value="vendedor">🧾 Cajero / Barra (Cobra cuentas, POS, Caja)</option>
         <option value="cocinero">👨‍🍳 Cocinero / Cocina KDS (Comandas y estado de preparación)</option>
@@ -2361,6 +2361,9 @@
       </select>
       <div id="uf-pass-wrap">
         <input id="uf-password" type="password" placeholder="Contraseña (mín. 4 caracteres)" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
+      </div>
+      <div id="uf-secret-wrap" class="hidden">
+        <input id="uf-secret-key" type="password" placeholder="Clave secreta p/ anular ventas o eliminar (mín. 4 chars, opcional)" class="pp-input w-full px-3 py-2 rounded-xl border text-xs" />
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="document.getElementById('modal-user').classList.add('hidden')" class="px-3 py-2 rounded-xl pp-subpanel border text-xs font-bold">Cancelar</button>
@@ -6654,7 +6657,7 @@
           <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'Devuelta' ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">${escapeHtml(s.status || 'Completada')}</span></td>
           <td class="p-3 text-right space-x-1">
             <button onclick="openReceiptFromHistory(${s.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold hover:border-cyan-400">Ticket</button>
-            ${(isAdmin && s.status !== 'Devuelta') ? `<button onclick="refundSale(${s.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Anular</button>` : ''}
+            ${((isAdmin || isCashier) && s.status !== 'Devuelta') ? `<button onclick="refundSale(${s.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Anular</button>` : ''}
           </td>
         </tr>
       `;
@@ -6684,10 +6687,27 @@
       });
       if (!confirmed) return;
       const reason = value || 'Error en cobro';
+      const { confirmed: secOk, value: secretKey } = await showConfirmModal({
+        title: 'Autorización con Clave Secreta',
+        message: 'Ingresa tu clave secreta para autorizar la anulación de esta venta.',
+        targetName: s ? `Ticket #${s.ticket_no} • ${formatCOP(s.total_sale)}` : `Venta #${saleId}`,
+        confirmText: 'Autorizar y Anular',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        icon: 'key-round',
+        showInput: true,
+        inputLabel: 'Clave secreta (mín. 4 caracteres)',
+        inputValue: '',
+        inputPlaceholder: '••••',
+        inputType: 'password',
+        inputRequired: true,
+        inputMinLength: 4
+      });
+      if (!secOk) return;
       try {
         const res = await apiFetch(`/sales/${saleId}/refund`, {
           method: 'POST',
-          body: JSON.stringify({ reason })
+          body: JSON.stringify({ reason, secret_key: secretKey })
         });
         showToast(res.message || 'Venta anulada', 'warning');
         await Promise.all([loadSales(), loadProducts(), refreshCashStatusPill()]);
@@ -7348,18 +7368,25 @@
 
     async function deleteProduct(id) {
       const p = allProducts.find(x => x.id === id);
-      const { confirmed } = await showConfirmModal({
+      const { confirmed, value: secretKey } = await showConfirmModal({
         title: 'Eliminar producto',
-        message: '¿Estás seguro de eliminar este producto permanentemente de la carta y el inventario?',
+        message: 'Esta acción requiere tu clave secreta de autorización. ¿Deseas eliminar este producto permanentemente?',
         targetName: p ? `${p.code ? p.code + ' • ' : ''}${p.name}` : `Producto #${id}`,
-        confirmText: 'Confirmar / Eliminar',
+        confirmText: 'Autorizar y Eliminar',
         cancelText: 'Cancelar',
         variant: 'danger',
-        icon: 'trash-2'
+        icon: 'key-round',
+        showInput: true,
+        inputLabel: 'Clave secreta de autorización',
+        inputValue: '',
+        inputPlaceholder: '••••',
+        inputType: 'password',
+        inputRequired: true,
+        inputMinLength: 4
       });
       if (!confirmed) return;
       try {
-        await apiFetch(`/products/${id}`, { method: 'DELETE' });
+        await apiFetch(`/products/${id}`, { method: 'DELETE', headers: { 'X-Secret-Key': secretKey } });
         await loadProducts();
         showToast('Producto eliminado', 'info');
       } catch (err) { showToast(err.message, 'error'); }
@@ -7596,18 +7623,24 @@
       document.getElementById('users-body').innerHTML = cachedUsers.map(u => {
         const isProtectedSupport = String(u.username || '').toLowerCase() === 'soportelonet';
         const isSelf = u.id === currentUser.id;
+        const supportsSecret = ['superadmin', 'vendedor'].includes(String(u.role || '').toLowerCase());
+        const canEditSecret = supportsSecret && (!isProtectedSupport || isSelf);
         return `
         <tr>
           <td class="p-3 font-mono font-bold text-cyan-400">
             ${escapeHtml(u.username)}
-            ${isProtectedSupport ? '<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">??? Soporte Protegido</span>' : ''}
+            ${isProtectedSupport ? '<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">Soporte Protegido</span>' : ''}
           </td>
           <td class="p-3 font-bold">${escapeHtml(u.full_name)}</td>
-          <td class="p-3">${escapeHtml(u.role)}</td>
+          <td class="p-3">
+            <span>${escapeHtml(u.role)}</span>
+            ${supportsSecret ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.has_secret_key ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'}">${u.has_secret_key ? 'Clave Secreta OK' : 'Sin Clave Secreta'}</span>` : ''}
+          </td>
           <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${u.is_active ? 'Activo' : 'Inactivo'}</span></td>
           <td class="p-3 text-right space-x-1">
             ${(!isProtectedSupport || isSelf) ? `<button onclick="openUserModal(${u.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Editar</button>` : ''}
             ${(!isProtectedSupport || isSelf) ? `<button onclick="changeUserPasswordPrompt(${u.id})" class="px-2.5 py-1 rounded-lg pp-subpanel border font-bold">Clave</button>` : ''}
+            ${canEditSecret ? `<button onclick="changeUserSecretKeyPrompt(${u.id})" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 font-bold">Clave Secreta</button>` : ''}
             ${(!isSelf && !isProtectedSupport) ? `<button onclick="deleteUser(${u.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold">Eliminar</button>` : ''}
           </td>
         </tr>
@@ -7626,6 +7659,7 @@
         document.getElementById('uf-fullname').value = u.full_name;
         document.getElementById('uf-role').value = u.role;
         document.getElementById('uf-pass-wrap').classList.add('hidden');
+        document.getElementById('uf-secret-wrap')?.classList.add('hidden');
         document.getElementById('uf-password').required = false;
       } else {
         document.getElementById('uf-title').textContent = 'Nuevo Usuario';
@@ -7637,6 +7671,8 @@
         document.getElementById('uf-pass-wrap').classList.remove('hidden');
         document.getElementById('uf-password').value = '';
         document.getElementById('uf-password').required = true;
+        const skEl = document.getElementById('uf-secret-key'); if (skEl) skEl.value = '';
+        toggleUserSecretWrap();
       }
       document.getElementById('modal-user').classList.remove('hidden');
     }
@@ -7660,6 +7696,7 @@
               username: document.getElementById('uf-username').value.trim(),
               full_name: document.getElementById('uf-fullname').value.trim(),
               role: document.getElementById('uf-role').value,
+              secret_key: (document.getElementById('uf-secret-key')?.value || '').trim() || null,
               password: document.getElementById('uf-password').value
             })
           });
@@ -7667,6 +7704,47 @@
         document.getElementById('modal-user').classList.add('hidden');
         loadUsers();
         showToast('Usuario guardado', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function toggleUserSecretWrap() {
+      const id = document.getElementById('uf-id')?.value;
+      const role = document.getElementById('uf-role')?.value;
+      const wrap = document.getElementById('uf-secret-wrap');
+      if (!wrap) return;
+      if (!id && ['superadmin', 'vendedor'].includes(role)) {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    async function changeUserSecretKeyPrompt(id) {
+      const u = cachedUsers.find(x => x.id === id);
+      const { confirmed, value: newKey } = await showConfirmModal({
+        title: 'Asignar / Actualizar Clave Secreta',
+        message: 'Esta clave se solicitará al anular ventas o eliminar productos. Solo el Super Admin puede editarla.',
+        targetName: u ? `@${u.username} • ${u.full_name}` : `Usuario #${id}`,
+        confirmText: 'Guardar Clave Secreta',
+        cancelText: 'Cancelar',
+        variant: 'info',
+        icon: 'key-round',
+        showInput: true,
+        inputLabel: 'Nueva clave secreta (mín. 4 caracteres)',
+        inputValue: '',
+        inputPlaceholder: '••••',
+        inputType: 'password',
+        inputRequired: true,
+        inputMinLength: 4
+      });
+      if (!confirmed || !newKey) return;
+      try {
+        const res = await apiFetch(`/users/${id}/secret-key`, {
+          method: 'PUT',
+          body: JSON.stringify({ secret_key: newKey })
+        });
+        showToast(res.message || 'Clave secreta actualizada', 'success');
+        await loadUsers();
       } catch (err) { showToast(err.message, 'error'); }
     }
 
