@@ -1,7 +1,7 @@
 # Manual de Uso Operativo — Fredy Burguer (Simple POS)
 
 **Sistema:** Simple POS — Fredy Burguer (*Lo Más Exótico del Sabor a Cada Mordida*)  
-**URL en Producción:** https://intent-yellow-peafowl-13.hostingersite.com/  
+**URL en Producción:** https://fredyburguer.shop/  
 **Teléfonos del Negocio:** 311 796 2520 / 323 418 6668  
 **Zona Horaria:** Cartagena, Colombia (`America/Bogota`, UTC-5)  
 **Soporte Técnico:** [LoNet Solutions](https://lonetsolutions.com/soporte/)

@@ -9,7 +9,7 @@
 
 Sistema **Simple POS** personalizado para **Fredy Burguer** (*Lo Más Exótico del Sabor a Cada Mordida*), desarrollado sobre **PHP 8 + SQLite (modo WAL)** para despliegue en Hostinger y **Python FastAPI** para ejecución local, con frontend compilado, minificado y ofuscado en `hostinger-deploy/`.
 
-- **URL en Producción (Hostinger):** https://intent-yellow-peafowl-13.hostingersite.com/
+- **URL en Producción (Hostinger):** https://fredyburguer.shop/
 - **Repositorio Oficial:** https://github.com/Luisigle97/Fredy-Burguer-Simple-Pos
 - **Manual Operativo Detallado:** [MANUAL_DE_USO.md](MANUAL_DE_USO.md)
 - **Desarrollado por:** [LoNet Solutions](https://lonetsolutions.com) • [Mesa de Soporte](https://lonetsolutions.com/soporte/)
