@@ -97,7 +97,7 @@ html:not(.dark) .pp-hero-banner {
     background: #FFFFFF !important;
     color: #000000 !important;
   }
-  body > *:not(#modal-receipt):not(#modal-z-report) {
+  body > *:not(#modal-receipt):not(#modal-z-report):not(#modal-prebill) {
     display: none !important;
   }
   .no-print {

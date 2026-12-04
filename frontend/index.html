@@ -674,6 +674,9 @@
                 </div>
               </div>
 
+              <button type="button" onclick="openPosPrebillModal()" class="w-full py-2.5 rounded-xl pp-subpanel border border-cyan-500/35 hover:border-cyan-500 text-xs font-bold flex items-center justify-center gap-1.5 touch-target">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-cyan-400"></i> Imprimir Pre-Cuenta (Antes de Facturar)
+              </button>
               <button id="btn-pos-checkout" onclick="submitPOSSale()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg shadow-orange-500/25 touch-target">
                 Cobrar &amp; Emitir Ticket
               </button>
@@ -1825,6 +1828,9 @@
           <span id="tc-total" class="font-mono font-black text-xl text-orange-400">$0</span>
         </div>
 
+        <button type="button" onclick="openPrebillModal()" class="w-full py-2.5 rounded-xl pp-subpanel border border-cyan-500/35 hover:border-cyan-500 text-xs font-bold flex items-center justify-center gap-1.5 touch-target">
+          <i data-lucide="printer" class="w-3.5 h-3.5 text-cyan-400"></i> Imprimir Cuenta (Antes de Facturar)
+        </button>
         <button id="btn-confirm-table-checkout" onclick="submitTableCheckout()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm shadow-lg touch-target">
           Confirmar Cobro &amp; Imprimir Ticket
         </button>
@@ -2111,14 +2117,21 @@
   </div>
 
   <!-- ================= MODAL: PRE-CUENTA ================= -->
-  <div id="modal-prebill" class="hidden fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b pb-2">
+  <div id="modal-prebill" style="z-index: 10055;" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="receipt-print-sheet bg-white text-slate-900 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl my-auto">
+      <div class="flex items-center justify-between border-b pb-2 no-print">
         <div class="font-black text-sm">PRE-CUENTA INFORMATIVA</div>
         <button onclick="document.getElementById('modal-prebill').classList.add('hidden')" class="text-slate-500 hover:text-black"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div id="prebill-content" class="text-xs font-mono space-y-1.5"></div>
-      <button onclick="document.getElementById('modal-prebill').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs">Cerrar Pre-Cuenta</button>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t no-print">
+        <button type="button" onclick="window.print()" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-black text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir 80mm
+        </button>
+        <button type="button" onclick="document.getElementById('modal-prebill').classList.add('hidden')" class="py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs">
+          Cerrar
+        </button>
+      </div>
     </div>
   </div>
 
@@ -4988,6 +5001,41 @@
         await openTableOrderModal(targetId);
         loadTables(false);
       } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openPosPrebillModal() {
+      if (!posCart.length) {
+        return showToast('Agrega productos al pedido antes de imprimir la pre-cuenta.', 'warning');
+      }
+      const sub = posCart.reduce((acc, it) => acc + (Number(it.unit_price || 0) * Number(it.quantity || 0)), 0);
+      const disc = Math.max(0, Number(document.getElementById('pos-discount')?.value) || 0);
+      const tip = Math.max(0, Number(document.getElementById('pos-tip')?.value) || 0);
+      const total = getCheckoutTotal('pos');
+      const body = document.getElementById('prebill-content');
+      body.innerHTML = `
+        <div class="text-center border-b pb-2">
+          ${renderReceiptLogoMarkup(currentBusinessProfile.business_logo_url, currentBusinessProfile.business_name)}
+          <div class="font-black text-sm uppercase">${escapeHtml(currentBusinessProfile.business_name || 'Fredy Burguer')}</div>
+          ${currentBusinessProfile.business_handle ? `<div>${escapeHtml(currentBusinessProfile.business_handle)}</div>` : ''}
+          <div class="font-bold">PRE-CUENTA (NO ES FACTURA)</div>
+          <div>Canal: ${escapeHtml(document.getElementById('pos-order-type')?.value || 'Mostrador')}</div>
+        </div>
+        <div class="space-y-1 border-b pb-2">
+          ${posCart.map(it => `
+            <div class="flex justify-between gap-2">
+              <span>${it.quantity}x ${escapeHtml(it.name)}</span>
+              <span>${formatCOP(Number(it.unit_price || 0) * Number(it.quantity || 0))}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-between font-bold"><span>Subtotal:</span><span>${formatCOP(sub)}</span></div>
+        ${disc > 0 ? `<div class="flex justify-between text-rose-700"><span>Descuento:</span><span>-${formatCOP(disc)}</span></div>` : ''}
+        ${tip > 0 ? `<div class="flex justify-between"><span>Propina:</span><span>${formatCOP(tip)}</span></div>` : ''}
+        <div class="flex justify-between font-black text-sm pt-1 border-t"><span>TOTAL A PAGAR:</span><span>${formatCOP(total)}</span></div>
+        <p class="text-[10px] text-center text-slate-500 pt-1">Pre-cuenta informativa ? Solicite su factura al pagar.</p>
+      `;
+      document.getElementById('modal-prebill').classList.remove('hidden');
+      lucide.createIcons();
     }
 
     function openPrebillModal() {
